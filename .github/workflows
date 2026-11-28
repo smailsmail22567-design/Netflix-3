@@ -1,0 +1,26 @@
+# يشغّل بوت التعدين من جيت هاب (GitHub Actions).
+# التشغيل يدوي من تبويب Actions في الريبو: اختر "Run mining bot" ثم Run workflow.
+# الملف mining_bot.py فيه كل شيء (البوت + السيرفر + التوكن والأيدي)،
+# فمش محتاج Secrets ولا ملف .env.
+# حد مهم من جيت هاب: كل تشغيل يتوقف بعد 6 ساعات كحد أقصى، فأعد تشغيله يدوياً.
+# وللتشغيل 24 ساعة بدون توقف استخدم استضافة مثل Render بدلاً من هذا الملف.
+name: Run mining bot
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: mining-bot
+  cancel-in-progress: false
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install python-telegram-bot Flask
+      - run: python3 mining_bot.py
