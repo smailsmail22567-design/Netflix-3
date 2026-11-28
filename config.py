@@ -32,5 +32,5 @@ DEFAULT_TASKS = [
 # --- بيانات البوت والأدمن والروابط ---
 BOT_TOKEN = os.getenv("BOT_TOKEN", "8840134332:AAFz1nWw8usvfp6BELrt4WvCdpotZ_Sec4I")
 ADMIN_ID = os.getenv("ADMIN_ID", "7300916931")
-WEBAPP_URL = os.getenv("WEBAPP_URL", "")
+WEBAPP_URL = os.getenv("WEBAPP_URL", "https://smailsmail22567-design.github.io/Netflix-3/")
 SUPPORT_URL = os.getenv("SUPPORT_URL", "https://t.me/your_support")
