@@ -16,9 +16,9 @@ load_dotenv()
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-BOT_TOKEN = os.getenv("BOT_TOKEN", "")
-ADMIN_ID = os.getenv("ADMIN_ID", "")
-WEBAPP_URL = os.getenv("WEBAPP_URL", "")
+BOT_TOKEN = os.getenv("BOT_TOKEN", "") or config.BOT_TOKEN
+ADMIN_ID = os.getenv("ADMIN_ID", "") or config.ADMIN_ID
+WEBAPP_URL = os.getenv("WEBAPP_URL", "") or config.WEBAPP_URL
 
 if not BOT_TOKEN:
     raise SystemExit("BOT_TOKEN غير مضبوط. ضعه في ملف .env (انسخ .env.example أولاً).")
