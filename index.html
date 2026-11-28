@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>بوت التعدين</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#0f1420;--card:#1a2138;--gold:#f5b301;--green:#22c55e;--blue:#2a9df4;--text:#fff;--muted:#9aa4b2}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;padding:12px 12px 90px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px}
+h1{font-size:22px;margin-bottom:4px} h2{font-size:18px;margin-bottom:10px}
+.muted{color:var(--muted);font-size:13px;line-height:1.6}
+.balance{font-size:32px;color:var(--gold);font-weight:800}
+button{background:var(--gold);color:#111;border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:700;width:100%;cursor:pointer;margin-top:10px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.secondary{background:#2a3352;color:#fff}
+input{width:100%;padding:12px;border-radius:12px;border:1px solid #333;background:#0f1420;color:#fff;font-size:15px;margin-top:8px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.stat{background:#0f1420;border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:18px;color:var(--gold)}
+.task{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0f1420;border-radius:12px;padding:12px;margin-top:8px}
+.task button{width:auto;margin:0;padding:8px 14px;font-size:14px}
+#wheel{width:180px;height:180px;border-radius:50%;margin:12px auto;background:conic-gradient(#f5b301 0 45deg,#2a9df4 45deg 90deg,#22c55e 90deg 135deg,#e11d48 135deg 180deg,#f5b301 180deg 225deg,#2a9df4 225deg 270deg,#22c55e 270deg 315deg,#e11d48 315deg 360deg);display:flex;align-items:center;justify-content:center;transition:transform 4s cubic-bezier(.2,.8,.2,1)}
+#wheel span{background:var(--bg);border-radius:50%;width:70px;height:70px;display:flex;align-items:center;justify-content:center;font-size:28px}
+.tabs{position:fixed;bottom:0;right:0;left:0;background:#141a2e;display:flex;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+.tabs button{background:none;color:var(--muted);font-size:12px;padding:6px 2px;margin:0}
+.tabs button.active{color:var(--gold)}
+.view{display:none}.view.active{display:block}
+.hidden{display:none!important}
+.note{background:#33270a;border-radius:12px;padding:12px;font-size:13px;line-height:1.7;margin-bottom:12px}
+details{background:#0f1420;border-radius:12px;padding:12px;margin-top:8px}
+summary{cursor:pointer;font-weight:700}
+</style>
+</head>
+<body>
+<div id="gate" class="card hidden">
+  <h2>🔒 اشتراك إجباري</h2>
+  <p class="muted">قبل الدخول، لازم تشترك في قنوات البوت الرسمية (قنوات البوت ومصداقيته).</p>
+  <div id="gateChannels"></div>
+  <button id="gateCheck">✅ تحققت من الاشتراك</button>
+</div>
+
+<div id="app">
+  <!-- الرئيسية -->
+  <div class="view active" id="view-home">
+    <div class="card"><div class="muted">رصيدك</div><div class="balance" id="balance">$0.000</div>
+      <div class="row" style="margin-top:10px">
+        <div class="stat"><span class="muted">تعدين يومي</span><b id="dailyMining">$0.02</b></div>
+        <div class="stat"><span class="muted">نقاطك</span><b id="points">0</b></div>
+        <div class="stat"><span class="muted">سرعة الإحالة</span><b id="speed">+0%</b></div>
+      </div>
+    </div>
+    <div class="card"><h2>⛏️ التعدين</h2>
+      <p class="muted" id="miningStatus">جلسة التعدين 24 ساعة. اضغط بدء، وبعد ما تخلص استلم أرباحك.</p>
+      <p class="muted" id="miningTimer"></p>
+      <button id="miningBtn">▶️ بدء التعدين</button>
+      <button id="dailyBtn" class="secondary">🎁 مكافأة الدخول اليومية</button>
+      <div id="reminder" class="note hidden" style="margin-top:10px">⏰ التعدين خلص! اضغط بدء تاني عشان تكمل.</div>
+    </div>
+    <div class="card"><h2>📊 إحصائيات عامة</h2>
+      <p class="muted">عدد المستخدمين: <b id="totalUsers">0</b> — إجمالي السحب: <b id="totalWithdrawn">$0</b></p>
+      <h2 style="margin-top:12px">✅ إثباتات السحب</h2><div id="proofs" class="muted">لا توجد إثباتات بعد.</div>
+    </div>
+  </div>
+
+  <!-- المهام -->
+  <div class="view" id="view-tasks">
+    <div class="card"><h2>🎯 مهام النقاط</h2>
+      <p class="muted">كل مهمة تعطيك <b id="taskReward">$0.001</b>. المهام المخفية من اللوحة لا تظهر هنا.</p>
+      <div id="tasksList"></div>
+      <div class="note" style="margin-top:12px">📌 المهام الإجبارية (قنوات الاشتراك) تظهر فقط أول ما تفتح البوت، وليست من مهام النقاط.</div>
+    </div>
+  </div>
+
+  <!-- المسابقة -->
+  <div class="view" id="view-contest">
+    <div class="card"><h2>🏆 المسابقة الأسبوعية</h2>
+      <p class="muted">أكثر ناس تجمع نقاط تكسب. نقاطك: <b id="myPoints">0</b> — ترتيبك: <b id="myRank">-</b></p>
+      <div id="leaderboard"></div>
+    </div>
+    <div class="card"><h2>🎡 عجلة الحظ</h2>
+      <div id="wheel"><span>🎡</span></div>
+      <p class="muted" id="adsInfo">شاهد إعلانات لتأخذ لفة.</p>
+      <p class="muted" id="spinsInfo"></p>
+      <button id="adBtn" class="secondary">📺 شاهد إعلاناً</button>
+      <button id="spinBtn">🎡 لف العجلة</button>
+      <p class="muted" id="spinResult" style="margin-top:8px"></p>
+    </div>
+  </div>
+
+  <!-- الإحالات -->
+  <div class="view" id="view-refs">
+    <div class="card"><h2>👥 الإحالات</h2>
+      <p class="muted">كل إحالة تزيد سرعة التعدين <b id="refPct">10%</b>.</p>
+      <p class="muted">عدد إحالاتك: <b id="refCount">0</b></p>
+      <input id="refLink" readonly value="رابط الإحالة يظهر داخل تيليجرام">
+      <button id="copyRef">📋 نسخ رابط الإحالة</button>
+    </div>
+  </div>
+
+  <!-- السحب -->
+  <div class="view" id="view-withdraw">
+    <div class="card"><h2>💸 السحب</h2>
+      <p class="muted">حد السحب الأدنى: <b id="minWithdraw">$0.05</b> — رصيدك: <b id="balance2">$0</b></p>
+      <input id="wallet" placeholder="عنوان محفظتك">
+      <button id="withdrawBtn">طلب سحب</button>
+      <p class="muted" id="withdrawMsg" style="margin-top:8px"></p>
+    </div>
+  </div>
+
+  <!-- الدعم -->
+  <div class="view" id="view-support">
+    <div class="card"><h2>💬 الدعم والأسئلة</h2>
+      <a id="supportLink" href="https://t.me/your_support" target="_blank"><button class="secondary">تواصل مع الدعم</button></a>
+      <details><summary>كيف أسحب أرباحي؟</summary><p class="muted">لما رصيدك يوصل حد السحب، اكتب عنوان محفظتك واضغط طلب سحب.</p></details>
+      <details><summary>كم أربح من التعدين؟</summary><p class="muted">التعدين اليومي الافتراضي 0.02$، ويزيد مع الإحالات.</p></details>
+      <details><summary>المسابقة مقفلة، لماذا؟</summary><p class="muted">المسابقة تظهر فقط لما يفعلها الأدمن من لوحة التحكم.</p></details>
+    </div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button data-view="home" class="active">🏠<br>الرئيسية</button>
+  <button data-view="tasks">🎯<br>المهام</button>
+  <button data-view="contest" id="tabContest" class="hidden">🏆<br>المسابقة</button>
+  <button data-view="refs">👥<br>الإحالات</button>
+  <button data-view="withdraw">💸<br>السحب</button>
+  <button data-view="support">💬<br>الدعم</button>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) { tg.ready(); tg.expand(); }
+const userId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? String(tg.initDataUnsafe.user.id) : "demo";
+let cfg = {daily_mining:0.02,task_reward:0.001,min_withdrawal:0.05,referral_percent:10,daily_bonus:0.002,mining_hours:24,wheel_prizes:[5,10,20,50,100],ads_per_spin:3,daily_spin_limit:5,contest_enabled:false,forced_channels:[],tasks:[],support_url:"https://t.me/your_support"};
+let state = {balance:0,points:0,mining_until:null,tasks_done:[],referrals:0,ads_progress:0,spins_free:0,spins_today:0};
+let joined = {};
+
+async function api(path, opts){
+  try { const r = await fetch(path, opts); if(!r.ok) throw 0; return await r.json(); }
+  catch(e){ return null; }
+}
+async function load(){
+  const c = await api("/api/config");
+  if (c) cfg = Object.assign(cfg, c);
+  const s = await api("/api/state?user_id="+encodeURIComponent(userId));
+  if (s && s.user) { state = Object.assign(state, s.user); renderStats(s); }
+  renderAll();
+}
+function renderStats(s){
+  document.getElementById("totalUsers").textContent = s.total_users || 0;
+  document.getElementById("totalWithdrawn").textContent = "$"+(s.total_withdrawn||0);
+  document.getElementById("proofs").textContent = (s.proofs && s.proofs.length) ? s.proofs.map(p=>"$"+p.amount+" — مقبول").join(" • ") : "لا توجد إثباتات بعد.";
+  const lb = s.leaderboard || [];
+  const idx = lb.findIndex(e => String(e.user_id) === String(userId));
+  document.getElementById("myRank").textContent = idx >= 0 ? "#" + (idx + 1) : "-";
+  document.getElementById("leaderboard").innerHTML = lb.map((e,i)=>`<div class="task"><span>#${i+1} — مستخدم ${String(e.user_id).slice(-4)}</span><b>${e.points} نقطة</b></div>`).join("") || '<p class="muted">لا يوجد متصدرون بعد.</p>';
+}
+function renderAll(){
+  document.getElementById("dailyMining").textContent = "$"+cfg.daily_mining;
+  document.getElementById("taskReward").textContent = "$"+cfg.task_reward;
+  document.getElementById("minWithdraw").textContent = "$"+cfg.min_withdrawal;
+  document.getElementById("refPct").textContent = cfg.referral_percent+"%";
+  document.getElementById("balance").textContent = "$"+Number(state.balance||0).toFixed(3);
+  document.getElementById("balance2").textContent = "$"+Number(state.balance||0).toFixed(3);
+  document.getElementById("points").textContent = state.points||0;
+  document.getElementById("myPoints").textContent = state.points||0;
+  document.getElementById("speed").textContent = "+"+((state.referrals||0)*cfg.referral_percent)+"%";
+  document.getElementById("refCount").textContent = state.referrals||0;
+  if (cfg.support_url) document.getElementById("supportLink").href = cfg.support_url;
+  document.getElementById("tabContest").classList.toggle("hidden", !cfg.contest_enabled);
+  document.getElementById("adsInfo").textContent = `شاهد ${cfg.ads_per_spin} إعلانات لتأخذ لفة مجانية. تقدمك: ${state.ads_progress||0} من ${cfg.ads_per_spin}.`;
+  document.getElementById("spinsInfo").textContent = `لفات اليوم المتبقية: ${Math.max(0, cfg.daily_spin_limit-(state.spins_today||0))} من ${cfg.daily_spin_limit} — لفاتك المجانية: ${state.spins_free||0}`;
+
+  const list = document.getElementById("tasksList");
+  list.innerHTML = "";
+  (cfg.tasks||[]).forEach(t=>{
+    const done = (state.tasks_done||[]).includes(t.id);
+    const d = document.createElement("div"); d.className="task";
+    d.innerHTML = `<span>${t.kind==="ad"?"📺 ":""}${t.title}<br><span class="muted">+$${t.reward}</span></span>`;
+    const b = document.createElement("button"); b.textContent = done ? "✓ تمت" : "تنفيذ"; b.disabled = done;
+    b.onclick = async ()=>{
+      const r = await api("/api/task/complete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId,task_id:t.id})});
+      if(r&&r.ok){state.balance=r.balance; state.tasks_done.push(t.id); renderAll();}
+    };
+    d.appendChild(b); list.appendChild(d);
+  });
+
+  const gate = document.getElementById("gate");
+  const channels = cfg.forced_channels||[];
+  if (channels.length && !window._gateDone) {
+    gate.classList.remove("hidden");
+    document.getElementById("gateChannels").innerHTML = channels.map((c,i)=>`<div class="task"><span>${c.name}</span><button onclick="window.open('${c.url}','_blank');joinedGate(${i})">اشترك</button></div>`).join("");
+  } else gate.classList.add("hidden");
+
+  const btn = document.getElementById("miningBtn");
+  if (state.mining_until) {
+    const until = new Date(state.mining_until);
+    if (new Date() < until) { btn.textContent = "⏳ التعدين شغال..."; btn.disabled = true; document.getElementById("miningTimer").textContent = "ينتهي: "+until.toLocaleString("ar"); }
+    else { btn.textContent = "💰 استلم أرباح التعدين"; btn.disabled = false; document.getElementById("reminder").classList.remove("hidden"); }
+  } else { btn.textContent = "▶️ بدء التعدين"; btn.disabled = false; }
+}
+window.joinedGate = function(i){ joined[i]=true; };
+document.getElementById("gateCheck").onclick = ()=>{
+  const channels = cfg.forced_channels||[];
+  const missing = channels.filter((c,i)=>!joined[i]);
+  if (missing.length){ alert("لازم تشترك في كل القنوات أولاً: "+missing.map(c=>c.name).join("، ")); return; }
+  window._gateDone = true; renderAll();
+};
+document.getElementById("miningBtn").onclick = async ()=>{
+  if (state.mining_until && new Date() >= new Date(state.mining_until)) {
+    const r = await api("/api/mining/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId})});
+    if (r&&r.ok){ state.balance=r.balance; state.mining_until=null; document.getElementById("reminder").classList.add("hidden"); renderAll(); }
+    return;
+  }
+  const r = await api("/api/mining/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId})});
+  if (r&&r.ok){ state.mining_until=r.mining_until; renderAll(); }
+};
+document.getElementById("dailyBtn").onclick = async ()=>{
+  const r = await api("/api/daily-bonus",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId})});
+  if (r&&r.ok){ state.balance=r.balance; renderAll(); alert("🎁 أخذت مكافأة اليوم: $"+r.reward); }
+  else alert(r ? r.error : "أخذت مكافأة اليوم أصلاً");
+};
+document.getElementById("adBtn").onclick = async ()=>{
+  const r = await api("/api/ad/watch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId})});
+  if (r&&r.ok){ state.ads_progress=r.ads_progress; if(r.granted_spin) state.spins_free++; renderAll(); alert(r.granted_spin?"🎉 أخذت لفة مجانية!":"شاهدت إعلاناً، تقدمك نحو اللفة زاد."); }
+};
+document.getElementById("spinBtn").onclick = async ()=>{
+  if ((state.spins_today||0) >= cfg.daily_spin_limit){ alert("وصلت لحد اللفات اليومي"); return; }
+  if ((state.spins_free||0) <= 0){ alert("ما عندكش لفات، شاهد إعلانات أولاً"); return; }
+  const wheel = document.getElementById("wheel");
+  wheel.style.transform = "rotate("+(1800+Math.random()*360)+"deg)";
+  setTimeout(async ()=>{
+    const r = await api("/api/wheel/spin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId})});
+    if (r&&r.ok){ state.spins_free--; state.spins_today++; state.points=r.points; document.getElementById("spinResult").textContent = r.prize ? `🎉 ربحت ${r.prize} نقطة!` : "حظ أوفر المرة الجاية"; renderAll(); }
+  }, 2000);
+};
+document.getElementById("withdrawBtn").onclick = async ()=>{
+  const wallet = document.getElementById("wallet").value.trim();
+  if (!wallet){ alert("اكتب عنوان محفظتك أولاً"); return; }
+  const r = await api("/api/withdraw",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId,wallet})});
+  if (r&&r.ok){ state.balance=0; document.getElementById("withdrawMsg").textContent = "✅ تم إرسال طلب السحب: $"+r.amount+" — قيد المراجعة."; renderAll(); }
+  else document.getElementById("withdrawMsg").textContent = "❌ "+(r?r.error:"رصيدك أقل من حد السحب");
+};
+document.getElementById("copyRef").onclick = ()=>{
+  const botUsername = (tg && tg.initDataUnsafe && tg.initDataUnsafe.receiver && tg.initDataUnsafe.receiver.username) ? tg.initDataUnsafe.receiver.username : "your_bot";
+  const link = "https://t.me/" + botUsername + "?start=ref_" + userId;
+  document.getElementById("refLink").value = link;
+  if (navigator.clipboard) navigator.clipboard.writeText(link);
+  alert("تم نسخ رابط الإحالة");
+};
+document.querySelectorAll(".tabs button").forEach(b=>{
+  b.onclick = ()=>{
+    if (b.dataset.view==="contest" && !cfg.contest_enabled) return;
+    document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+    document.getElementById("view-"+b.dataset.view).classList.add("active");
+  };
+});
+load();
+</script>
+</body>
+</html>
