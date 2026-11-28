@@ -168,11 +168,9 @@ function renderAll(){
   document.getElementById("myPoints").textContent = state.points||0;
   document.getElementById("speed").textContent = "+"+((state.referrals||0)*cfg.referral_percent)+"%";
   document.getElementById("refCount").textContent = state.referrals||0;
-  // المسابقة مخفية تماماً حتى التفعيل
   document.getElementById("tabContest").classList.toggle("hidden", !cfg.contest_enabled);
   document.getElementById("adsInfo").textContent = `شاهد ${cfg.ads_per_spin} إعلانات لتأخذ لفة مجانية. تقدمك: ${state.ads_progress||0} من ${cfg.ads_per_spin}.`;
   document.getElementById("spinsInfo").textContent = `لفات اليوم المتبقية: ${Math.max(0, cfg.daily_spin_limit-(state.spins_today||0))} من ${cfg.daily_spin_limit} — لفاتك المجانية: ${state.spins_free||0}`;
-  // المهام: أسماؤها من اللوحة (cfg.tasks)
   const list = document.getElementById("tasksList");
   list.innerHTML = "";
   (cfg.tasks||[]).forEach(t=>{
@@ -183,14 +181,12 @@ function renderAll(){
     b.onclick = async ()=>{ const r = await api("/api/task/complete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId,task_id:t.id})}); if(r&&r.ok){state.balance=r.balance; state.tasks_done.push(t.id); renderAll();} else if(!r){ state.balance+=t.reward; state.tasks_done.push(t.id); renderAll(); } };
     d.appendChild(b); list.appendChild(d);
   });
-  // بوابة الاشتراك الإجباري — تظهر أول دخول فقط
   const gate = document.getElementById("gate");
   const channels = cfg.forced_channels||[];
   if (channels.length && !window._gateDone) {
     gate.classList.remove("hidden");
     document.getElementById("gateChannels").innerHTML = channels.map((c,i)=>`<div class="task"><span>${c.name}</span><button onclick="window.open('${c.url}','_blank');joinedGate(${i})">اشترك</button></div>`).join("");
   } else gate.classList.add("hidden");
-  // التعدين
   const btn = document.getElementById("miningBtn");
   if (state.mining_until) {
     const until = new Date(state.mining_until);
