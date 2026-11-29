@@ -369,10 +369,10 @@ function renderLock() {
     (lockMode === "owner"
       ? '<div class="field"><label class="label" for="lock-password">كلمة السر (الافتراضية: 1234)</label><input id="lock-password" type="password" class="input ltr" placeholder="••••" autocomplete="current-password"></div>'
       : '<div class="field"><label class="label" for="lock-admin-id">رقم حساب تيليجرام (Telegram ID)</label><input id="lock-admin-id" class="input ltr" inputmode="numeric" placeholder="123456789"></div>') +
-    '(TG && TG.initDataUnsafe && TG.initDataUnsafe.user && TG.initDataUnsafe.user.id
-  ? '<p class="hint" style="text-align:center;margin-bottom:10px">رقم حسابك في تيليجرام: <b dir="ltr">' + esc(TG.initDataUnsafe.user.id) + '</b></p>'
-  : '') +
-<p id="lockError" class="error" style="display:none" role="alert"></p>' +
+    (TG && TG.initDataUnsafe && TG.initDataUnsafe.user && TG.initDataUnsafe.user.id
+      ? '<p class="hint" style="text-align:center;margin-bottom:10px">رقم حسابك في تيليجرام: <b dir="ltr">' + esc(TG.initDataUnsafe.user.id) + '</b></p>'
+      : '') +
+    '<p id="lockError" class="error" style="display:none" role="alert"></p>' +
     '<button type="submit" class="btn-primary" style="width:100%">دخول اللوحة</button>' +
     '</form></div>';
 }
