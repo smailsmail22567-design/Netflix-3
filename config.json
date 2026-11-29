@@ -37,7 +37,14 @@
   "CUSTOM_BUTTONS": [],
   "FAQ": [],
   "ADMIN_IDS": [],
-  "CHANNELS": [],
+  "CHANNELS": [
+    {
+      "id": 1795972864228,
+      "name": "Hh",
+      "url": "https://t.me/HEIA43",
+      "active": true
+    }
+  ],
   "TASKS": [
     {
       "id": 1,
@@ -48,5 +55,5 @@
     }
   ],
   "BROADCASTS": [],
-  "UPDATED_AT": "2026-11-29T16:16:32.154Z"
+  "UPDATED_AT": "2026-11-29T17:21:04.906Z"
 }
