@@ -1,5 +1,5 @@
 """سيرفر الميني آب ولوحة التحكم (Flask).
-يقدم webapp/index.html على / ولوحة الأدمن webapp/panel.html على /panel.
+يقدم index.html على / و panel.html على /panel من المجلد الرئيسي.
 """
 import json
 import os
@@ -15,14 +15,14 @@ import config
 
 load_dotenv()
 
-app = Flask(__name__, static_folder="webapp", static_url_path="")
+app = Flask(__name__, static_folder=".", static_url_path="")
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "data.json")
 CONTEST_FILE = os.path.join(BASE_DIR, "contest_state.json")
 RUNTIME_CFG_FILE = os.path.join(BASE_DIR, "runtime_config.json")
 FILE_LOCK = threading.Lock()
 
-PANEL_PASSWORD = os.getenv("PANEL_PASSWORD", "admin123")
+PANEL_PASSWORD = os.getenv("PANEL_PASSWORD", "")
 
 
 def get_runtime_config() -> dict:
@@ -117,12 +117,12 @@ def check_panel_auth() -> bool:
 
 @app.route("/")
 def index():
-    return send_from_directory("webapp", "index.html")
+    return send_from_directory(".", "index.html")
 
 
 @app.route("/panel")
 def panel():
-    return send_from_directory("webapp", "panel.html")
+    return send_from_directory(".", "panel.html")
 
 
 @app.route("/api/config")
@@ -298,7 +298,6 @@ def withdraw():
     return jsonify({"ok": True, "amount": amount})
 
 
-# --- مسارات لوحة التحكم ---
 @app.route("/api/admin/overview")
 def admin_overview():
     if not check_panel_auth():
