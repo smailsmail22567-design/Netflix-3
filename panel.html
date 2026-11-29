@@ -224,14 +224,25 @@ window.addEventListener("error", function (ev) {
     }
 
     var escaped = marker.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+    // 1. دعم علامات البداية والنهاية العامة: // START:name ... // END:name أو # START:name ... # END:name
+    var startRegex = new RegExp("(?:\\/\\/|#)\\s*START\\s*:\\s*" + escaped + "\\b[^\\n]*");
+    var endRegex = new RegExp("(?:\\/\\/|#)\\s*END\\s*:\\s*" + escaped + "\\b[^\\n]*");
+    var sMatch = startRegex.exec(sourceCode);
+    var eMatch = endRegex.exec(sourceCode);
+    if (sMatch && eMatch && eMatch.index + eMatch[0].length > sMatch.index) {
+      return sourceCode.slice(0, sMatch.index) + replacement + sourceCode.slice(eMatch.index + eMatch[0].length);
+    }
+
+    // 2. دعم دوال JavaScript (function / async function / const/let/var arrow function)
     var fnRegex = new RegExp(
-      "(?:(?:async\\s+)?function\\s+" + escaped + "\\s*\\([^)]*\\)\\s*\\{|(?:const|let|var)\\s+" + escaped + "\\s*=\\s*(?:async\\s*)?\\([^)]*\\)\\s*=>\\s*\\{)",
+      "(?:(?:async\\s+)?function\\s+" + escaped + "\\s*\\([^)]*\\)\\s*\\{|(?:const|let|var)\\s+" + escaped + "\\s*=\\s*(?:async\\s*)?(?:\\([^)]*\\)|[A-Za-z0-9_$]+)\\s*=>\\s*\\{)",
       "m"
     );
 
     var match = fnRegex.exec(sourceCode);
     if (!match) {
-      throw new Error("لم يتم العثور على الدالة (" + marker + ") داخل الملف.");
+      throw new Error("لم يتم العثور على الدالة أو العلامة (" + marker + ") داخل الملف.");
     }
 
     var startIdx = match.index;
@@ -515,7 +526,7 @@ window.addEventListener("error", function (ev) {
         '<div class="field"><label class="label">مسار الملف في المستودع</label>' +
         '<input id="codePathInp" class="input ltr" value="' + esc(state.codeTargetPath || "index.html") + '" placeholder="index.html"></div>' +
         '<div class="field"><label class="label">اسم الدالة المراد استبدالها تلقائياً (اختياري للاستبدال الجزئي)</label>' +
-        '<input id="fnNameInp" class="input ltr" value="' + esc(state.targetFnName || "") + '" placeholder="مثال: checkSubscription أو verifySubscriptionStrict"></div>' +
+        '<input id="fnNameInp" class="input ltr" value="' + esc(state.targetFnName || "") + '" placeholder="مثال: verifySubscription"></div>' +
         '<div class="field"><label class="label">وصف التعديل (Commit Message)</label>' +
         '<input id="codeMsgInp" class="input ltr" value="' + esc(state.codeCommitMsg || "Update code from general panel") + '" placeholder="Update code from general panel"></div>' +
         '<div class="field"><label class="label">خانة الكود / الدالة المحدثة</label>' +
