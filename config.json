@@ -37,7 +37,8 @@
   "CUSTOM_BUTTONS": [],
   "FAQ": [],
   "EXTRA_CONFIG": {
-    "FORCE_JOIN_ENABLED": true
+    "FORCE_JOIN_ENABLED": true,
+    "FORCE_JOIN_CHAT_ID": "@HEIA43"
   },
   "ADMIN_IDS": [],
   "CHANNELS": [
@@ -58,5 +59,5 @@
     }
   ],
   "BROADCASTS": [],
-  "UPDATED_AT": "2026-11-29T17:35:30.272Z"
+  "UPDATED_AT": "2026-11-29T17:37:24.565Z"
 }
