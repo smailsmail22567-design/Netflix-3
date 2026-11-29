@@ -29,7 +29,6 @@ label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
 </head>
 <body>
 <div class="wrap">
-  <!-- شاشة تسجيل الدخول -->
   <div id="loginBox" class="card">
     <h1>🔐 لوحة التحكم</h1>
     <p class="muted">هذه اللوحة للأدمن فقط — أدخل كلمة المرور للمتابعة.</p>
@@ -38,7 +37,6 @@ label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
     <p id="loginErr" class="muted" style="color:#ef4444;margin-top:8px"></p>
   </div>
 
-  <!-- محتوى لوحة التحكم -->
   <div id="dashboard" class="hidden">
     <div class="card">
       <h1>🛠️ إدارة بوت التعدين</h1>
@@ -75,7 +73,6 @@ label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
 </div>
 
 <script>
-const PANEL_PASSWORD = "admin123"; // غيّر كلمة المرور هنا أو عبر متغير البيئة PANEL_PASSWORD في السيرفر
 let tokenPass = sessionStorage.getItem("panel_pass") || "";
 
 async function api(path, opts = {}) {
