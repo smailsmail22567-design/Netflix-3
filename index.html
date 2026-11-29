@@ -166,7 +166,7 @@
   .task .sub-state{flex:none;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;}
   .task .sub-state.ok{color:var(--green);}
 
-  /* ===== شاشة الاشتراك الإجباري ===== */
+  /* ===== شاشة الاشتراك الإجباري (تظهر أول ما يفتح المستخدم البوت) ===== */
   .gate{
     position:fixed;inset:0;z-index:40;max-width:430px;margin:0 auto;
     background:var(--app-bg);overflow-y:auto;padding:30px 18px 34px;
@@ -244,7 +244,7 @@
   .badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--gold-soft);color:var(--gold-strong);white-space:nowrap;}
   .badge.ok{background:var(--green-soft);color:var(--green);}
 
-  /* ===== شريط محاكاة الأدمن ===== */
+  /* ===== شريط محاكاة الأدمن (للمعاينة فقط، خارج واجهة التطبيق) ===== */
   .admin-sim{
     max-width:430px;margin:0 auto;padding:10px 14px;
     display:flex;align-items:center;justify-content:space-between;gap:10px;
@@ -368,16 +368,6 @@
   }
   .toast.show{opacity:1;transform:translateX(-50%);}
 </style>
-<script>
-window.__BOT_CONFIG__ = {
-  BOT_TOKEN: "8840134332:AAFz1nWw8usvfp6BELrt4WvCdpotZ_Sec4I",
-  OWNER_ID: 7300916931
-};
-if (window.Telegram && window.Telegram.WebApp) {
-  window.Telegram.WebApp.ready();
-  window.Telegram.WebApp.expand();
-}
-</script>
 </head>
 <body>
 <!-- شريط محاكاة لوحة الأدمن: للمعاينة فقط، ليس جزءاً من واجهة التطبيق التي يراها المستخدم -->
@@ -669,6 +659,7 @@ if (window.Telegram && window.Telegram.WebApp) {
 
   function tick(){
     if (!state.mining) return;
+    // سرعة المعاينة: اليوم الكامل يُستكمل في حوالي 100 ثانية عند سرعة 100%
     var gain = (DAILY / 100) * speedMult();
     state.minedToday += gain;
     state.balance += gain;
@@ -707,6 +698,12 @@ if (window.Telegram && window.Telegram.WebApp) {
   var iconStar = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1L3.2 9.4l6.1-.8Z"/></svg>';
   var checkSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
 
+  // مهام النقاط كما كتبها المالك في لوحة التحكم:
+  // اسم كل مهمة ووصفها ومكافآتها تأتي من اللوحة بنفس النص الذي كتبه المالك،
+  // وأي تعديل يعمله المالك في اللوحة يظهر هنا بنفس الاسم الجديد.
+  // كل مهمة لها حالة ظهور (visible) يتحكم فيها المالك من اللوحة بزر الإظهار/الإخفاء،
+  // والمهمة المخفية لا تظهر للمستخدم هنا أبداً.
+  // قنوات الاشتراك الإجباري ليست جزءاً من هذه القائمة — مكانها شاشة أول دخول فقط.
   var tasks = [
     { id:"watch-ad", type:"ad", t:"شاهد إعلاناً واربح", d:"شاهد إعلاناً قصيراً للنهاية واربح مكافأة المهمة", reward:TASK_REWARD, icon:iconPlay, visible:true, done:false },
     { id:"invite", type:"normal", t:"ادعُ صديقاً واحداً", d:"شارك رابط الإحالة مع صديق وخلّيه ينضم للبوت", reward:TASK_REWARD, icon:iconUsers, visible:true, done:false },
@@ -745,6 +742,7 @@ if (window.Telegram && window.Telegram.WebApp) {
         if (task.done) return;
         btn.disabled = true;
         if (task.type === "ad"){
+          // مهمة مشاهدة الإعلان: لا تكتمل إلا بعد مشاهدة الإعلان للنهاية
           btn.textContent = "الإعلان يعمل...";
           setTimeout(function(){ completeTask(task, row); }, 2600);
         } else {
@@ -766,8 +764,10 @@ if (window.Telegram && window.Telegram.WebApp) {
   renderTasks();
 
   /* ---------- المهام الإجبارية: قنوات الاشتراك الخاصة بالبوت ---------- */
+  var iconShield = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5.2L12 2 4 5.2V12c0 6.4 8 10 8 10Z"/><path d="m9 11.5 2 2 4-4.5"/></svg>';
   var iconProof = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="m10 10 5 2.5-5 2.5Z"/></svg>';
 
+  // قنوات البوت الرسمية — الاشتراك فيها إجباري قبل دخول التطبيق
   var channels = [
     { name:"قناة البوت الرسمية", d:"أخبار البوت والتحديثات والمسابقات أولاً بأول", url:"https://t.me/MiningBotChannel", icon:iconSend, joined:false },
     { name:"قناة إثباتات السحب", d:"سحوبات حقيقية من المستخدمين — مصداقية البوت قدامك", url:"https://t.me/MiningBotProofs", icon:iconProof, joined:false },
@@ -786,6 +786,8 @@ if (window.Telegram && window.Telegram.WebApp) {
     var link = row.querySelector(".sub-link");
     if (link){
       link.addEventListener("click", function(){
+        // في المعاينة: الضغط على «اشترك» يفتح القناة ويُسجَّل الاشتراك،
+        // وفي البوت الحقيقي يتحقق البوت من عضوية المستخدم في القناة فعلياً
         ch.joined = true;
         setTimeout(renderChannels, 600);
         toast("فتحنا لك «" + ch.name + "» — اشترك فيها وارجع");
@@ -795,6 +797,8 @@ if (window.Telegram && window.Telegram.WebApp) {
   }
 
   function renderChannels(){
+    // قنوات الاشتراك الإجباري تُعرَض في شاشة أول دخول فقط (بوابة الدخول)،
+    // ولا تُعرَض أبداً داخل تبويب المهام العادية.
     var gateList = $("gateChannels");
     gateList.innerHTML = "";
     channels.forEach(function(ch){ gateList.appendChild(channelRow(ch)); });
@@ -901,6 +905,7 @@ if (window.Telegram && window.Telegram.WebApp) {
     { name:"ليلى", points:60 }
   ];
 
+  // بناء العجلة
   (function buildWheel(){
     var wheel = $("wheel");
     var parts = [];
@@ -932,13 +937,16 @@ if (window.Telegram && window.Telegram.WebApp) {
 
   function renderContest(){
     var active = state.contestActive;
+    // زر المسابقة في الشريط السفلي وقسمها يظهران فقط عند التفعيل من لوحة الأدمن
     $("tab-contest").hidden = !active;
     $("tabbar").classList.toggle("has-contest", active);
     $("view-contest").hidden = !active;
+    // شريط محاكاة الأدمن (خارج واجهة التطبيق)
     $("adminContestState").textContent = active ? "مفعّلة" : "غير مفعّلة";
     var toggleBtn = $("adminToggleContest");
     toggleBtn.textContent = active ? "إيقاف المسابقة" : "تفعيل المسابقة";
     toggleBtn.classList.toggle("on", active);
+    // إذا أُوقفت المسابقة أثناء فتح تبويبها، ارجع للمستخدم إلى الرئيسية
     if (!active && $("view-contest").classList.contains("active")){
       goToView("home");
     }
@@ -952,6 +960,7 @@ if (window.Telegram && window.Telegram.WebApp) {
     $("mySpins").textContent = state.spins;
     $("spinBtn").disabled = state.spinning || state.spins <= 0;
     $("spinBtn").textContent = state.spins > 0 ? ("دوّر العجلة (" + state.spins + " لفة)") : "لا توجد لفات — شاهد إعلاناً";
+    // قواعد الإعلانات كما ضبطها الأدمن في اللوحة: كم إعلاناً يعطي لفة، وحد اللفات اليومية
     var dailyLeft = Math.max(0, state.dailySpinLimit - state.spinsToday);
     $("adRuleText").textContent = "شاهد " + state.adsPerSpin + " إعلانات للنهاية لتحصل على لفة مجانية واحدة على عجلة الحظ. لا تُمنح اللفة إلا بعد إكمال العدد المطلوب كاملاً.";
     $("adProgressText").textContent = "تقدمك نحو اللفة التالية: شاهدت " + state.adsTowardSpin + " من " + state.adsPerSpin + " إعلانات";
@@ -973,6 +982,7 @@ if (window.Telegram && window.Telegram.WebApp) {
 
   function setContestActive(active){
     state.contestActive = active;
+    // لا توجد لفة هدية عند التفعيل: اللفة تُكسب فقط بعد مشاهدة العدد المطلوب من الإعلانات كاملاً
     renderContest();
   }
 
@@ -1006,6 +1016,7 @@ if (window.Telegram && window.Telegram.WebApp) {
       : "أوقف الأدمن المسابقة — اختفى زرها وقسمها تماماً");
   });
 
+  /* ---------- محاكاة تحكم الأدمن في الإعلانات والمهام ---------- */
   function renderAdsSim(){
     $("adsPerSpinVal").textContent = state.adsPerSpin;
     $("dailySpinVal").textContent = state.dailySpinLimit;
@@ -1070,6 +1081,7 @@ if (window.Telegram && window.Telegram.WebApp) {
         bar.style.width = "0%";
         btn.disabled = false;
         if (state.adsTowardSpin >= state.adsPerSpin){
+          // اكتمل العدد المطلوب من الإعلانات — الآن فقط تُمنح اللفة
           state.adsTowardSpin = 0;
           state.spinsToday++;
           state.spins++;
@@ -1120,6 +1132,7 @@ if (window.Telegram && window.Telegram.WebApp) {
   tabs.forEach(function(tab){
     tab.addEventListener("click", function(){
       var name = tab.getAttribute("data-view");
+      // تبويب المسابقة غير موجود أصلاً عندما تكون غير مفعّلة
       if (name === "contest" && !state.contestActive) return;
       goToView(name);
     });
@@ -1127,6 +1140,37 @@ if (window.Telegram && window.Telegram.WebApp) {
 
   render();
   renderContest();
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+  // جسر ربط غير تدخلي مع لوحة التحكم دون تغيير أي سطر من الكود الأصلي للبوت
+  window.BotControlBridge = {
+    getSnapshot: function(){
+      return {
+        balance: Number((document.getElementById("balanceVal")?.textContent || "0").trim()) || 0,
+        minedText: (document.getElementById("minedVal")?.textContent || "").trim(),
+        speedText: (document.getElementById("speedVal")?.textContent || "").trim(),
+        referrals: Number((document.getElementById("refCount")?.textContent || "0").trim()) || 0,
+        contestActive: !document.getElementById("view-contest")?.hidden,
+        points: Number((document.getElementById("myPoints")?.textContent || "0").trim()) || 0,
+        spins: Number((document.getElementById("mySpins")?.textContent || "0").trim()) || 0,
+        adsPerSpin: Number((document.getElementById("adsPerSpinVal")?.textContent || "3").trim()) || 3,
+        dailySpinLimit: Number((document.getElementById("dailySpinVal")?.textContent || "5").trim()) || 5
+      };
+    },
+    toggleContestFromPanel: function(shouldBeActive){
+      var isActive = !document.getElementById("view-contest")?.hidden;
+      if (isActive !== Boolean(shouldBeActive)){
+        document.getElementById("adminToggleContest")?.click();
+      }
+    },
+    toggleAdTaskVisibilityFromPanel: function(){
+      document.getElementById("toggleAdTaskBtn")?.click();
+    }
+  };
 })();
 </script>
 </body>
