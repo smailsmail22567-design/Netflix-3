@@ -78,12 +78,7 @@
   .view[hidden]{display:none !important;}
   .view.active{display:block;animation:fade .18s ease;}
   @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
-  @media (prefers-reduced-motion: reduce){
-    .view.active{animation:none;}
-    *{transition:none !important;}
-  }
 
-  /* ===== الرصيد ===== */
   .balance-card{
     margin-top:16px;background:var(--card);border:1px solid var(--line);
     border-radius:18px;padding:16px;text-align:center;
@@ -98,7 +93,6 @@
   .stat .v{font-size:16px;font-weight:700;direction:ltr;}
   .stat .k{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.5;}
 
-  /* ===== حلقة التعدين ===== */
   .mining-box{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 16px;text-align:center;}
   .ring-wrap{position:relative;width:168px;height:168px;margin:0 auto;}
   .ring-wrap svg{transform:rotate(-90deg);}
@@ -124,13 +118,11 @@
   .mine-btn.stop{background:var(--card-2);color:var(--text);border:1px solid var(--line);}
   .preview-note{font-size:11px;color:var(--muted);text-align:center;margin-top:10px;line-height:1.7;}
 
-  /* ===== عناوين الأقسام ===== */
   .page-head{padding:20px 0 4px;}
   .page-head h1{font-size:21px;margin:0 0 4px;}
   .page-head p{font-size:13px;color:var(--muted);margin:0;line-height:1.8;}
   .page-head p b{color:var(--gold-strong);direction:ltr;display:inline-block;}
 
-  /* ===== المهام ===== */
   .task{
     display:flex;align-items:center;gap:12px;background:var(--card);
     border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;
@@ -143,7 +135,8 @@
   .task .reward{font-size:12px;font-weight:700;color:var(--gold-strong);direction:ltr;white-space:nowrap;}
   .task .go{
     flex:none;border:none;border-radius:10px;background:var(--gold);color:#1c1402;
-    font-size:13px;font-weight:700;padding:8px 14px;min-height:40px;
+    font-size:13px;font-weight:700;padding:8px 14px;min-height:40px;text-decoration:none;
+    display:inline-flex;align-items:center;justify-content:center;
   }
   .task .go:disabled{background:var(--card-2);color:var(--muted);}
   .task.done{opacity:.75;}
@@ -151,22 +144,17 @@
   .task.done .done-badge{display:flex;}
   .task.done .go{display:none;}
   .done-badge svg{width:18px;height:18px;}
-  .task a.go{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;}
-  .task .go.joined{background:var(--green-soft);color:var(--green);}
 
-  /* ===== مجموعتا المهام ===== */
   .task-group{margin-top:20px;}
   .task-group-head{display:flex;align-items:center;gap:8px;margin:0;}
   .task-group-head h2{font-size:16px;margin:0;}
   .task-group-head svg{width:20px;height:20px;color:var(--gold-strong);}
   .pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap;}
-  .pill.must{background:#fdecec;color:var(--red);}
   .pill.pts{background:var(--gold-soft);color:var(--gold-strong);}
   .group-note{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.8;}
   .task .sub-state{flex:none;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;}
   .task .sub-state.ok{color:var(--green);}
 
-  /* ===== شاشة الاشتراك الإجباري (تظهر أول ما يفتح المستخدم البوت) ===== */
   .gate{
     position:fixed;inset:0;z-index:40;max-width:430px;margin:0 auto;
     background:var(--app-bg);overflow-y:auto;padding:30px 18px 34px;
@@ -196,7 +184,6 @@
   .verify-btn svg{width:20px;height:20px;}
   .gate-note{font-size:11px;color:var(--muted);text-align:center;margin-top:12px;line-height:1.8;}
 
-  /* ===== الإحالات ===== */
   .ref-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
   .ref-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center;}
   .ref-card .v{font-size:24px;font-weight:700;direction:ltr;}
@@ -220,7 +207,6 @@
   .ref-item .bonus{color:var(--green);font-weight:700;direction:ltr;font-size:12px;}
   .empty{font-size:13px;color:var(--muted);text-align:center;padding:18px 8px;line-height:1.9;background:var(--card);border:1px dashed var(--line);border-radius:14px;margin-top:10px;}
 
-  /* ===== السحب ===== */
   .progress-box{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;}
   .progress-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px;}
   .progress-top b{direction:ltr;}
@@ -233,7 +219,6 @@
     width:100%;border:1px solid var(--line);background:var(--card);color:var(--text);
     border-radius:12px;padding:12px;font-size:14px;min-height:48px;
   }
-  .field input::placeholder{color:var(--muted);}
   .withdraw-btn{margin-top:16px;width:100%;border:none;border-radius:14px;min-height:52px;background:var(--gold);color:#1c1402;font-size:16px;font-weight:700;}
   .withdraw-btn:disabled{background:var(--card-2);color:var(--muted);border:1px solid var(--line);}
   .history{margin-top:20px;}
@@ -242,9 +227,7 @@
   .hist-item .amt{font-weight:700;direction:ltr;}
   .hist-item small{display:block;color:var(--muted);margin-top:2px;direction:ltr;text-align:end;}
   .badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--gold-soft);color:var(--gold-strong);white-space:nowrap;}
-  .badge.ok{background:var(--green-soft);color:var(--green);}
 
-  /* ===== شريط محاكاة الأدمن (للمعاينة فقط، خارج واجهة التطبيق) ===== */
   .admin-sim{
     max-width:430px;margin:0 auto;padding:10px 14px;
     display:flex;align-items:center;justify-content:space-between;gap:10px;
@@ -263,7 +246,6 @@
   .sim-num{color:var(--text);direction:ltr;min-width:16px;text-align:center;}
   .ad-box p.progress-line{font-weight:700;color:var(--gold-strong);}
 
-  /* ===== المسابقة الأسبوعية ===== */
   .status-pill{
     display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;
     padding:5px 11px;border-radius:99px;background:var(--card-2);color:var(--muted);border:1px solid var(--line);
@@ -311,8 +293,8 @@
     display:flex;align-items:center;justify-content:center;font-size:20px;
   }
   .wheel-label{
-    position:absolute;top:50%;left:50%;font-size:14px;font-weight:800;color:#fff;
-    text-shadow:0 1px 3px rgba(0,0,0,.45);direction:ltr;white-space:nowrap;
+    position:absolute;top:50%;left:50%;font-size:12px;font-weight:800;color:#fff;
+    text-shadow:0 1px 3px rgba(0,0,0,.55);direction:ltr;white-space:nowrap;
   }
   .spin-btn{margin-top:12px;width:100%;border:none;border-radius:12px;min-height:52px;background:var(--gold);color:#1c1402;font-size:16px;font-weight:700;}
   .spin-btn:disabled{background:var(--card-2);color:var(--muted);border:1px solid var(--line);}
@@ -337,7 +319,6 @@
   .leader.me{border-color:var(--gold);background:var(--gold-soft);}
   .contest-off-btn{margin-top:12px;width:100%;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:10px;font-weight:600;font-size:12px;min-height:40px;}
 
-  /* ===== التنقل السفلي ===== */
   .tabbar{
     position:fixed;bottom:0;inset-inline:0;z-index:20;
     max-width:430px;margin:0 auto;
@@ -370,17 +351,16 @@
 </style>
 </head>
 <body>
-<!-- شريط محاكاة لوحة الأدمن: للمعاينة فقط، ليس جزءاً من واجهة التطبيق التي يراها المستخدم -->
 <div class="admin-sim" role="group" aria-label="محاكاة لوحة الأدمن">
   <span><b>لوحة الأدمن (معاينة):</b> المسابقة <span id="adminContestState">غير مفعّلة</span></span>
   <button type="button" id="adminToggleContest">تفعيل المسابقة</button>
   <button type="button" id="openPanelBtn">لوحة التحكم</button>
 </div>
 <div class="admin-sim ads-sim" role="group" aria-label="محاكاة تحكم الأدمن في الإعلانات والمهام">
-  <span><b>تحكم الإعلانات والمهام (معاينة):</b></span>
+  <span><b>تحكم الإعلانات والمهام:</b></span>
   <span class="sim-ctl">إعلانات لكل لفة
     <button type="button" id="adsPerSpinMinus" aria-label="إنقاص الإعلانات لكل لفة">−</button>
-    <b class="sim-num" id="adsPerSpinVal">3</b>
+    <b class="sim-num" id="adsPerSpinVal">1</b>
     <button type="button" id="adsPerSpinPlus" aria-label="زيادة الإعلانات لكل لفة">+</button>
   </span>
   <span class="sim-ctl">حد لفات اليوم
@@ -392,35 +372,33 @@
 </div>
 <div class="phone">
 
-  <!-- ============ شاشة الاشتراك الإجباري: أول ما يراه المستخدم ============ -->
   <div class="gate" id="gate">
     <div class="gate-ic">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5.2L12 2 4 5.2V12c0 6.4 8 10 8 10Z"/><path d="m9 11.5 2 2 4-4.5"/></svg>
     </div>
     <h1>اشترك في قنوات البوت أولاً</h1>
-    <p class="gate-sub">قبل ما تدخل التطبيق، لازم تشترك في <b>القنوات الرسمية الخاصة بالبوت</b>. فيها الأخبار والتحديثات وإثباتات السحب اللي بتأكد مصداقية البوت. الاشتراك <b>إجباري</b> ومفيش دخول من غيره.</p>
+    <p class="gate-sub">قبل ما تدخل التطبيق، لازم تشترك في <b>القنوات الرسمية الخاصة بالبوت</b>. فيها الأخبار والتحديثات وإثباتات السحب اللي بتأكد مصداقية البوت.</p>
     <div class="gate-list" id="gateChannels"></div>
     <p class="gate-msg" id="gateMsg" role="alert"></p>
     <button class="verify-btn" id="verifyBtn" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
       التحقق من الاشتراك
     </button>
-    <p class="gate-note">اشترك في كل القنوات اللي فوق، وبعدين اضغط «التحقق من الاشتراك» عشان تدخل التطبيق.</p>
+    <p class="gate-note">اشترك في كل القنوات الظاهرة، وبعدين اضغط «التحقق من الاشتراك» للدخول.</p>
   </div>
 
   <main>
-    <!-- ============ الرئيسية ============ -->
     <section class="view active" id="view-home">
       <div class="balance-card">
         <p class="balance-label">رصيدك الحالي</p>
-        <p class="balance-value"><span id="balanceVal">0.00000</span> <small>$</small></p>
+        <p class="balance-value"><span id="balanceVal">0.00000</span> <small id="currLabel">USDT</small></p>
         <p class="balance-sub">يزيد من التعدين والمهام والإحالات</p>
       </div>
 
       <div class="stats">
-        <div class="stat"><div class="v">$0.02</div><div class="k">التعدين اليومي</div></div>
-        <div class="stat"><div class="v">$0.001</div><div class="k">مكافأة كل مهمة</div></div>
-        <div class="stat"><div class="v">$0.05</div><div class="k">الحد الأدنى للسحب</div></div>
+        <div class="stat"><div class="v" id="statDailyRate">0.02</div><div class="k">التعدين اليومي</div></div>
+        <div class="stat"><div class="v" id="statTaskReward">0.001</div><div class="k">مكافأة كل مهمة</div></div>
+        <div class="stat"><div class="v" id="statMinWithdraw">0.05</div><div class="k">الحد الأدنى للسحب</div></div>
       </div>
 
       <div class="mining-box">
@@ -435,39 +413,37 @@
           </div>
         </div>
         <div class="status-line"><span class="dot" id="statusDot"></span><span id="statusText">التعدين متوقف</span></div>
-        <p class="mined-line">تم تعدينه اليوم: <b id="minedVal">$0.00000</b> من <b>$0.02</b></p>
-        <p class="speed-line">سرعة التعدين الحالية: <b id="speedVal">100%</b> — كل إحالة تزيدها 10%</p>
+        <p class="mined-line">تم تعدينه اليوم: <b id="minedVal">0.00000</b> من <b id="dailyTargetVal">0.02</b></p>
+        <p class="speed-line">سرعة التعدين الحالية: <b id="speedVal">100%</b> — كل إحالة تزيدها <span id="refPctVal">10</span>%</p>
         <button class="mine-btn" id="mineBtn" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 12.5 5 22"/><path d="m13 7 4-4 3.7 3.7a2.4 2.4 0 0 1 0 3.4L17 13.8"/><path d="m16 16 3.5 3.5a2.1 2.1 0 0 1-3 3L13 19"/><path d="M2 15c2.5-.5 5-1 7.5.5C11 17 10 22 9.5 22 8 22 2 17 2 15Z"/></svg>
           <span id="mineBtnText">بدء التعدين</span>
         </button>
-        <p class="preview-note">هذه معاينة لشكل البوت — التعدين هنا يعمل بسرعة سريعة لترى الحركة، وفي البوت الحقيقي يكمل $0.02 خلال اليوم.</p>
+        <p class="preview-note" id="liveSyncStatus">متصل بملف الإعدادات config.json</p>
       </div>
     </section>
 
-    <!-- ============ المهام ============ -->
     <section class="view" id="view-tasks">
       <div class="page-head">
         <h1>المهام</h1>
-        <p>هنا تظهر <b>مهام النقاط</b> فقط، وتربح منها <b>$0.001</b> عن كل مهمة. أسماء المهام ووصفها ومكافآتها كما كتبها المالك في لوحة التحكم بالضبط.</p>
+        <p>هنا تظهر المهام والإعلانات المفعّلة من لوحة التحكم.</p>
       </div>
 
       <div class="task-group">
         <div class="task-group-head">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1L3.2 9.4l6.1-.8Z"/></svg>
-          <h2>مهام النقاط</h2>
-          <span class="pill pts">+$0.001 لكل مهمة</span>
+          <h2>مهام النقاط والإعلانات</h2>
+          <span class="pill pts" id="taskPill">+0.001 لكل مهمة</span>
         </div>
-        <p class="group-note">نفّذ المهام دي واربح عن كل واحدة. المكافأة تدخل رصيدك فوراً بعد التحقق. قنوات الاشتراك الإجباري لا تظهر هنا — تظهر فقط في شاشة أول دخول. والمهام التي يخفيها المالك من لوحة التحكم لا تظهر هنا أبداً.</p>
+        <p class="group-note">نفّذ المهام والإعلانات الظاهرة لتضاف المكافأة إلى رصيدك فوراً.</p>
         <div id="taskList"></div>
       </div>
     </section>
 
-    <!-- ============ الإحالات ============ -->
     <section class="view" id="view-refs">
       <div class="page-head">
         <h1>الإحالات</h1>
-        <p>ادعُ أصدقاءك، وكل إحالة تزيد سرعة تعدينك <b>10%</b>.</p>
+        <p>ادعُ أصدقاءك، وكل إحالة تزيد سرعة تعدينك <b id="refBonusRule">10%</b>.</p>
       </div>
       <div class="ref-summary">
         <div class="ref-card"><div class="v" id="refCount">0</div><div class="k">عدد الإحالات</div></div>
@@ -480,7 +456,7 @@
           <button class="copy-btn" id="copyBtn" type="button">نسخ</button>
         </div>
         <button class="share-btn" id="shareBtn" type="button">مشاركة الرابط</button>
-        <button class="sim-btn" id="simRefBtn" type="button">تجربة: محاكاة إحالة جديدة (+10% سرعة)</button>
+        <button class="sim-btn" id="simRefBtn" type="button">تجربة: محاكاة إحالة جديدة</button>
       </div>
       <div class="ref-list">
         <h2>أحدث الإحالات</h2>
@@ -488,14 +464,13 @@
       </div>
     </section>
 
-    <!-- ============ المسابقة الأسبوعية (لا تظهر إلا بعد تفعيل الأدمن) ============ -->
     <section class="view" id="view-contest" hidden>
       <div class="page-head">
         <div class="contest-head-row">
           <h1>المسابقة الأسبوعية 🏆</h1>
           <span class="status-pill on" id="contestPill">● مفعّلة الآن</span>
         </div>
-        <p>أكثر الناس جمعاً للنقاط هذا الأسبوع يفوز. شاهد عدد الإعلانات المطلوب كاملاً، خذ لفة مجانية، ودوّر عجلة الحظ لتربح نقاطاً فوراً.</p>
+        <p>أكثر الناس جمعاً للنقاط هذا الأسبوع يفوز. شاهد الإعلانات المطلوبة، خذ لفة مجانية، ودوّر عجلة الحظ.</p>
       </div>
 
       <div id="contestLive">
@@ -507,14 +482,14 @@
 
         <div class="ad-box">
           <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4Z"/></svg> شاهد إعلاناً وخذ لفة مجانية</h3>
-          <p id="adRuleText">شاهد 3 إعلانات للنهاية لتحصل على لفة مجانية واحدة على عجلة الحظ. لا تُمنح اللفة إلا بعد إكمال العدد المطلوب كاملاً.</p>
-          <p class="progress-line" id="adProgressText">تقدمك نحو اللفة التالية: شاهدت 0 من 3 إعلانات</p>
-          <p id="dailySpinsText">لفات اليوم: كسبت 0 من 5 — المتبقي اليوم 5 لفات</p>
-          <div class="ad-screen" id="adScreen">اضغط «مشاهدة الإعلان» بالأسفل<br/>الإعلان قصير، وبعده تجيك اللفة فوراً</div>
+          <p id="adRuleText"></p>
+          <p class="progress-line" id="adProgressText"></p>
+          <p id="dailySpinsText"></p>
+          <div class="ad-screen" id="adScreen">اضغط «مشاهدة الإعلان» بالأسفل</div>
           <div class="ad-progress" id="adProgress"><div id="adProgressBar"></div></div>
           <button class="watch-btn" id="watchAdBtn" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4Z"/></svg>
-            <span id="watchAdText">مشاهدة الإعلان (0/3)</span>
+            <span id="watchAdText">مشاهدة الإعلان</span>
           </button>
         </div>
 
@@ -528,27 +503,26 @@
           </div>
           <div class="wheel-result" id="wheelResult"></div>
           <button class="spin-btn" id="spinBtn" type="button">دوّر العجلة</button>
-          <p class="preview-note" id="spinHint">ما عندك لفات بعد. شاهد 3 إعلانات لتأخذ لفة مجانية.</p>
+          <p class="preview-note" id="spinHint"></p>
         </div>
 
         <div class="board">
           <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2 1.5 3.5 4 3.5M17 6h3a1 1 0 0 1 1 1c0 2-1.5 3.5-4 3.5"/></svg> ترتيب هذا الأسبوع</h2>
-          <p class="board-note">يتحدث الترتيب فوراً كلما ربحت نقاطاً من العجلة. الأسماء الظاهرة للمعاينة فقط.</p>
+          <p class="board-note">يتحدث الترتيب فوراً كلما ربحت نقاطاً من العجلة.</p>
           <div id="leaderList"></div>
         </div>
 
-        <button class="contest-off-btn" id="deactivateContestBtn" type="button">إيقاف المسابقة من لوحة الأدمن (يختفي الزر والقسم تماماً)</button>
+        <button class="contest-off-btn" id="deactivateContestBtn" type="button">إيقاف المسابقة</button>
       </div>
     </section>
 
-    <!-- ============ السحب ============ -->
     <section class="view" id="view-withdraw">
       <div class="page-head">
         <h1>السحب</h1>
-        <p>الحد الأدنى للسحب <b>$0.05</b>. عندما يصل رصيدك إليه يمكنك طلب السحب.</p>
+        <p>الحد الأدنى للسحب <b id="wdMinLabel">0.05</b>.</p>
       </div>
       <div class="progress-box">
-        <div class="progress-top"><span>رصيدك: <b id="wdBalance">$0.00000</b></span><span>الهدف: <b>$0.05</b></span></div>
+        <div class="progress-top"><span>رصيدك: <b id="wdBalance">0.00000</b></span><span>الهدف: <b id="wdGoalLabel">0.05</b></span></div>
         <div class="bar"><div id="wdBar"></div></div>
         <p class="progress-note" id="wdNote"></p>
       </div>
@@ -557,8 +531,8 @@
         <input id="walletInput" type="text" placeholder="اكتب عنوان المحفظة هنا" autocomplete="off" />
       </div>
       <div class="field">
-        <label for="amountInput">المبلغ ($)</label>
-        <input id="amountInput" type="number" min="0.05" step="0.001" placeholder="0.05" dir="ltr" style="text-align:end" />
+        <label for="amountInput">المبلغ</label>
+        <input id="amountInput" type="number" min="0.01" step="0.001" placeholder="0.05" dir="ltr" style="text-align:end" />
       </div>
       <button class="withdraw-btn" id="withdrawBtn" type="button">طلب السحب</button>
       <div class="history">
@@ -568,7 +542,6 @@
     </section>
   </main>
 
-  <!-- ============ التنقل ============ -->
   <nav class="tabbar" id="tabbar">
     <button class="tab active" type="button" data-view="home">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1Z"/></svg>
@@ -577,7 +550,7 @@
     <button class="tab" type="button" data-view="tasks">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg>
       المهام
-      <span class="nbadge" id="taskBadge">4</span>
+      <span class="nbadge" id="taskBadge">0</span>
     </button>
     <button class="tab" type="button" data-view="contest" id="tab-contest" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2 1.5 3.5 4 3.5M17 6h3a1 1 0 0 1 1 1c0 2-1.5 3.5-4 3.5"/></svg>
@@ -600,8 +573,16 @@
 <script>
 (function(){
   "use strict";
-  var DAILY = 0.02, TASK_REWARD = 0.001, MIN_WITHDRAW = 0.05;
+
   var state = {
+    currency: "USDT",
+    botUsername: "MiningBot",
+    isLive: true,
+    maintenanceMsg: "البوت تحت الصيانة حالياً، سنعود قريباً.",
+    dailyRate: 0.02,
+    taskReward: 0.001,
+    minWithdraw: 0.05,
+    referralPercent: 10,
     balance: 0,
     minedToday: 0,
     mining: false,
@@ -611,18 +592,36 @@
     contestActive: false,
     points: 0,
     spins: 0,
-    adsPerSpin: 3,
+    adsPerSpin: 1,
     dailySpinLimit: 5,
     adsTowardSpin: 0,
     spinsToday: 0,
     spinning: false,
     watchingAd: false,
-    wheelRotation: 0
+    wheelRotation: 0,
+    wheelSlots: ["0.002", "0.005", "حظ أوفر"],
+    contestants: [],
+    adsEnabled: true,
+    adsList: [],
+    tasksConfig: [],
+    channelsConfig: [{ id: 1, name: "قناة البوت الرسمية", url: "https://t.me/MiningBotChannel", active: true }],
+    doneIds: {}
   };
 
+  var rivals = [
+    { name:"أحمد", points:340 },
+    { name:"سارة", points:285 },
+    { name:"يوسف", points:210 },
+    { name:"مريم", points:150 }
+  ];
+
   function $(id){ return document.getElementById(id); }
-  function fmt(n, d){ return "$" + n.toFixed(d == null ? 5 : d); }
-  function speedMult(){ return 1 + state.referrals * 0.10; }
+  function esc(s){
+    return String(s == null ? "" : s)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+  function fmt(n, d){ return Number(n || 0).toFixed(d == null ? 5 : d) + " " + state.currency; }
+  function speedMult(){ return 1 + state.referrals * (state.referralPercent / 100); }
 
   var toastTimer = null;
   function toast(msg){
@@ -637,46 +636,113 @@
     window.open("panel.html", "_blank", "noopener");
   });
 
-  /* ---------- التعدين ---------- */
+  function applyLiveConfig(cfg){
+    if (!cfg || typeof cfg !== "object") return;
+    if (cfg.CURRENCY) state.currency = String(cfg.CURRENCY);
+    if (cfg.BOT_USERNAME) state.botUsername = String(cfg.BOT_USERNAME);
+    if (typeof cfg.IS_LIVE === "boolean") state.isLive = cfg.IS_LIVE;
+    if (cfg.MAINTENANCE_MSG) state.maintenanceMsg = String(cfg.MAINTENANCE_MSG);
+    if (cfg.DAILY_MINING_RATE != null) state.dailyRate = Number(cfg.DAILY_MINING_RATE) || 0.02;
+    if (cfg.TASK_REWARD != null) state.taskReward = Number(cfg.TASK_REWARD) || 0.001;
+    if (cfg.MIN_WITHDRAWAL != null) state.minWithdraw = Number(cfg.MIN_WITHDRAWAL) || 0.05;
+    if (cfg.REFERRAL_PERCENT != null) state.referralPercent = Number(cfg.REFERRAL_PERCENT) || 10;
+    if (typeof cfg.CONTEST_ENABLED === "boolean") state.contestActive = cfg.CONTEST_ENABLED;
+    if (cfg.ADS_PER_SPIN != null) state.adsPerSpin = Math.max(1, Number(cfg.ADS_PER_SPIN) || 1);
+    if (cfg.DAILY_SPIN_LIMIT != null) state.dailySpinLimit = Math.max(1, Number(cfg.DAILY_SPIN_LIMIT) || 5);
+    if (Array.isArray(cfg.WHEEL_SLOTS) && cfg.WHEEL_SLOTS.length) state.wheelSlots = cfg.WHEEL_SLOTS;
+    if (Array.isArray(cfg.CONTESTANTS)) state.contestants = cfg.CONTESTANTS;
+    if (typeof cfg.ADS_ENABLED === "boolean") state.adsEnabled = cfg.ADS_ENABLED;
+    if (Array.isArray(cfg.ADS_LIST)) state.adsList = cfg.ADS_LIST;
+    if (Array.isArray(cfg.TASKS)) state.tasksConfig = cfg.TASKS;
+
+    if (Array.isArray(cfg.CHANNELS) && cfg.CHANNELS.length){
+      state.channelsConfig = cfg.CHANNELS.map(function(ch, i){
+        if (typeof ch === "string") return { id: i + 1, name: "قناة اشتراك #" + (i + 1), url: ch, active: true, joined: false };
+        return { id: ch.id || (i + 1), name: ch.name || "قناة", url: ch.url || "", active: ch.active !== false, joined: false };
+      }).filter(function(c){ return c.active !== false && c.url; });
+    } else if (Array.isArray(cfg.CHANNELS)) {
+      state.channelsConfig = [];
+    }
+
+    $("refLink").value = "https://t.me/" + state.botUsername + "?start=ref_1024";
+    buildWheel();
+    renderChannels();
+    renderTasks();
+    render();
+    renderContest();
+  }
+
+  async function pollRemoteConfig(){
+    try {
+      var res = await fetch("config.json?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) {
+        $("liveSyncStatus").textContent = "بانتظار إنشاء ملف config.json من لوحة التحكم";
+        return;
+      }
+      var data = await res.json();
+      applyLiveConfig(data);
+      $("liveSyncStatus").textContent = "متصل بـ config.json (تحديث تلقائي كل 5 ثوانٍ)";
+    } catch (e) {
+      $("liveSyncStatus").textContent = "تعذر قراءة config.json حالياً";
+    }
+  }
+
   var CIRC = 464.96;
   function render(){
+    $("currLabel").textContent = state.currency;
+    $("statDailyRate").textContent = state.dailyRate;
+    $("statTaskReward").textContent = state.taskReward;
+    $("statMinWithdraw").textContent = state.minWithdraw;
+    $("dailyTargetVal").textContent = fmt(state.dailyRate, 3);
+    $("refPctVal").textContent = state.referralPercent;
+    $("refBonusRule").textContent = state.referralPercent + "%";
+    $("taskPill").textContent = "+" + state.taskReward + " " + state.currency;
+    $("wdMinLabel").textContent = fmt(state.minWithdraw, 3);
+    $("wdGoalLabel").textContent = fmt(state.minWithdraw, 3);
+
     $("balanceVal").textContent = state.balance.toFixed(5);
-    var pct = Math.min(100, (state.minedToday / DAILY) * 100);
+    var pct = Math.min(100, (state.minedToday / Math.max(0.0001, state.dailyRate)) * 100);
     $("ringPct").textContent = Math.floor(pct) + "%";
     $("ringFg").style.strokeDashoffset = (CIRC * (1 - pct / 100)).toFixed(2);
     $("minedVal").textContent = fmt(state.minedToday);
     $("speedVal").textContent = Math.round(speedMult() * 100) + "%";
-    $("statusText").textContent = state.mining ? "التعدين يعمل الآن" : (pct >= 100 ? "اكتمل تعدين اليوم" : "التعدين متوقف");
-    $("statusDot").className = "dot" + (state.mining ? " on" : "");
-    // السحب
+
+    if (!state.isLive){
+      $("statusText").textContent = state.maintenanceMsg;
+      $("statusDot").className = "dot";
+    } else {
+      $("statusText").textContent = state.mining ? "التعدين يعمل الآن" : (pct >= 100 ? "اكتمل تعدين اليوم" : "التعدين متوقف");
+      $("statusDot").className = "dot" + (state.mining ? " on" : "");
+    }
+
     $("wdBalance").textContent = fmt(state.balance);
-    var wpct = Math.min(100, (state.balance / MIN_WITHDRAW) * 100);
+    var wpct = Math.min(100, (state.balance / Math.max(0.0001, state.minWithdraw)) * 100);
     $("wdBar").style.width = wpct + "%";
-    var remain = Math.max(0, MIN_WITHDRAW - state.balance);
+    var remain = Math.max(0, state.minWithdraw - state.balance);
     $("wdNote").textContent = remain > 0
       ? "ينقصك " + fmt(remain, 3) + " لتصل إلى حد السحب."
       : "رصيدك وصل إلى حد السحب، يمكنك طلب السحب الآن.";
-    $("withdrawBtn").disabled = state.balance < MIN_WITHDRAW;
-    // الإحالات
+    $("withdrawBtn").disabled = !state.isLive || state.balance < state.minWithdraw;
     $("refCount").textContent = state.referrals;
-    $("refBonus").textContent = "+" + (state.referrals * 10) + "%";
+    $("refBonus").textContent = "+" + (state.referrals * state.referralPercent) + "%";
   }
 
   function tick(){
-    if (!state.mining) return;
-    var gain = (DAILY / 100) * speedMult();
+    if (!state.mining || !state.isLive) return;
+    var gain = (state.dailyRate / 100) * speedMult();
     state.minedToday += gain;
     state.balance += gain;
-    if (state.minedToday >= DAILY){
-      state.minedToday = DAILY;
+    if (state.minedToday >= state.dailyRate){
+      state.minedToday = state.dailyRate;
       stopMining();
-      toast("اكتمل تعدين اليوم: " + fmt(DAILY, 2));
+      toast("اكتمل تعدين اليوم: " + fmt(state.dailyRate, 3));
     }
     render();
   }
 
   function startMining(){
-    if (state.minedToday >= DAILY){ toast("اكتمل تعدين اليوم، عد غداً"); return; }
+    if (!state.isLive){ toast(state.maintenanceMsg); return; }
+    if (state.minedToday >= state.dailyRate){ toast("اكتمل تعدين اليوم، عد غداً"); return; }
     state.mining = true;
     $("mineBtn").classList.add("stop");
     $("mineBtnText").textContent = "إيقاف التعدين";
@@ -695,153 +761,129 @@
     else { startMining(); toast("بدأ التعدين"); }
   });
 
-  /* ---------- المهام ---------- */
   var iconSend = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>';
   var iconPlay = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4Z"/></svg>';
   var iconUsers = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>';
-  var iconStar = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1L3.2 9.4l6.1-.8Z"/></svg>';
   var checkSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
 
-  var tasks = [
-    { id:"watch-ad", type:"ad", t:"شاهد إعلاناً واربح", d:"شاهد إعلاناً قصيراً للنهاية واربح مكافأة المهمة", reward:TASK_REWARD, icon:iconPlay, visible:true, done:false },
-    { id:"invite", type:"normal", t:"ادعُ صديقاً واحداً", d:"شارك رابط الإحالة مع صديق وخلّيه ينضم للبوت", reward:TASK_REWARD, icon:iconUsers, visible:true, done:false },
-    { id:"rate", type:"normal", t:"قيّم البوت", d:"اترك تقييمك داخل البوت", reward:TASK_REWARD, icon:iconStar, visible:true, done:false },
-    { id:"share", type:"normal", t:"شارك البوت مع أصدقائك", d:"انشر رابط البوت عند أصدقائك", reward:TASK_REWARD, icon:iconSend, visible:true, done:false }
-  ];
-
-  function completeTask(task, row){
-    task.done = true;
-    row.classList.add("done");
-    state.balance += (task.reward || TASK_REWARD);
-    state.tasksDone++;
-    updateTaskBadge();
-    render();
-    toast("أحسنت! أضيف " + fmt(task.reward || TASK_REWARD, 3) + " إلى رصيدك");
+  function getActiveItems(){
+    var items = [];
+    (state.tasksConfig || []).forEach(function(t){
+      if (t && t.active !== false){
+        items.push({
+          key: "task_" + t.id,
+          type: "task",
+          title: t.title || "مهمة",
+          url: t.url || "",
+          reward: Number(t.reward || state.taskReward || 0.001)
+        });
+      }
+    });
+    if (state.adsEnabled !== false){
+      (state.adsList || []).forEach(function(ad){
+        if (ad && ad.active !== false){
+          items.push({
+            key: "ad_" + ad.id,
+            type: "ad",
+            title: ad.title || "إعلان",
+            url: ad.url || "",
+            reward: Number(ad.reward || state.taskReward || 0.001)
+          });
+        }
+      });
+    }
+    return items;
   }
 
   function renderTasks(){
     var taskList = $("taskList");
     taskList.innerHTML = "";
-    var visible = tasks.filter(function(t){ return t.visible; });
-    if (visible.length === 0){
-      taskList.innerHTML = '<div class="empty">لا توجد مهام ظاهرة الآن.</div>';
+    var activeItems = getActiveItems();
+    if (!activeItems.length){
+      taskList.innerHTML = '<div class="empty">لا توجد مهام أو إعلانات مفعّلة حالياً من اللوحة.</div>';
     }
-    visible.forEach(function(task){
+    activeItems.forEach(function(item){
+      var isDone = Boolean(state.doneIds[item.key]);
       var row = document.createElement("div");
-      row.className = "task" + (task.done ? " done" : "");
+      row.className = "task" + (isDone ? " done" : "");
       row.innerHTML =
-        '<div class="ic">' + task.icon + '</div>' +
-        '<div class="info"><p class="t">' + task.t + '</p><p class="d">' + task.d + '</p></div>' +
-        '<span class="reward">+' + fmt(task.reward || TASK_REWARD, 3) + '</span>' +
-        '<button class="go" type="button">' + (task.type === "ad" ? "مشاهدة" : "تنفيذ") + '</button>' +
+        '<div class="ic">' + (item.type === "ad" ? iconPlay : iconSend) + '</div>' +
+        '<div class="info"><p class="t">' + esc(item.title) + '</p>' + (item.url ? '<p class="d" dir="ltr">' + esc(item.url) + '</p>' : '') + '</div>' +
+        '<span class="reward">+' + item.reward + ' ' + esc(state.currency) + '</span>' +
+        '<button class="go" type="button">' + (item.type === "ad" ? "مشاهدة" : "تنفيذ") + '</button>' +
         '<span class="done-badge">' + checkSvg + ' تم</span>';
       var btn = row.querySelector(".go");
       btn.addEventListener("click", function(){
-        if (task.done) return;
+        if (isDone || !state.isLive) return;
+        if (item.url) window.open(item.url, "_blank", "noopener");
         btn.disabled = true;
-        if (task.type === "ad"){
-          btn.textContent = "الإعلان يعمل...";
-          setTimeout(function(){ completeTask(task, row); }, 2600);
-        } else {
-          btn.textContent = "جارٍ التحقق...";
-          setTimeout(function(){ completeTask(task, row); }, 900);
-        }
+        btn.textContent = "جارٍ التحقق...";
+        setTimeout(function(){
+          state.doneIds[item.key] = true;
+          state.balance += item.reward;
+          state.tasksDone++;
+          renderTasks();
+          render();
+          toast("أضيف +" + item.reward + " " + state.currency + " إلى رصيدك");
+        }, 1200);
       });
       taskList.appendChild(row);
     });
-    updateTaskBadge();
-  }
-
-  function updateTaskBadge(){
-    var left = tasks.filter(function(t){ return t.visible && !t.done; }).length;
+    var left = activeItems.filter(function(x){ return !state.doneIds[x.key]; }).length;
     var badge = $("taskBadge");
     badge.textContent = left;
     badge.style.display = left > 0 ? "flex" : "none";
-  }
-  renderTasks();
-
-  /* ---------- المهام الإجبارية: قنوات الاشتراك الخاصة بالبوت ---------- */
-  var iconShield = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5.2L12 2 4 5.2V12c0 6.4 8 10 8 10Z"/><path d="m9 11.5 2 2 4-4.5"/></svg>';
-  var iconProof = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="m10 10 5 2.5-5 2.5Z"/></svg>';
-
-  var channels = [
-    { name:"قناة البوت الرسمية", d:"أخبار البوت والتحديثات والمسابقات أولاً بأول", url:"https://t.me/MiningBotChannel", icon:iconSend, joined:false },
-    { name:"قناة إثباتات السحب", d:"سحوبات حقيقية من المستخدمين — مصداقية البوت قدامك", url:"https://t.me/MiningBotProofs", icon:iconProof, joined:false },
-    { name:"مجموعة مناقشة البوت", d:"اسأل الإدارة وتابع تجارب باقي المستخدمين", url:"https://t.me/MiningBotGroup", icon:iconUsers, joined:false }
-  ];
-
-  function channelRow(ch){
-    var row = document.createElement("div");
-    row.className = "task";
-    row.innerHTML =
-      '<div class="ic">' + ch.icon + '</div>' +
-      '<div class="info"><p class="t">' + ch.name + '</p><p class="d">' + ch.d + '</p></div>' +
-      (ch.joined
-        ? '<span class="sub-state ok">مشترك ✓</span>'
-        : '<a class="go sub-link" href="' + ch.url + '" target="_blank" rel="noopener">اشترك</a>');
-    var link = row.querySelector(".sub-link");
-    if (link){
-      link.addEventListener("click", function(){
-        ch.joined = true;
-        setTimeout(renderChannels, 600);
-        toast("فتحنا لك «" + ch.name + "» — اشترك فيها وارجع");
-      });
-    }
-    return row;
   }
 
   function renderChannels(){
     var gateList = $("gateChannels");
     gateList.innerHTML = "";
-    channels.forEach(function(ch){ gateList.appendChild(channelRow(ch)); });
+    if (!state.channelsConfig || !state.channelsConfig.length){
+      $("gate").hidden = true;
+      return;
+    }
+    state.channelsConfig.forEach(function(ch){
+      var row = document.createElement("div");
+      row.className = "task";
+      row.innerHTML =
+        '<div class="ic">' + iconUsers + '</div>' +
+        '<div class="info"><p class="t">' + esc(ch.name) + '</p><p class="d" dir="ltr">' + esc(ch.url) + '</p></div>' +
+        (ch.joined
+          ? '<span class="sub-state ok">مشترك ✓</span>'
+          : '<a class="go sub-link" href="' + esc(ch.url) + '" target="_blank" rel="noopener">اشترك</a>');
+      var link = row.querySelector(".sub-link");
+      if (link){
+        link.addEventListener("click", function(){
+          ch.joined = true;
+          setTimeout(renderChannels, 500);
+        });
+      }
+      gateList.appendChild(row);
+    });
   }
-  renderChannels();
 
   $("verifyBtn").addEventListener("click", function(){
-    var btn = $("verifyBtn");
+    var missing = (state.channelsConfig || []).filter(function(ch){ return !ch.joined; });
     var msg = $("gateMsg");
-    btn.disabled = true;
-    btn.lastChild.textContent = " جارٍ التحقق...";
-    setTimeout(function(){
-      btn.disabled = false;
-      btn.lastChild.textContent = " التحقق من الاشتراك";
-      var missing = channels.filter(function(ch){ return !ch.joined; });
-      if (missing.length === 0){
-        $("gate").hidden = true;
-        toast("تم التحقق من اشتراكك في كل القنوات — أهلاً بك في البوت");
-      } else {
-        var names = missing.map(function(ch){ return "«" + ch.name + "»"; }).join(" و");
-        msg.textContent = "لسه مش مشترك في: " + names + ". اشترك في كل القنوات الأول وبعدين اضغط التحقق تاني.";
-        msg.classList.add("show");
-        renderChannels();
-      }
-    }, 900);
+    if (!missing.length){
+      $("gate").hidden = true;
+      toast("تم التحقق من اشتراكك بنجاح");
+    } else {
+      msg.textContent = "اشترك في القنوات أولاً ثم اضغط التحقق مرة أخرى.";
+      msg.classList.add("show");
+    }
   });
 
-  /* ---------- الإحالات ---------- */
   $("copyBtn").addEventListener("click", function(){
     var input = $("refLink");
     input.select();
-    function done(){ toast("تم نسخ رابط الإحالة"); }
-    if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(input.value).then(done, function(){
-        try { document.execCommand("copy"); } catch(e){}
-        done();
-      });
-    } else {
-      try { document.execCommand("copy"); } catch(e){}
-      done();
-    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(input.value).catch(function(){});
+    toast("تم نسخ رابط الإحالة");
   });
   $("shareBtn").addEventListener("click", function(){
-    var link = $("refLink").value;
-    if (navigator.share){
-      navigator.share({ title:"بوت التعدين", text:"انضم إلى بوت التعدين واربح كل يوم", url:link }).catch(function(){});
-    } else {
-      toast("انسخ الرابط وشاركه مع أصدقائك");
-    }
+    if (navigator.share) navigator.share({ title: state.botUsername, url: $("refLink").value }).catch(function(){});
+    else toast("انسخ الرابط وشاركه مع أصدقائك");
   });
-
   var refNames = ["أحمد", "سارة", "يوسف", "مريم", "خالد", "ليلى"];
   $("simRefBtn").addEventListener("click", function(){
     state.referrals++;
@@ -850,84 +892,62 @@
     var name = refNames[(state.referrals - 1) % refNames.length];
     var item = document.createElement("div");
     item.className = "ref-item";
-    item.innerHTML = '<span class="av">' + name.charAt(0) + '</span><span class="who">' + name + ' <small>انضم عبر رابطك</small></span><span class="bonus">+10%</span>';
+    item.innerHTML = '<span class="av">' + name.charAt(0) + '</span><span class="who">' + name + ' <small>انضم عبر رابطك</small></span><span class="bonus">+' + state.referralPercent + '%</span>';
     list.insertBefore(item, list.firstChild);
     render();
-    toast("إحالة جديدة! سرعتك الآن " + Math.round(speedMult() * 100) + "%");
   });
 
-  /* ---------- السحب ---------- */
   $("withdrawBtn").addEventListener("click", function(){
+    if (!state.isLive){ toast(state.maintenanceMsg); return; }
     var wallet = $("walletInput").value.trim();
     var amount = parseFloat($("amountInput").value);
     if (!wallet){ toast("اكتب عنوان محفظتك أولاً"); return; }
-    if (isNaN(amount) || amount < MIN_WITHDRAW){ toast("أقل مبلغ للسحب هو " + fmt(MIN_WITHDRAW, 2)); return; }
+    if (isNaN(amount) || amount < state.minWithdraw){ toast("أقل مبلغ للسحب هو " + fmt(state.minWithdraw, 3)); return; }
     if (amount > state.balance){ toast("المبلغ أكبر من رصيدك"); return; }
     state.balance -= amount;
     var hist = $("historyList");
     if (hist.querySelector(".empty")) hist.innerHTML = "";
-    var now = new Date();
-    var dateStr = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,"0") + "-" + String(now.getDate()).padStart(2,"0");
     var item = document.createElement("div");
     item.className = "hist-item";
-    item.innerHTML = '<span><span class="amt">' + fmt(amount, 3) + '</span><small>' + dateStr + '</small></span><span class="badge">قيد الانتظار</span>';
+    item.innerHTML = '<span><span class="amt">' + fmt(amount, 3) + '</span><small>' + esc(wallet) + '</small></span><span class="badge">قيد الانتظار</span>';
     hist.insertBefore(item, hist.firstChild);
     $("amountInput").value = "";
     render();
-    toast("تم إرسال طلب السحب، وهو قيد الانتظار");
+    toast("تم إرسال طلب السحب");
   });
 
-  /* ---------- المسابقة الأسبوعية ---------- */
-  var wheelSegments = [
-    { v:100, c:"#b3352c" },
-    { v:5,   c:"#2f7fc4" },
-    { v:20,  c:"#d9930d" },
-    { v:0,   c:"#66788c" },
-    { v:50,  c:"#7a4fc0" },
-    { v:10,  c:"#1d9d61" },
-    { v:0,   c:"#66788c" },
-    { v:30,  c:"#c47b12" }
-  ];
-  var rivals = [
-    { name:"أحمد", points:340 },
-    { name:"سارة", points:285 },
-    { name:"يوسف", points:210 },
-    { name:"مريم", points:150 },
-    { name:"خالد", points:95 },
-    { name:"ليلى", points:60 }
-  ];
-
-  (function buildWheel(){
+  var colors = ["#b3352c","#2f7fc4","#d9930d","#66788c","#7a4fc0","#1d9d61","#c47b12","#264653"];
+  function buildWheel(){
     var wheel = $("wheel");
+    wheel.innerHTML = "";
+    var slots = (state.wheelSlots && state.wheelSlots.length) ? state.wheelSlots : ["0.002", "0.005", "حظ أوفر"];
+    var n = slots.length;
+    var step = 360 / n;
     var parts = [];
-    for (var i = 0; i < wheelSegments.length; i++){
-      parts.push(wheelSegments[i].c + " " + (i * 45) + "deg " + ((i + 1) * 45) + "deg");
+    for (var i = 0; i < n; i++){
+      parts.push(colors[i % colors.length] + " " + (i * step) + "deg " + ((i + 1) * step) + "deg");
     }
-    wheel.style.background = "conic-gradient(from -22.5deg, " + parts.join(",") + ")";
-    wheelSegments.forEach(function(seg, i){
+    wheel.style.background = "conic-gradient(" + parts.join(",") + ")";
+    slots.forEach(function(label, i){
       var lab = document.createElement("span");
       lab.className = "wheel-label";
-      lab.textContent = seg.v === 0 ? "✕" : seg.v;
-      var ang = i * 45;
+      lab.textContent = String(label);
+      var ang = i * step + step / 2;
       lab.style.transform = "translate(-50%,-50%) rotate(" + ang + "deg) translateY(-86px)";
       wheel.appendChild(lab);
     });
-  })();
+  }
 
   function goToView(name){
-    var tabs = document.querySelectorAll(".tab");
-    tabs.forEach(function(t){
-      t.classList.toggle("active", t.getAttribute("data-view") === name);
-    });
-    var views = document.querySelectorAll(".view");
-    views.forEach(function(v){ v.classList.remove("active"); });
+    document.querySelectorAll(".tab").forEach(function(t){ t.classList.toggle("active", t.getAttribute("data-view") === name); });
+    document.querySelectorAll(".view").forEach(function(v){ v.classList.remove("active"); });
     var target = $("view-" + name);
     if (target) target.classList.add("active");
     window.scrollTo({ top:0 });
   }
 
   function renderContest(){
-    var active = state.contestActive;
+    var active = Boolean(state.contestActive && state.isLive);
     $("tab-contest").hidden = !active;
     $("tabbar").classList.toggle("has-contest", active);
     $("view-contest").hidden = !active;
@@ -935,186 +955,114 @@
     var toggleBtn = $("adminToggleContest");
     toggleBtn.textContent = active ? "إيقاف المسابقة" : "تفعيل المسابقة";
     toggleBtn.classList.toggle("on", active);
-    if (!active && $("view-contest").classList.contains("active")){
-      goToView("home");
-    }
-    var badge = $("contestBadge");
-    if (active && state.spins > 0){
-      badge.textContent = state.spins; badge.style.background = "var(--red)"; badge.style.display = "flex";
-    } else {
-      badge.textContent = ""; badge.style.display = "none";
-    }
+    if (!active && $("view-contest").classList.contains("active")) goToView("home");
+
     $("myPoints").textContent = state.points;
     $("mySpins").textContent = state.spins;
     $("spinBtn").disabled = state.spinning || state.spins <= 0;
     $("spinBtn").textContent = state.spins > 0 ? ("دوّر العجلة (" + state.spins + " لفة)") : "لا توجد لفات — شاهد إعلاناً";
     var dailyLeft = Math.max(0, state.dailySpinLimit - state.spinsToday);
-    $("adRuleText").textContent = "شاهد " + state.adsPerSpin + " إعلانات للنهاية لتحصل على لفة مجانية واحدة على عجلة الحظ. لا تُمنح اللفة إلا بعد إكمال العدد المطلوب كاملاً.";
-    $("adProgressText").textContent = "تقدمك نحو اللفة التالية: شاهدت " + state.adsTowardSpin + " من " + state.adsPerSpin + " إعلانات";
-    $("dailySpinsText").textContent = "لفات اليوم: كسبت " + state.spinsToday + " من " + state.dailySpinLimit + " — المتبقي اليوم " + dailyLeft + " لفة";
-    var limitReached = dailyLeft <= 0;
+    $("adRuleText").textContent = "شاهد " + state.adsPerSpin + " إعلان لتحصل على لفة مجانية واحدة.";
+    $("adProgressText").textContent = "تقدمك نحو اللفة التالية: شاهدت " + state.adsTowardSpin + " من " + state.adsPerSpin;
+    $("dailySpinsText").textContent = "لفات اليوم: " + state.spinsToday + " من " + state.dailySpinLimit + " (المتبقي " + dailyLeft + ")";
     if (!state.watchingAd){
-      $("watchAdBtn").disabled = limitReached;
-      $("watchAdText").textContent = limitReached
-        ? "وصلت لحد لفات اليوم — عد غداً"
-        : "مشاهدة الإعلان (" + state.adsTowardSpin + "/" + state.adsPerSpin + ")";
+      $("watchAdBtn").disabled = dailyLeft <= 0;
+      $("watchAdText").textContent = dailyLeft <= 0 ? "وصلت لحد لفات اليوم" : ("مشاهدة الإعلان (" + state.adsTowardSpin + "/" + state.adsPerSpin + ")");
     }
-    $("spinHint").textContent = state.spins > 0
-      ? "اضغط التدوير واستخدم لفاتك لربح النقاط. لفات اليوم المتبقية: " + dailyLeft + " من " + state.dailySpinLimit + "."
-      : (limitReached
-        ? "وصلت لحد لفات اليوم (" + state.dailySpinLimit + ") — عد غداً للمزيد."
-        : "ما عندك لفات. شاهد " + state.adsPerSpin + " إعلانات لتأخذ لفة مجانية.");
+    $("spinHint").textContent = state.spins > 0 ? "اضغط التدوير لربح النقاط." : ("شاهد " + state.adsPerSpin + " إعلان للحصول على لفة.");
     renderBoard();
-  }
-
-  function setContestActive(active){
-    state.contestActive = active;
-    renderContest();
   }
 
   function renderBoard(){
     var rows = rivals.map(function(r){ return { name:r.name, points:r.points, me:false }; });
+    (state.contestants || []).forEach(function(c){ rows.push({ name:c.name || c.id, points:Number(c.points || 0), me:false }); });
     rows.push({ name:"أنت", points:state.points, me:true });
     rows.sort(function(a,b){ return b.points - a.points; });
-    var myRank = 0;
-    rows.forEach(function(r, i){ if (r.me) myRank = i + 1; });
+    var myRank = rows.findIndex(function(r){ return r.me; }) + 1;
     $("myRank").textContent = state.contestActive ? ("#" + myRank) : "—";
     var list = $("leaderList");
     list.innerHTML = "";
     rows.forEach(function(r, i){
       var div = document.createElement("div");
       div.className = "leader" + (i === 0 ? " r1" : i === 1 ? " r2" : i === 2 ? " r3" : "") + (r.me ? " me" : "");
-      var medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : (i + 1);
-      div.innerHTML =
-        '<span class="rank">' + medal + '</span>' +
-        '<span class="av">' + r.name.charAt(0) + '</span>' +
-        '<span class="who">' + r.name + (r.me ? ' <small>هذا أنت — اربح نقاطاً لتتقدم</small>' : '<small>منافس في مسابقة هذا الأسبوع</small>') + '</span>' +
-        '<span class="pts">' + r.points + ' <small>نقطة</small></span>';
+      div.innerHTML = '<span class="rank">' + (i + 1) + '</span><span class="av">' + esc(r.name.charAt(0)) + '</span><span class="who">' + esc(r.name) + '</span><span class="pts">' + r.points + ' <small>نقطة</small></span>';
       list.appendChild(div);
     });
   }
 
-  $("adminToggleContest").addEventListener("click", function(){
-    var next = !state.contestActive;
-    setContestActive(next);
-    toast(next
-      ? "فعّل الأدمن المسابقة — ظهر زر المسابقة في الشريط السفلي"
-      : "أوقف الأدمن المسابقة — اختفى زرها وقسمها تماماً");
-  });
-
-  /* ---------- محاكاة تحكم الأدمن في الإعلانات والمهام ---------- */
-  function renderAdsSim(){
-    $("adsPerSpinVal").textContent = state.adsPerSpin;
-    $("dailySpinVal").textContent = state.dailySpinLimit;
-  }
-  $("adsPerSpinMinus").addEventListener("click", function(){
-    state.adsPerSpin = Math.max(1, state.adsPerSpin - 1);
-    renderAdsSim(); renderContest();
-  });
-  $("adsPerSpinPlus").addEventListener("click", function(){
-    state.adsPerSpin = Math.min(10, state.adsPerSpin + 1);
-    renderAdsSim(); renderContest();
-  });
-  $("dailySpinMinus").addEventListener("click", function(){
-    state.dailySpinLimit = Math.max(1, state.dailySpinLimit - 1);
-    renderAdsSim(); renderContest();
-  });
-  $("dailySpinPlus").addEventListener("click", function(){
-    state.dailySpinLimit = Math.min(20, state.dailySpinLimit + 1);
-    renderAdsSim(); renderContest();
-  });
+  $("adminToggleContest").addEventListener("click", function(){ state.contestActive = !state.contestActive; renderContest(); });
+  $("deactivateContestBtn").addEventListener("click", function(){ state.contestActive = false; renderContest(); });
+  $("adsPerSpinVal").textContent = state.adsPerSpin;
+  $("dailySpinVal").textContent = state.dailySpinLimit;
+  $("adsPerSpinMinus").addEventListener("click", function(){ state.adsPerSpin = Math.max(1, state.adsPerSpin - 1); $("adsPerSpinVal").textContent = state.adsPerSpin; renderContest(); });
+  $("adsPerSpinPlus").addEventListener("click", function(){ state.adsPerSpin = Math.min(10, state.adsPerSpin + 1); $("adsPerSpinVal").textContent = state.adsPerSpin; renderContest(); });
+  $("dailySpinMinus").addEventListener("click", function(){ state.dailySpinLimit = Math.max(1, state.dailySpinLimit - 1); $("dailySpinVal").textContent = state.dailySpinLimit; renderContest(); });
+  $("dailySpinPlus").addEventListener("click", function(){ state.dailySpinLimit = Math.min(20, state.dailySpinLimit + 1); $("dailySpinVal").textContent = state.dailySpinLimit; renderContest(); });
   $("toggleAdTaskBtn").addEventListener("click", function(){
-    var adTask = null;
-    tasks.forEach(function(t){ if (t.type === "ad") adTask = t; });
-    if (!adTask) return;
-    adTask.visible = !adTask.visible;
-    this.textContent = adTask.visible ? "إخفاء مهمة مشاهدة الإعلان" : "إظهار مهمة مشاهدة الإعلان";
+    state.adsEnabled = !state.adsEnabled;
+    this.textContent = state.adsEnabled ? "إخفاء مهمة مشاهدة الإعلان" : "إظهار مهمة مشاهدة الإعلان";
     renderTasks();
-    toast(adTask.visible
-      ? "أظهر الأدمن مهمة مشاهدة الإعلان — ظهرت في تبويب المهام"
-      : "أخفى الأدمن مهمة مشاهدة الإعلان — لم تعد تظهر للمستخدم");
-  });
-  renderAdsSim();
-  $("deactivateContestBtn").addEventListener("click", function(){
-    setContestActive(false);
-    toast("أوقف الأدمن المسابقة — اختفى زرها وقسمها تماماً");
   });
 
   $("watchAdBtn").addEventListener("click", function(){
-    if (state.watchingAd || !state.contestActive) return;
-    if (state.spinsToday >= state.dailySpinLimit){ toast("وصلت لحد لفات اليوم — عد غداً"); return; }
+    if (state.watchingAd || !state.contestActive || state.spinsToday >= state.dailySpinLimit) return;
     state.watchingAd = true;
-    var btn = $("watchAdBtn"), screen = $("adScreen"), barWrap = $("adProgress"), bar = $("adProgressBar");
-    btn.disabled = true;
-    $("watchAdText").textContent = "الإعلان يعمل الآن...";
-    screen.classList.add("playing");
-    barWrap.classList.add("show");
-    bar.style.width = "0%";
-    var secs = 5, elapsed = 0;
-    screen.textContent = "📺 إعلان تجريبي — انتظر " + secs + " ثوانٍ";
+    var secs = 4, elapsed = 0;
+    $("watchAdBtn").disabled = true;
+    $("adScreen").classList.add("playing");
+    $("adProgress").classList.add("show");
     var iv = setInterval(function(){
       elapsed++;
-      bar.style.width = Math.round((elapsed / secs) * 100) + "%";
-      var left = secs - elapsed;
-      if (left > 0){
-        screen.textContent = "📺 إعلان تجريبي — باقي " + left + " ثوانٍ";
-      } else {
+      $("adProgressBar").style.width = Math.round((elapsed / secs) * 100) + "%";
+      $("adScreen").textContent = "📺 إعلان — باقي " + Math.max(0, secs - elapsed) + " ثوانٍ";
+      if (elapsed >= secs){
         clearInterval(iv);
         state.watchingAd = false;
         state.adsTowardSpin++;
-        screen.classList.remove("playing");
-        barWrap.classList.remove("show");
-        bar.style.width = "0%";
-        btn.disabled = false;
+        $("adScreen").classList.remove("playing");
+        $("adProgress").classList.remove("show");
+        $("adProgressBar").style.width = "0%";
         if (state.adsTowardSpin >= state.adsPerSpin){
           state.adsTowardSpin = 0;
           state.spinsToday++;
           state.spins++;
-          screen.textContent = "✅ أكملت " + state.adsPerSpin + " إعلانات — أخذت لفة مجانية واحدة";
-          renderContest();
-          toast("مبروك! أكملت العدد المطلوب وأخذت لفة مجانية — دوّر العجلة الآن");
+          $("adScreen").textContent = "✅ حصلت على لفة مجانية!";
         } else {
-          var remainAds = state.adsPerSpin - state.adsTowardSpin;
-          screen.textContent = "✅ شاهدت الإعلان (" + state.adsTowardSpin + "/" + state.adsPerSpin + ") — شاهد " + remainAds + " لتأخذ اللفة";
-          renderContest();
-          toast("شاهدت " + state.adsTowardSpin + " من " + state.adsPerSpin + " إعلانات نحو اللفة");
+          $("adScreen").textContent = "✅ تم احتساب الإعلان (" + state.adsTowardSpin + "/" + state.adsPerSpin + ")";
         }
+        renderContest();
       }
-    }, 700);
+    }, 600);
   });
 
   $("spinBtn").addEventListener("click", function(){
     if (state.spinning || state.spins <= 0 || !state.contestActive) return;
     state.spinning = true;
     state.spins--;
-    $("wheelResult").textContent = "العجلة تدور...";
     renderContest();
-    $("spinBtn").disabled = true;
-    var idx = Math.floor(Math.random() * wheelSegments.length);
-    var seg = wheelSegments[idx];
-    var currentMod = ((state.wheelRotation % 360) + 360) % 360;
-    var targetMod = (360 - idx * 45) % 360;
-    var delta = (targetMod - currentMod + 360) % 360;
-    state.wheelRotation += 360 * 5 + delta;
-    var wheel = $("wheel");
-    wheel.style.transform = "rotate(" + state.wheelRotation + "deg)";
+    var slots = (state.wheelSlots && state.wheelSlots.length) ? state.wheelSlots : ["0.002", "0.005", "حظ أوفر"];
+    var n = slots.length;
+    var step = 360 / n;
+    var idx = Math.floor(Math.random() * n);
+    var label = String(slots[idx]);
+    state.wheelRotation += 360 * 4 + (360 - (idx * step + step / 2));
+    $("wheel").style.transform = "rotate(" + state.wheelRotation + "deg)";
     setTimeout(function(){
       state.spinning = false;
-      if (seg.v > 0){
-        state.points += seg.v;
-        $("wheelResult").textContent = "🎉 ربحت " + seg.v + " نقطة! دخلت نقاطك في الترتيب فوراً";
-        toast("ربحت " + seg.v + " نقطة من عجلة الحظ");
+      var numVal = parseFloat(label);
+      if (!isNaN(numVal) && numVal > 0){
+        if (numVal < 1) state.balance += numVal;
+        else state.points += Math.round(numVal);
+        $("wheelResult").textContent = "🎉 ربحت: " + label;
       } else {
-        $("wheelResult").textContent = "✕ حظ أوفر المرة الجاية — لم تربح نقاطاً هذه اللفة";
-        toast("لا نقاط هذه المرة — شاهد إعلاناً وحاول مجدداً");
+        $("wheelResult").textContent = "النتيجة: " + label;
       }
+      render();
       renderContest();
-    }, 4400);
+    }, 4300);
   });
 
-  /* ---------- التنقل ---------- */
-  var tabs = document.querySelectorAll(".tab");
-  tabs.forEach(function(tab){
+  document.querySelectorAll(".tab").forEach(function(tab){
     tab.addEventListener("click", function(){
       var name = tab.getAttribute("data-view");
       if (name === "contest" && !state.contestActive) return;
@@ -1122,9 +1070,14 @@
     });
   });
 
+  buildWheel();
+  renderChannels();
+  renderTasks();
   render();
   renderContest();
+  pollRemoteConfig();
+  setInterval(pollRemoteConfig, 5000);
 })();
 </script>
 </body>
-  </html>
+</html>
