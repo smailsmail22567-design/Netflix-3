@@ -1,3 +1,4 @@
+import json
 import os
 import time
 import telebot
@@ -9,29 +10,60 @@ if not token:
 
 bot = telebot.TeleBot(token)
 user_balances = {}
+live_cfg = {}
+_last_cfg_check = 0
+
+
+def load_live_config(force=False):
+    global live_cfg, _last_cfg_check
+    now = time.time()
+    if not force and (now - _last_cfg_check) < 5:
+        return live_cfg
+    _last_cfg_check = now
+
+    base = {
+        "BOT_USERNAME": getattr(config, "BOT_USERNAME", "Tadin"),
+        "CURRENCY": getattr(config, "CURRENCY", "USDT"),
+        "IS_LIVE": getattr(config, "IS_LIVE", True),
+        "MAINTENANCE_MSG": getattr(config, "MAINTENANCE_MSG", "البوت تحت الصيانة حالياً."),
+        "DAILY_MINING_RATE": getattr(config, "DAILY_MINING_RATE", 0.02),
+        "MIN_WITHDRAWAL": getattr(config, "MIN_WITHDRAWAL", 0.05),
+        "WELCOME_BONUS": getattr(config, "WELCOME_BONUS", 0.005),
+        "OWNER_ID": str(getattr(config, "OWNER_ID", "")),
+        "ADMIN_IDS": getattr(config, "ADMIN_IDS", []),
+        "CHANNELS": getattr(config, "CHANNELS", []),
+        "TASKS": getattr(config, "TASKS", []),
+    }
+
+    if os.path.exists("config.json"):
+        try:
+            with open("config.json", "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, dict):
+                    base.update(data)
+        except Exception as e:
+            print("Config read error:", e)
+
+    live_cfg = base
+    return live_cfg
+
+
+def cfg(key, default=None):
+    return load_live_config().get(key, default)
 
 
 def is_admin(user_id):
-    owner_str = str(getattr(config, "OWNER_ID", "")).strip()
-    admins = [
-        int(x)
-        for x in getattr(config, "ADMIN_IDS", [])
-        if str(x).strip().isdigit()
-    ]
-    return (owner_str.isdigit() and int(user_id) == int(owner_str)) or (
-        int(user_id) in admins
-    )
+    owner_str = str(cfg("OWNER_ID", "")).strip()
+    admins = [int(x) for x in cfg("ADMIN_IDS", []) if str(x).strip().isdigit()]
+    return (owner_str.isdigit() and int(user_id) == int(owner_str)) or (int(user_id) in admins)
 
 
 def is_bot_live(message):
-    if getattr(config, "IS_LIVE", True):
+    if cfg("IS_LIVE", True):
         return True
     if is_admin(message.from_user.id):
         return True
-    bot.reply_to(
-        message,
-        getattr(config, "MAINTENANCE_MSG", "البوت تحت الصيانة حالياً."),
-    )
+    bot.reply_to(message, cfg("MAINTENANCE_MSG", "البوت تحت الصيانة حالياً."))
     return False
 
 
@@ -41,20 +73,20 @@ def handle_start(message):
         return
     uid = message.from_user.id
     if uid not in user_balances:
-        user_balances[uid] = float(getattr(config, "WELCOME_BONUS", 0) or 0)
+        user_balances[uid] = float(cfg("WELCOME_BONUS", 0) or 0)
 
-    currency = getattr(config, "CURRENCY", "USDT")
-    rate = getattr(config, "DAILY_MINING_RATE", 0)
-    min_wd = getattr(config, "MIN_WITHDRAWAL", 0)
+    currency = cfg("CURRENCY", "USDT")
+    rate = cfg("DAILY_MINING_RATE", 0)
+    min_wd = cfg("MIN_WITHDRAWAL", 0)
 
-    text = (
-        f"أهلاً بك في {getattr(config, 'BOT_USERNAME', 'البوت')}\n"
+    bot.send_message(
+        message.chat.id,
+        f"أهلاً بك في {cfg('BOT_USERNAME', 'البوت')}\n"
         f"رصيدك الحالي: {user_balances[uid]} {currency}\n"
         f"معدل التعدين اليومي: {rate} {currency}\n"
-        f"الحد الأدنى للسحب: {min_wd} {currency}\n\n"
-        f"الأوامر: /mine للتعدين • /balance للرصيد • /tasks للمهام"
+        f"الحد الأدنى للسحب: {min_wd} {currency}\n"
+        f"الأوامر: /mine • /balance • /channels"
     )
-    bot.send_message(message.chat.id, text)
 
 
 @bot.message_handler(commands=["mine"])
@@ -62,13 +94,10 @@ def handle_mine(message):
     if not is_bot_live(message):
         return
     uid = message.from_user.id
-    reward = float(getattr(config, "DAILY_MINING_RATE", 0.02) or 0.02)
-    currency = getattr(config, "CURRENCY", "USDT")
+    reward = float(cfg("DAILY_MINING_RATE", 0.02) or 0.02)
+    currency = cfg("CURRENCY", "USDT")
     user_balances[uid] = round(user_balances.get(uid, 0.0) + reward, 6)
-    bot.reply_to(
-        message,
-        f"تمت إضافة +{reward} {currency} إلى رصيدك. رصيدك الآن: {user_balances[uid]} {currency}",
-    )
+    bot.reply_to(message, f"+{reward} {currency} | رصيدك: {user_balances[uid]} {currency}")
 
 
 @bot.message_handler(commands=["balance"])
@@ -76,39 +105,34 @@ def handle_balance(message):
     if not is_bot_live(message):
         return
     uid = message.from_user.id
-    currency = getattr(config, "CURRENCY", "USDT")
-    bot.reply_to(
-        message,
-        f"رصيدك الحالي: {user_balances.get(uid, 0.0)} {currency}",
-    )
+    currency = cfg("CURRENCY", "USDT")
+    bot.reply_to(message, f"رصيدك الحالي: {user_balances.get(uid, 0.0)} {currency}")
 
 
-@bot.message_handler(commands=["tasks"])
-def handle_tasks(message):
+@bot.message_handler(commands=["channels"])
+def handle_channels(message):
     if not is_bot_live(message):
         return
-    tasks = getattr(config, "TASKS", [])
-    currency = getattr(config, "CURRENCY", "USDT")
-    if not tasks:
-        bot.reply_to(message, "لا توجد مهام متاحة حالياً.")
+    channels = cfg("CHANNELS", [])
+    if not channels:
+        bot.reply_to(message, "لا توجد قنوات حالياً.")
         return
-
-    lines = ["المهام المتاحة:"]
-    for t in tasks:
-        if t.get("active", True):
-            lines.append(
-                f"- {t.get('title', 'مهمة')} | المكافأة: {t.get('reward', 0)} {currency} | {t.get('url', '')}"
-            )
+    lines = ["قنوات الاشتراك الحالية:"]
+    for ch in channels:
+        if isinstance(ch, dict):
+            lines.append(f"- {ch.get('name', 'قناة')}: {ch.get('url', '')}")
+        else:
+            lines.append(f"- {ch}")
     bot.reply_to(message, "\n".join(lines))
 
 
 if __name__ == "__main__":
-    print("Bot is running...")
+    load_live_config(force=True)
+    print("Bot is running with live config sync...")
     while True:
         try:
-            bot.infinity_polling(
-                skip_pending=True, timeout=20, long_polling_timeout=20
-            )
+            load_live_config()
+            bot.infinity_polling(skip_pending=True, timeout=15, long_polling_timeout=15)
         except Exception as e:
             print("Error:", e)
             time.sleep(5)
