@@ -37,14 +37,7 @@
   "CUSTOM_BUTTONS": [],
   "FAQ": [],
   "ADMIN_IDS": [],
-  "CHANNELS": [
-    {
-      "id": 1795962082883,
-      "name": "Uhkjj",
-      "url": "https://t.me/XRPFET",
-      "active": true
-    }
-  ],
+  "CHANNELS": [],
   "TASKS": [
     {
       "id": 1,
@@ -55,5 +48,5 @@
     }
   ],
   "BROADCASTS": [],
-  "UPDATED_AT": "2026-11-29T16:11:09.840Z"
+  "UPDATED_AT": "2026-11-29T16:16:32.154Z"
 }
