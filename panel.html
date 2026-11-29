@@ -573,7 +573,7 @@ function renderChannels() {
         '<p class="title">' + esc(c.name) + ' <span class="badge ' + (c.active ? "badge-approved" : "badge-dim") + '">' + (c.active ? "مفعّلة" : "متوقفة") + "</span></p>" +
         '<p class="sub" dir="ltr">' + esc(c.url) + "</p></div>" +
         '<button type="button" class="btn-ghost" onclick="P.toggleChannel(' + c.id + ')">' + (c.active ? "إيقاف" : "تفعيل") + "</button>" +
-        '<button type="button" class="btn-ghost" onclick="P.editChannel(' + c.id + ')">تعديل</button>" +
+        '<button type="button" class="btn-ghost" onclick="P.editChannel(' + c.id + ')">تعديل</button>' +
         '<button type="button" class="btn-danger-outline" onclick="P.deleteChannel(' + c.id + ')">حذف</button>' +
         "</div></li>";
     }).join("") + "</ul>";
@@ -1298,8 +1298,21 @@ var P = {
 };
 
 /* ================= تشغيل ================= */
-render();
+window.addEventListener("error", function (ev) {
+  var app = document.getElementById("app");
+  if (app && !app.innerHTML.trim()) {
+    app.innerHTML = '<div style="padding:20px;font-family:sans-serif;direction:ltr;color:#ff7a7a">JS Error: ' + esc(ev.message || "Unknown error") + ' (line ' + (ev.lineno || "?") + ')</div>';
+  }
+});
+try {
+  render();
+} catch (err) {
+  var app = document.getElementById("app");
+  if (app) {
+    app.innerHTML = '<div style="padding:20px;font-family:sans-serif;direction:ltr;color:#ff7a7a">Render Error: ' + esc(err && err.message ? err.message : String(err)) + '</div>';
+  }
+}
 fetchRemoteConfig();
 </script>
 </body>
-  </html>
+</html>
