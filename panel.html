@@ -127,6 +127,7 @@ window.addEventListener("error", function (ev) {
     contestants: [],
     customButtons: [],
     faqs: [],
+    extraConfig: {},
     adsEnabled: true,
     adsList: [
       { id: 1, title: "إعلان راعي البوت", url: "https://t.me/MiningBotChannel", reward: "0.001", active: true }
@@ -218,6 +219,7 @@ window.addEventListener("error", function (ev) {
       ADS_LIST: state.adsList || [],
       CUSTOM_BUTTONS: (state.customButtons || []).filter(function (b) { return b.active !== false; }),
       FAQ: state.faqs || [],
+      EXTRA_CONFIG: state.extraConfig || {},
       ADMIN_IDS: (state.admins || []).map(function (a) { return Number(a.id); }),
       CHANNELS: (state.channels || []).filter(function (c) { return c.active !== false; }).map(function (c) {
         return typeof c === "string" ? { name: "قناة", url: c, active: true } : c;
@@ -313,6 +315,7 @@ window.addEventListener("error", function (ev) {
       "ADS_LIST = " + JSON.stringify(c.ADS_LIST),
       "CUSTOM_BUTTONS = " + JSON.stringify(c.CUSTOM_BUTTONS),
       "FAQ = " + JSON.stringify(c.FAQ),
+      "EXTRA_CONFIG = " + JSON.stringify(c.EXTRA_CONFIG),
       "ADMIN_IDS = [" + c.ADMIN_IDS.join(", ") + "]",
       "CHANNELS = " + JSON.stringify(c.CHANNELS.map(function (x) { return x.url || x; })),
       "TASKS = " + JSON.stringify(c.TASKS)
@@ -358,6 +361,18 @@ window.addEventListener("error", function (ev) {
         '<div class="field"><label class="label">اسم المستودع (Repository)</label><input id="ghRepoInp" class="input ltr" value="' + esc(state.ghRepo || "") + '" placeholder="Netflix-3"></div>' +
         '<div class="field"><label class="label">الفرع (Branch)</label><input id="ghBranchInp" class="input ltr" value="' + esc(state.ghBranch || "main") + '" placeholder="main"></div>' +
         '<div class="row"><button type="submit" class="btn-primary">حفظ ومزامنة الآن</button><button type="button" class="btn-green" id="forceSyncNowBtn">مزامنة فورية</button><span id="ghSaved" class="ok"></span></div></form>';
+    }
+
+    if (state.tab === "general") {
+      var rows = Object.keys(state.extraConfig || {}).map(function (k) {
+        return '<div class="item"><div><b>' + esc(k) + '</b>: <span dir="ltr">' + esc(JSON.stringify(state.extraConfig[k])) + '</span></div>' +
+          '<button type="button" class="btn-red" data-del-ex="' + esc(k) + '">حذف</button></div>';
+      }).join("");
+      return '<form class="card" id="genForm"><h2>تعديلات عامة (مزامنة تلقائية مع config.json)</h2>' +
+        '<div class="field"><label class="label">اسم الإعداد / المفتاح (مثال: WELCOME_MSG أو SHOW_BANNER)</label><input id="exKey" class="input ltr" placeholder="WELCOME_MSG"></div>' +
+        '<div class="field"><label class="label">القيمة (نص أو رقم أو true/false أو JSON)</label><input id="exVal" class="input ltr" placeholder="أهلاً بك في البوت"></div>' +
+        '<div class="row"><button type="submit" class="btn-primary">حفظ وتحديث في المستودع</button><span id="exSaved" class="ok"></span></div></form>' +
+        (rows || '<div class="card">لا توجد تعديلات عامة مضافة بعد.</div>');
     }
 
     if (state.tab === "mining") {
@@ -648,6 +663,7 @@ window.addEventListener("error", function (ev) {
       { id: "mining", label: "التعدين والحدود", ownerOnly: false },
       { id: "contest", label: "المسابقة والعجلة", ownerOnly: false },
       { id: "extras", label: "الأزرار و FAQ", ownerOnly: false },
+      { id: "general", label: "تعديلات عامة", ownerOnly: false },
       { id: "tasks", label: "المهام", ownerOnly: false },
       { id: "channels", label: "القنوات", ownerOnly: false },
       { id: "users", label: "المستخدمون", ownerOnly: false },
@@ -711,6 +727,38 @@ window.addEventListener("error", function (ev) {
     var forceSyncNowBtn = document.getElementById("forceSyncNowBtn");
     if (forceSyncNowBtn) forceSyncNowBtn.addEventListener("click", function () {
       syncConfigToGitHub();
+    });
+
+    var genForm = document.getElementById("genForm");
+    if (genForm) genForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var k = (document.getElementById("exKey").value || "").trim();
+      var raw = (document.getElementById("exVal").value || "").trim();
+      if (!k) return;
+      var parsedVal = raw;
+      if (raw === "true") parsedVal = true;
+      else if (raw === "false") parsedVal = false;
+      else if (raw !== "" && !isNaN(Number(raw))) parsedVal = Number(raw);
+      else {
+        try { parsedVal = JSON.parse(raw); } catch (_) { parsedVal = raw; }
+      }
+      state.extraConfig = state.extraConfig || {};
+      state.extraConfig[k] = parsedVal;
+      addLog("تعديل عام: " + k);
+      persist(true);
+      render();
+    });
+
+    root.querySelectorAll("[data-del-ex]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var k = this.getAttribute("data-del-ex");
+        if (state.extraConfig && Object.prototype.hasOwnProperty.call(state.extraConfig, k)) {
+          delete state.extraConfig[k];
+          addLog("حذف تعديل عام: " + k);
+          persist(true);
+          render();
+        }
+      });
     });
 
     var mf = document.getElementById("miningForm");
