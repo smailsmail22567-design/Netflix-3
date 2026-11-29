@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>لوحة تحكم البوت الكاملة v5</title>
+<title>لوحة تحكم البوت الكاملة v6</title>
 <style>
   :root{
     --bg:#0d131a;
@@ -130,6 +130,7 @@ window.addEventListener("error", function (ev) {
     faqs: [],
     extraConfig: {},
     codeTargetPath: "index.html",
+    targetFnName: "",
     codeDraft: "",
     codeCommitMsg: "Update code from general panel",
     adsEnabled: true,
@@ -154,7 +155,7 @@ window.addEventListener("error", function (ev) {
   };
 
   try {
-    var saved = getItem("bot_panel_v5");
+    var saved = getItem("bot_panel_v6") || getItem("bot_panel_v5");
     if (saved) {
       var parsed = JSON.parse(saved);
       if (parsed && typeof parsed === "object") {
@@ -182,7 +183,7 @@ window.addEventListener("error", function (ev) {
   }
 
   function persist(shouldSync) {
-    setItem("bot_panel_v5", JSON.stringify(state));
+    setItem("bot_panel_v6", JSON.stringify(state));
     if (shouldSync !== false && state.unlocked && state.role !== "admin") {
       syncConfigToGitHub();
     }
@@ -213,6 +214,65 @@ window.addEventListener("error", function (ev) {
 
   function cleanRepoPath(p) {
     return String(p || "").trim().replace(/^\/+/, "");
+  }
+
+  function replaceFunctionInCode(sourceCode, targetMarker, newFunctionCode) {
+    var marker = (targetMarker || "").trim();
+    var replacement = (newFunctionCode || "").trim();
+    if (!marker || !replacement) {
+      throw new Error("أدخل اسم الدالة/العلامة وكود الدالة المحدثة أولاً.");
+    }
+
+    var escaped = marker.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    var fnRegex = new RegExp(
+      "(?:(?:async\\s+)?function\\s+" + escaped + "\\s*\\([^)]*\\)\\s*\\{|(?:const|let|var)\\s+" + escaped + "\\s*=\\s*(?:async\\s*)?\\([^)]*\\)\\s*=>\\s*\\{)",
+      "m"
+    );
+
+    var match = fnRegex.exec(sourceCode);
+    if (!match) {
+      throw new Error("لم يتم العثور على الدالة (" + marker + ") داخل الملف.");
+    }
+
+    var startIdx = match.index;
+    var braceStart = sourceCode.indexOf("{", startIdx);
+    if (braceStart === -1) {
+      throw new Error("تعذر تحديد بداية جسم الدالة (" + marker + ").");
+    }
+
+    var depth = 0;
+    var inSingle = false;
+    var inDouble = false;
+    var inTemplate = false;
+    var escapedChar = false;
+    var endIdx = -1;
+
+    for (var i = braceStart; i < sourceCode.length; i++) {
+      var ch = sourceCode[i];
+      if (escapedChar) { escapedChar = false; continue; }
+      if (ch === "\\") { escapedChar = true; continue; }
+      if (inSingle) { if (ch === "'") inSingle = false; continue; }
+      if (inDouble) { if (ch === '"') inDouble = false; continue; }
+      if (inTemplate) { if (ch === "`") inTemplate = false; continue; }
+      if (ch === "'") { inSingle = true; continue; }
+      if (ch === '"') { inDouble = true; continue; }
+      if (ch === "`") { inTemplate = true; continue; }
+
+      if (ch === "{") depth++;
+      else if (ch === "}") {
+        depth--;
+        if (depth === 0) {
+          endIdx = i + 1;
+          break;
+        }
+      }
+    }
+
+    if (endIdx === -1) {
+      throw new Error("تعذر تحديد نهاية الدالة (" + marker + ") بسبب عدم توازن الأقواس.");
+    }
+
+    return sourceCode.slice(0, startIdx) + replacement + sourceCode.slice(endIdx);
   }
 
   function getGhContext() {
@@ -450,16 +510,19 @@ window.addEventListener("error", function (ev) {
     }
 
     if (state.tab === "general") {
-      return '<div class="card"><h2>تعديلات عامة — تحديث كود أو ملف في المستودع مباشرة</h2>' +
-        '<p style="color:#95a7bd;font-size:13px;line-height:1.7;margin-top:0">اختر مسار الملف الذي تريد تعديله أو تحديثه (مثلاً <code>index.html</code> أو <code>bot.py</code> أو <code>config.json</code>)، اجلب محتواه أو ضع الكود الجديد في الخانة، ثم اضغط <b>تحديث الملف في المستودع</b> ليُحدّث الكود تلقائياً من المستودع.</p>' +
+      return '<div class="card"><h2>تعديلات عامة — تحديث أو استبدال دالة/ملف في المستودع مباشرة</h2>' +
+        '<p style="color:#95a7bd;font-size:13px;line-height:1.7;margin-top:0">اختر مسار الملف (مثلاً <code>index.html</code>)، وضع الكود المحدث في الخانة. يمكنك تحديث الملف كاملاً أو كتابة <b>اسم الدالة</b> والضغط على <b>استبدال الدالة وتحديث المستودع</b> ليُستبدل الكود تلقائياً.</p>' +
         '<div class="field"><label class="label">مسار الملف في المستودع</label>' +
         '<input id="codePathInp" class="input ltr" value="' + esc(state.codeTargetPath || "index.html") + '" placeholder="index.html"></div>' +
+        '<div class="field"><label class="label">اسم الدالة المراد استبدالها تلقائياً (اختياري للاستبدال الجزئي)</label>' +
+        '<input id="fnNameInp" class="input ltr" value="' + esc(state.targetFnName || "") + '" placeholder="مثال: checkSubscription أو verifySubscriptionStrict"></div>' +
         '<div class="field"><label class="label">وصف التعديل (Commit Message)</label>' +
         '<input id="codeMsgInp" class="input ltr" value="' + esc(state.codeCommitMsg || "Update code from general panel") + '" placeholder="Update code from general panel"></div>' +
-        '<div class="field"><label class="label">خانة الكود / التعديل المطلوب</label>' +
-        '<textarea id="codeEditorArea" class="input code-box ltr" placeholder="اضغط (جلب الكود الحالي) أو ضع الكود الجديد هنا...">' + esc(state.codeDraft || "") + '</textarea></div>' +
+        '<div class="field"><label class="label">خانة الكود / الدالة المحدثة</label>' +
+        '<textarea id="codeEditorArea" class="input code-box ltr" placeholder="اضغط (جلب الكود الحالي) أو ضع الكود المحدث هنا...">' + esc(state.codeDraft || "") + '</textarea></div>' +
         '<div class="row">' +
         '<button type="button" class="btn-ghost" id="pullCodeBtn">جلب الكود الحالي من المستودع</button>' +
+        '<button type="button" class="btn-amber" id="replaceFnBtn">استبدال الدالة وتحديث المستودع</button>' +
         '<button type="button" class="btn-green" id="pushCodeBtn">تحديث الملف في المستودع الآن</button>' +
         '<span id="codeStatusMsg" class="ok"></span>' +
         '</div></div>';
@@ -820,12 +883,17 @@ window.addEventListener("error", function (ev) {
     });
 
     var codePathInp = document.getElementById("codePathInp");
+    var fnNameInp = document.getElementById("fnNameInp");
     var codeMsgInp = document.getElementById("codeMsgInp");
     var codeEditorArea = document.getElementById("codeEditorArea");
     var codeStatusMsg = document.getElementById("codeStatusMsg");
 
     if (codePathInp) codePathInp.addEventListener("input", function () {
       state.codeTargetPath = this.value;
+      persist(false);
+    });
+    if (fnNameInp) fnNameInp.addEventListener("input", function () {
+      state.targetFnName = this.value;
       persist(false);
     });
     if (codeMsgInp) codeMsgInp.addEventListener("input", function () {
@@ -852,6 +920,38 @@ window.addEventListener("error", function (ev) {
       } catch (err) {
         if (codeStatusMsg) codeStatusMsg.textContent = "";
         showSyncStatus("خطأ الجلب: " + (err && err.message ? err.message : err), "err");
+      }
+    });
+
+    var replaceFnBtn = document.getElementById("replaceFnBtn");
+    if (replaceFnBtn) replaceFnBtn.addEventListener("click", async function () {
+      var target = cleanRepoPath(state.codeTargetPath || "index.html");
+      var fnName = (fnNameInp ? fnNameInp.value : state.targetFnName || "").trim();
+      var newCode = codeEditorArea ? codeEditorArea.value : (state.codeDraft || "");
+      var msgVal = (codeMsgInp ? codeMsgInp.value : state.codeCommitMsg) || ("Replace " + fnName + " in " + target);
+      state.codeTargetPath = target;
+      state.targetFnName = fnName;
+      state.codeDraft = newCode;
+      state.codeCommitMsg = msgVal;
+      persist(false);
+
+      try {
+        showSyncStatus("جارٍ جلب " + target + " واستبدال الدالة " + fnName + "...", "");
+        var current = await fetchRepoFile(target);
+        if (!current.exists) {
+          throw new Error("الملف " + target + " غير موجود في المستودع.");
+        }
+        var updatedContent = replaceFunctionInCode(current.content, fnName, newCode);
+        await pushRepoFile(target, updatedContent, msgVal);
+        if (codeEditorArea) codeEditorArea.value = updatedContent;
+        state.codeDraft = updatedContent;
+        addLog("استبدال الدالة " + fnName + " في " + target);
+        persist(false);
+        if (codeStatusMsg) codeStatusMsg.textContent = "تم استبدال الدالة " + fnName + " وتحديث " + target + " ✓";
+        showSyncStatus("تم استبدال الدالة وتحديث " + target + " في المستودع بنجاح ✓", "ok");
+      } catch (err) {
+        if (codeStatusMsg) codeStatusMsg.textContent = "";
+        showSyncStatus("خطأ الاستبدال: " + (err && err.message ? err.message : err), "err");
       }
     });
 
@@ -1372,6 +1472,7 @@ window.addEventListener("error", function (ev) {
 
     var resetAll = document.getElementById("resetAll");
     if (resetAll) resetAll.addEventListener("click", function () {
+      setItem("bot_panel_v6", "");
       setItem("bot_panel_v5", "");
       location.reload();
     });
