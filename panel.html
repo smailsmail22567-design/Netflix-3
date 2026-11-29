@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root{
     color-scheme: light dark;
@@ -55,7 +56,6 @@
   button{cursor:pointer;}
   .wrap{max-width:860px;margin:0 auto;padding:16px 16px 64px;}
 
-  /* Lock Screen */
   .lock-wrap{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px;}
   .lock-card{width:100%;max-width:410px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;}
   .lock-card h1{margin:0 0 6px;font-size:21px;text-align:center;}
@@ -64,7 +64,6 @@
   .mode-btn{border:1px solid var(--line);background:var(--card-2);color:var(--muted);border-radius:10px;padding:10px;font-weight:700;font-size:13px;}
   .mode-btn.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);}
 
-  /* Header & Nav */
   .topbar{
     background:var(--card);border:1px solid var(--line);border-radius:16px;
     padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;
@@ -83,7 +82,6 @@
   }
   .nav-btn.active{background:var(--accent);color:#fff;border-color:var(--accent);}
 
-  /* Cards & Forms */
   .page-title{margin:0 0 4px;font-size:20px;}
   .page-sub{margin:0 0 16px;font-size:13px;color:var(--muted);line-height:1.8;}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px;}
@@ -100,7 +98,6 @@
   .error{font-size:13px;color:var(--red);font-weight:600;margin:6px 0 10px;}
   .ok-msg{font-size:13px;color:var(--green);font-weight:700;}
 
-  /* Buttons */
   .btn-primary{
     border:none;background:var(--accent);color:#fff;border-radius:10px;
     padding:10px 18px;font-size:14px;font-weight:700;min-height:42px;
@@ -169,13 +166,44 @@
     font-size:12px;direction:ltr;text-align:left;overflow-x:auto;margin:10px 0 0;
   }
 </style>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
 <div id="app"></div>
 
 <script>
 "use strict";
+
+var TG = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+var memStore = {};
+function safeGet(store, key) {
+  try {
+    if (store && typeof store.getItem === "function") {
+      var v = store.getItem(key);
+      if (v !== null && v !== undefined) return v;
+    }
+  } catch (e) {}
+  return Object.prototype.hasOwnProperty.call(memStore, key) ? memStore[key] : null;
+}
+function safeSet(store, key, val) {
+  memStore[key] = String(val);
+  try {
+    if (store && typeof store.setItem === "function") {
+      store.setItem(key, String(val));
+    }
+  } catch (e) {}
+}
+function safeDel(store, key) {
+  delete memStore[key];
+  try {
+    if (store && typeof store.removeItem === "function") {
+      store.removeItem(key);
+    }
+  } catch (e) {}
+}
+if (TG) {
+  try { TG.ready(); } catch (e) {}
+  try { TG.expand(); } catch (e) {}
+}
 
 var STORAGE_KEY = "mining_bot_admin_state_v1";
 var PASS_KEY = "mining_bot_admin_pass_v1";
@@ -285,9 +313,14 @@ var taskKind = "normal";
 var editingChannelId = null;
 var wheelRotation = 0;
 var wheelSpinning = false;
+var taskForm = { title: "", description: "", url: "", reward: "0.001" };
+var channelForm = { name: "", url: "" };
+var prizeForm = { editingId: null, label: "", points: "10", weight: "10", color: "#229ED9" };
+var buttonForm = { editingId: null, label: "", type: "link", url: "" };
+var confirmDeleteAdminId = null;
 
 function save() {
-  try { safeSet(window.localStorage, STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  safeSet(window.localStorage, STORAGE_KEY, JSON.stringify(state));
 }
 
 function nid() {
@@ -316,32 +349,32 @@ function fmtDate(iso) {
 }
 
 function getPassword() {
-  try { return safeGet(window.localStorage, PASS_KEY) || "1234"; } catch (e) { return "1234"; }
+  return safeGet(window.localStorage, PASS_KEY) || "1234";
 }
 function setPassword(pw) {
-  try { safeSet(window.localStorage, PASS_KEY, pw); } catch (e) {}
+  safeSet(window.localStorage, PASS_KEY, pw);
 }
 function isUnlocked() {
-  try { return safeGet(window.sessionStorage, UNLOCK_KEY) === "1"; } catch (e) { return true; }
+  return safeGet(window.sessionStorage, UNLOCK_KEY) === "1";
 }
 
 function generateConfigPy() {
   var s = state.settings, m = state.mining, f = state.features, c = state.contest;
   return [
-    '# -*- coding: utf-8 -*-',
-    'APP_NAME = ' + JSON.stringify(s.appName),
-    'BOT_USERNAME = ' + JSON.stringify(s.botUsername),
-    'IS_LIVE = ' + (s.isLive ? 'True' : 'False'),
-    'DAILY_MINING_RATE = ' + m.dailyMiningRate,
-    'MIN_WITHDRAWAL = ' + m.minWithdrawal,
-    'TASK_REWARD = ' + m.taskReward,
-    'REFERRAL_PERCENT = ' + m.referralPercent,
-    'MINING_HOURS = ' + f.miningHours,
-    'CONTEST_ENABLED = ' + (c.enabled ? 'True' : 'False'),
-    'ADS_PER_SPIN = ' + c.adsPerSpin,
-    'DAILY_SPIN_LIMIT = ' + c.dailySpinLimit,
-    'ADMIN_IDS = [' + state.admins.map(function (a) { return a.telegramId; }).join(', ') + ']'
-  ].join('\n');
+    "# -*- coding: utf-8 -*-",
+    "APP_NAME = " + JSON.stringify(s.appName),
+    "BOT_USERNAME = " + JSON.stringify(s.botUsername),
+    "IS_LIVE = " + (s.isLive ? "True" : "False"),
+    "DAILY_MINING_RATE = " + m.dailyMiningRate,
+    "MIN_WITHDRAWAL = " + m.minWithdrawal,
+    "TASK_REWARD = " + m.taskReward,
+    "REFERRAL_PERCENT = " + m.referralPercent,
+    "MINING_HOURS = " + f.miningHours,
+    "CONTEST_ENABLED = " + (c.enabled ? "True" : "False"),
+    "ADS_PER_SPIN = " + c.adsPerSpin,
+    "DAILY_SPIN_LIMIT = " + c.dailySpinLimit,
+    "ADMIN_IDS = [" + state.admins.map(function (a) { return a.telegramId; }).join(", ") + "]"
+  ].join("\n");
 }
 
 function downloadConfig() {
@@ -353,7 +386,6 @@ function downloadConfig() {
 }
 
 function fetchRemoteConfig() {
-  // جاهز للربط مستقبلاً مع API أو ملف JSON خارجي
 }
 
 function renderLock() {
@@ -363,53 +395,51 @@ function renderLock() {
     '<h1>🔒 لوحة تحكم البوت</h1>' +
     '<p>اختر طريقة الدخول لإدارة إعدادات البوت والمستخدمين والسحب.</p>' +
     '<div class="mode-tabs">' +
-    '<button type="button" class="mode-btn' + (lockMode === "owner" ? " on" : "") + '" onclick="P.setLockMode(\'owner\')">دخول المالك</button>' +
-    '<button type="button" class="mode-btn' + (lockMode === "admin" ? " on" : "") + '" onclick="P.setLockMode(\'admin\')">دخول الأدمن</button>' +
+    '<button type="button" class="mode-btn' + (lockMode === "owner" ? " on" : "") + '" onclick="P.setLockMode('owner')">دخول المالك</button>' +
+    '<button type="button" class="mode-btn' + (lockMode === "admin" ? " on" : "") + '" onclick="P.setLockMode('admin')">دخول الأدمن</button>' +
     '</div>' +
     (lockMode === "owner"
       ? '<div class="field"><label class="label" for="lock-password">كلمة السر (الافتراضية: 1234)</label><input id="lock-password" type="password" class="input ltr" placeholder="••••" autocomplete="current-password"></div>'
       : '<div class="field"><label class="label" for="lock-admin-id">رقم حساب تيليجرام (Telegram ID)</label><input id="lock-admin-id" class="input ltr" inputmode="numeric" placeholder="123456789"></div>') +
     (TG && TG.initDataUnsafe && TG.initDataUnsafe.user && TG.initDataUnsafe.user.id
-      ? '<p class="hint" style="text-align:center;margin-bottom:10px">رقم حسابك في تيليجرام: <b dir="ltr">' + esc(TG.initDataUnsafe.user.id) + '</b></p>'
-      : '') +
+      ? '<p class="hint" style="text-align:center;margin-bottom:10px">رقم حسابك في تيليجرام: <b dir="ltr">' + esc(TG.initDataUnsafe.user.id) + "</b></p>"
+      : "") +
     '<p id="lockError" class="error" style="display:none" role="alert"></p>' +
     '<button type="submit" class="btn-primary" style="width:100%">دخول اللوحة</button>' +
-    '</form></div>';
+    "</form></div>";
 }
 
-/* ================= نظرة عامة وربط البوت ================= */
 function renderOverview() {
   var pending = state.withdrawals.filter(function (w) { return w.status === "pending"; }).length;
   return '<h2 class="page-title">نظرة عامة</h2>' +
     '<p class="page-sub">ملخص سريع لحالة البوت والإعدادات الحالية.</p>' +
     '<div class="stats-grid">' +
-    '<div class="stat-card"><p>' + state.users.length + '</p><span>المستخدمون</span></div>' +
-    '<div class="stat-card"><p>' + pending + '</p><span>سحوبات معلّقة</span></div>' +
-    '<div class="stat-card"><p>' + state.tasks.filter(function (t) { return t.active; }).length + '</p><span>مهام مفعّلة</span></div>' +
-    '<div class="stat-card"><p>' + state.channels.filter(function (c) { return c.active; }).length + '</p><span>قنوات إجبارية</span></div>' +
-    '</div>' +
+    '<div class="stat-card"><p>' + state.users.length + "</p><span>المستخدمون</span></div>" +
+    '<div class="stat-card"><p>' + pending + "</p><span>سحوبات معلّقة</span></div>" +
+    '<div class="stat-card"><p>' + state.tasks.filter(function (t) { return t.active; }).length + "</p><span>مهام مفعّلة</span></div>" +
+    '<div class="stat-card"><p>' + state.channels.filter(function (c) { return c.active; }).length + "</p><span>قنوات إجبارية</span></div>' +
+    "</div>" +
     '<div class="card"><div class="row-flex"><div class="grow"><h3>حالة البوت</h3><p class="hint">عند الإيقاف يظهر للمستخدمين رسالة صيانة.</p></div>' +
-    '<button type="button" class="' + (state.settings.isLive ? "btn-green" : "btn-red") + '" onclick="P.toggleLive()">' + (state.settings.isLive ? "● البوت يعمل" : "■ البوت متوقف") + '</button>' +
-    '</div></div>';
+    '<button type="button" class="' + (state.settings.isLive ? "btn-green" : "btn-red") + '" onclick="P.toggleLive()">' + (state.settings.isLive ? "● البوت يعمل" : "■ البوت متوقف") + "</button>" +
+    "</div></div>";
 }
 
 function renderBotLink() {
   return '<h2 class="page-title">ربط البوت وملف الإعدادات</h2>' +
     '<p class="page-sub">حمّل ملف <code>config.py</code> الجاهز بالإعدادات الحالية وضعه في مجلد البوت على السيرفر.</p>' +
     '<div class="card"><h3>ملف config.py</h3>' +
-    '<pre class="code-box">' + esc(generateConfigPy()) + '</pre>' +
+    '<pre class="code-box">' + esc(generateConfigPy()) + "</pre>" +
     '<div class="actions-row"><button type="button" class="btn-primary" onclick="P.downloadConfig()">⬇ تحميل config.py</button></div>' +
-    '</div>';
+    "</div>";
 }
 
-/* ================= التعدين والمزايا ================= */
 function renderMining() {
   var m = state.mining;
   return '<h2 class="page-title">إعدادات التعدين والمكافآت</h2>' +
     '<p class="page-sub">تحكم في معدل التعدين اليومي وحد السحب ومكافأة المهام ونسبة الإحالة.</p>' +
     '<div class="card"><div class="row-flex"><div class="grow"><h3>حالة التعدين</h3><p class="hint">تفعيل أو إيقاف التعدين في التطبيق.</p></div>' +
-    '<button type="button" class="' + (m.miningEnabled ? "btn-green" : "btn-ghost") + '" onclick="P.toggleMiningEnabled()">' + (m.miningEnabled ? "مفعّل ✓" : "متوقف") + '</button>' +
-    '</div></div>' +
+    '<button type="button" class="' + (m.miningEnabled ? "btn-green" : "btn-ghost") + '" onclick="P.toggleMiningEnabled()">' + (m.miningEnabled ? "مفعّل ✓" : "متوقف") + "</button>" +
+    "</div></div>" +
     '<form class="card" onsubmit="P.saveMining(event)"><h3>القيم والنسب</h3><div style="margin-top:12px">' +
     '<div class="field"><label class="label" for="mine-daily">التعدين اليومي ($)</label><input id="mine-daily" class="input ltr" inputmode="decimal" value="' + esc(m.dailyMiningRate) + '"></div>' +
     '<div class="field"><label class="label" for="mine-withdraw">الحد الأدنى للسحب ($)</label><input id="mine-withdraw" class="input ltr" inputmode="decimal" value="' + esc(m.minWithdrawal) + '"></div>' +
@@ -417,7 +447,7 @@ function renderMining() {
     '<div class="field"><label class="label" for="mine-referral">زيادة السرعة لكل إحالة (%)</label><input id="mine-referral" class="input ltr" inputmode="numeric" value="' + esc(m.referralPercent) + '"></div>' +
     '<p id="mineError" class="error" role="alert"></p>' +
     '<div class="row-flex"><button type="submit" class="btn-primary">حفظ التعدين</button><span id="mineSaved" class="ok-msg" style="display:none">تم الحفظ ✓</span></div>' +
-    '</div></form>';
+    "</div></form>";
 }
 
 function renderFeatures() {
@@ -425,8 +455,8 @@ function renderFeatures() {
   return '<h2 class="page-title">المزايا الإضافية</h2>' +
     '<p class="page-sub">المكافأة اليومية، مدة جلسة التعدين، وروابط الدعم وإثباتات السحب.</p>' +
     '<div class="card"><div class="row-flex"><div class="grow"><h3>المكافأة اليومية</h3></div>' +
-    '<button type="button" class="' + (f.dailyBonusEnabled ? "btn-green" : "btn-ghost") + '" onclick="P.toggleDailyBonus()">' + (f.dailyBonusEnabled ? "مفعّلة ✓" : "متوقفة") + '</button>' +
-    '</div></div>' +
+    '<button type="button" class="' + (f.dailyBonusEnabled ? "btn-green" : "btn-ghost") + '" onclick="P.toggleDailyBonus()">' + (f.dailyBonusEnabled ? "مفعّلة ✓" : "متوقفة") + "</button>" +
+    "</div></div>" +
     '<form class="card" onsubmit="P.saveFeatures(event)"><div style="margin-top:4px">' +
     '<div class="field"><label class="label" for="feat-bonus">قيمة المكافأة اليومية ($)</label><input id="feat-bonus" class="input ltr" inputmode="decimal" value="' + esc(f.dailyBonusAmount) + '"></div>' +
     '<div class="field"><label class="label" for="feat-hours">مدة جلسة التعدين (بالساعات)</label><input id="feat-hours" class="input ltr" inputmode="numeric" value="' + esc(f.miningHours) + '"></div>' +
@@ -436,10 +466,9 @@ function renderFeatures() {
     '<div class="field"><label class="label" for="feat-proofs-url">رابط قناة الإثباتات</label><input id="feat-proofs-url" class="input ltr" value="' + esc(f.proofsChannelUrl) + '"></div>' +
     '<p id="featError" class="error" role="alert"></p>' +
     '<div class="row-flex"><button type="submit" class="btn-primary">حفظ المزايا</button><span id="featSaved" class="ok-msg" style="display:none">تم الحفظ ✓</span></div>' +
-    '</div></form>';
+    "</div></form>";
 }
 
-/* ================= المسابقة الأسبوعية ================= */
 function renderContest() {
   var c = state.contest;
   var activePrizes = c.prizes.filter(function (p) { return p.active; });
@@ -453,8 +482,8 @@ function renderContest() {
   var html = '<h2 class="page-title">🏆 المسابقة الأسبوعية وعجلة الحظ</h2>' +
     '<p class="page-sub">فعّل المسابقة، حدد شروط الإعلانات واللفات، وعدّل خانات عجلة الحظ والمشاركين.</p>' +
     '<div class="card"><div class="row-flex"><div class="grow"><h3>حالة المسابقة</h3><p class="hint">عند التفعيل يظهر تبويب المسابقة للمستخدمين.</p></div>' +
-    '<button type="button" class="' + (c.enabled ? "btn-green" : "btn-ghost") + '" onclick="P.toggleContest()">' + (c.enabled ? "مفعّلة الآن ✓" : "غير مفعّلة") + '</button>' +
-    '</div></div>' +
+    '<button type="button" class="' + (c.enabled ? "btn-green" : "btn-ghost") + '" onclick="P.toggleContest()">' + (c.enabled ? "مفعّلة الآن ✓" : "غير مفعّلة") + "</button>" +
+    "</div></div>" +
     '<form class="card" onsubmit="P.saveContestSettings(event)"><h3>إعدادات المسابقة والإعلانات</h3><div style="margin-top:12px">' +
     '<div class="field"><label class="label" for="contest-title">عنوان المسابقة</label><input id="contest-title" class="input" value="' + esc(c.title) + '"></div>' +
     '<div class="field"><label class="label" for="contest-desc">الوصف</label><input id="contest-desc" class="input" value="' + esc(c.description) + '"></div>' +
@@ -465,7 +494,7 @@ function renderContest() {
     '<input type="hidden" id="contest-max-ads" value="' + esc(c.maxAdsPerDay) + '">' +
     '<p id="contestSettingsError" class="error" role="alert"></p>' +
     '<div class="row-flex"><button type="submit" class="btn-primary">حفظ إعدادات المسابقة</button><span id="contestSettingsSaved" class="ok-msg" style="display:none">تم الحفظ ✓</span></div>' +
-    '</div></form>';
+    "</div></form>";
 
   html += '<div class="card" style="text-align:center"><h3>معاينة عجلة الحظ</h3>' +
     '<div id="wheelEl" class="wheel-preview" style="background:conic-gradient(' + grad + ')"></div>' +
@@ -478,21 +507,21 @@ function renderContest() {
     '<div class="field"><label class="label" for="prize-weight">فرصة الظهور (1 إلى 100)</label><input id="prize-weight" class="input ltr" inputmode="numeric" value="' + esc(prizeForm.weight) + '"></div>' +
     '<div class="field"><label class="label" for="prize-color">اللون</label><input id="prize-color" type="color" class="input" style="padding:4px" value="' + esc(prizeForm.color) + '"></div>' +
     '<p id="prizeError" class="error" role="alert"></p>' +
-    '<div class="row-flex"><button type="submit" class="btn-primary">' + (prizeForm.editingId != null ? "حفظ التعديل" : "إضافة الخانة") + '</button>' +
-    (prizeForm.editingId != null ? '<button type="button" class="btn-ghost" onclick="P.cancelPrizeEdit()">إلغاء</button>' : '') +
-    (c.prizes.length === 0 ? '<button type="button" class="btn-ghost" onclick="P.addDefaultPrizes()">إضافة الخانات الافتراضية</button>' : '') +
-    '</div></div></form>';
+    '<div class="row-flex"><button type="submit" class="btn-primary">' + (prizeForm.editingId != null ? "حفظ التعديل" : "إضافة الخانة") + "</button>" +
+    (prizeForm.editingId != null ? '<button type="button" class="btn-ghost" onclick="P.cancelPrizeEdit()">إلغاء</button>' : "") +
+    (c.prizes.length === 0 ? '<button type="button" class="btn-ghost" onclick="P.addDefaultPrizes()">إضافة الخانات الافتراضية</button>' : "") +
+    "</div></div></form>";
 
   html += '<ul style="list-style:none;margin:0 0 16px;padding:0">' + c.prizes.map(function (p) {
     return '<li class="list-item"><div class="row-flex"><div class="grow">' +
       '<p class="title"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + esc(p.color) + ';margin-left:6px"></span>' + esc(p.label) +
-      ' <span class="badge ' + (p.active ? "badge-approved" : "badge-dim") + '">' + (p.active ? "ظاهرة" : "مخفية") + '</span></p>' +
-      '<p class="sub">النقاط: <b>' + p.points + '</b> · الوزن: <b>' + p.weight + '</b></p></div>' +
-      '<button type="button" class="btn-ghost" onclick="P.togglePrize(' + p.id + ')">' + (p.active ? "إخفاء" : "إظهار") + '</button>' +
+      ' <span class="badge ' + (p.active ? "badge-approved" : "badge-dim") + '">' + (p.active ? "ظاهرة" : "مخفية") + "</span></p>" +
+      '<p class="sub">النقاط: <b>' + p.points + "</b> · الوزن: <b>" + p.weight + "</b></p></div>" +
+      '<button type="button" class="btn-ghost" onclick="P.togglePrize(' + p.id + ')">' + (p.active ? "إخفاء" : "إظهار") + "</button>" +
       '<button type="button" class="btn-ghost" onclick="P.editPrize(' + p.id + ')">تعديل</button>' +
       '<button type="button" class="btn-danger-outline" onclick="P.deletePrize(' + p.id + ')">حذف</button>' +
-      '</div></li>';
-  }).join("") + '</ul>';
+      "</div></li>";
+  }).join("") + "</ul>";
 
   html += '<form class="card" onsubmit="P.addEntry(event)"><h3>إضافة مشارك للترتيب</h3><div style="margin-top:12px">' +
     '<div class="field"><label class="label" for="entry-name">الاسم</label><input id="entry-name" class="input" placeholder="اسم المشارك"></div>' +
@@ -500,73 +529,71 @@ function renderContest() {
     '<div class="field"><label class="label" for="entry-points">النقاط</label><input id="entry-points" class="input ltr" inputmode="numeric" value="0"></div>' +
     '<p id="entryError" class="error" role="alert"></p>' +
     '<div class="row-flex"><button type="submit" class="btn-primary">إضافة المشارك</button>' +
-    (c.entries.length > 0 ? '<button type="button" class="btn-danger-outline" onclick="P.resetContest()">تصفير المسابقة</button>' : '') +
-    '</div></div></form>';
+    (c.entries.length > 0 ? '<button type="button" class="btn-danger-outline" onclick="P.resetContest()">تصفير المسابقة</button>' : "") +
+    "</div></div></form>";
 
   var sorted = c.entries.slice().sort(function (a, b) { return (b.points || 0) - (a.points || 0); });
   html += sorted.length === 0
     ? '<div class="empty"><p>لا يوجد مشاركون في الترتيب بعد</p></div>'
     : '<ul style="list-style:none;margin:0;padding:0">' + sorted.map(function (en, i) {
         return '<li class="list-item"><div class="row-flex"><div class="grow">' +
-          '<p class="title">#' + (i + 1) + ' ' + esc(en.name) + (en.username ? ' <span class="badge badge-dim" dir="ltr">' + esc(en.username) + '</span>' : '') + '</p>' +
-          '<p class="sub">النقاط: <b>' + (en.points || 0) + '</b></p></div>' +
+          '<p class="title">#' + (i + 1) + " " + esc(en.name) + (en.username ? ' <span class="badge badge-dim" dir="ltr">' + esc(en.username) + "</span>" : "") + "</p>" +
+          '<p class="sub">النقاط: <b>' + (en.points || 0) + "</b></p></div>" +
           '<button type="button" class="btn-ghost" onclick="P.adjustEntry(' + en.id + ',10)">+10</button>' +
           '<button type="button" class="btn-ghost" onclick="P.adjustEntry(' + en.id + ',-10)">-10</button>' +
           '<button type="button" class="btn-danger-outline" onclick="P.deleteEntry(' + en.id + ')">حذف</button>' +
-          '</div></li>';
-      }).join("") + '</ul>';
+          "</div></li>";
+      }).join("") + "</ul>";
   return html;
 }
 
-/* ================= المهام ================= */
 function renderTasks() {
   var html = '<h2 class="page-title">مهام النقاط</h2>' +
     '<p class="page-sub">أضف أو عدّل أو أخفِ المهام التي تظهر للمستخدمين في تبويب المهام.</p>' +
     '<form class="card" onsubmit="P.saveTask(event)"><h3>' + (editingTaskId != null ? "تعديل المهمة" : "إضافة مهمة جديدة") + '</h3><div style="margin-top:12px">' +
     '<div class="field"><span class="label">نوع المهمة</span><div class="kind-row">' +
-    '<button type="button" class="kind-btn' + (taskKind === "normal" ? " on" : "") + '" onclick="P.setTaskKind(\'normal\')">مهمة رابط / إجراء</button>' +
-    '<button type="button" class="kind-btn' + (taskKind === "ad" ? " on" : "") + '" onclick="P.setTaskKind(\'ad\')">مشاهدة إعلان</button>' +
-    '</div></div>' +
+    '<button type="button" class="kind-btn' + (taskKind === "normal" ? " on" : "") + '" onclick="P.setTaskKind('normal')">مهمة رابط / إجراء</button>' +
+    '<button type="button" class="kind-btn' + (taskKind === "ad" ? " on" : "") + '" onclick="P.setTaskKind('ad')">مشاهدة إعلان</button>' +
+    "</div></div>" +
     '<div class="field"><label class="label" for="task-title">اسم المهمة</label><input id="task-title" class="input" placeholder="مثال: اشترك في القناة" value="' + esc(taskForm.title) + '"></div>' +
     '<div class="field"><label class="label" for="task-desc">الوصف</label><input id="task-desc" class="input" placeholder="وصف مختصر للمهمة" value="' + esc(taskForm.description) + '"></div>' +
     (taskKind === "normal"
       ? '<div class="field"><label class="label" for="task-url">الرابط</label><input id="task-url" class="input ltr" placeholder="https://t.me/..." value="' + esc(taskForm.url) + '"></div>'
-      : '') +
+      : "") +
     '<div class="field"><label class="label" for="task-reward">المكافأة ($)</label><input id="task-reward" class="input ltr" inputmode="decimal" value="' + esc(taskForm.reward) + '"></div>' +
     '<p id="taskError" class="error" role="alert"></p>' +
-    '<div class="row-flex"><button type="submit" class="btn-primary">' + (editingTaskId != null ? "حفظ التعديل" : "إضافة المهمة") + '</button>' +
-    (editingTaskId != null ? '<button type="button" class="btn-ghost" onclick="P.cancelTaskEdit()">إلغاء التعديل</button>' : '') +
-    '</div></div></form>';
+    '<div class="row-flex"><button type="submit" class="btn-primary">' + (editingTaskId != null ? "حفظ التعديل" : "إضافة المهمة") + "</button>" +
+    (editingTaskId != null ? '<button type="button" class="btn-ghost" onclick="P.cancelTaskEdit()">إلغاء التعديل</button>' : "") +
+    "</div></div></form>";
 
   if (state.tasks.length === 0) {
     html += '<div class="empty"><p>لا توجد مهام بعد</p><span>أضف أول مهمة من النموذج اللي فوق.</span></div>';
   } else {
     html += '<ul style="list-style:none;margin:0;padding:0">' + state.tasks.map(function (t) {
       return '<li class="list-item"><div class="row-flex"><div class="grow">' +
-        '<p class="title">' + esc(t.title) + ' <span class="badge ' + (t.active ? "badge-approved" : "badge-dim") + '">' + (t.active ? "ظاهرة" : "مخفية") + '</span> ' +
-        '<span class="badge badge-accent">+' + fmtUsd(t.reward) + '</span></p>' +
-        (t.description ? '<p class="sub">' + esc(t.description) + '</p>' : '') +
-        (t.url ? '<p class="sub" dir="ltr">' + esc(t.url) + '</p>' : '') + '</div>' +
-        '<button type="button" class="btn-ghost" onclick="P.toggleTask(' + t.id + ')">' + (t.active ? "إخفاء" : "إظهار") + '</button>' +
+        '<p class="title">' + esc(t.title) + ' <span class="badge ' + (t.active ? "badge-approved" : "badge-dim") + '">' + (t.active ? "ظاهرة" : "مخفية") + "</span> " +
+        '<span class="badge badge-accent">+' + fmtUsd(t.reward) + "</span></p>" +
+        (t.description ? '<p class="sub">' + esc(t.description) + "</p>" : "") +
+        (t.url ? '<p class="sub" dir="ltr">' + esc(t.url) + "</p>" : "") + "</div>" +
+        '<button type="button" class="btn-ghost" onclick="P.toggleTask(' + t.id + ')">' + (t.active ? "إخفاء" : "إظهار") + "</button>" +
         '<button type="button" class="btn-ghost" onclick="P.editTask(' + t.id + ')">تعديل</button>' +
         '<button type="button" class="btn-danger-outline" onclick="P.deleteTask(' + t.id + ')">حذف</button>' +
-        '</div></li>';
-    }).join("") + '</ul>';
+        "</div></li>";
+    }).join("") + "</ul>";
   }
   return html;
 }
 
-/* ================= القنوات الإجبارية ================= */
 function renderChannels() {
   var html = '<h2 class="page-title">قنوات الاشتراك الإجباري</h2>' +
     '<p class="page-sub">القنوات اللي لازم المستخدم يشترك فيها أول ما يفتح البوت قبل الدخول.</p>' +
     '<form class="card" onsubmit="P.saveChannel(event)" aria-label="' + (editingChannelId != null ? "تعديل قناة" : "إضافة قناة") + '">' +
-    '<h3>' + (editingChannelId != null ? "تعديل القناة" : "إضافة قناة جديدة") + '</h3>' +
+    "<h3>" + (editingChannelId != null ? "تعديل القناة" : "إضافة قناة جديدة") + "</h3>" +
     '<div style="margin-top:12px">' +
     '<div class="field"><label class="label" for="channel-name">اسم القناة</label><input id="channel-name" class="input" placeholder="مثال: قناة البوت الرسمية" value="' + esc(channelForm.name) + '"></div>' +
     '<div class="field"><label class="label" for="channel-url">رابط القناة</label><input id="channel-url" class="input ltr" placeholder="https://t.me/..." value="' + esc(channelForm.url) + '"></div>' +
     '<p id="channelError" class="error" role="alert"></p>' +
-    '<div class="row-flex"><button type="submit" class="btn-primary">' + (editingChannelId != null ? "حفظ التعديل" : "إضافة القناة") + '</button>' +
+    '<div class="row-flex"><button type="submit" class="btn-primary">' + (editingChannelId != null ? "حفظ التعديل" : "إضافة القناة") + "</button>" +
     (editingChannelId != null ? '<button type="button" class="btn-ghost" onclick="P.cancelChannelEdit()">إلغاء التعديل</button>' : "") +
     "</div></div></form>";
   if (state.channels.length === 0) {
@@ -585,7 +612,6 @@ function renderChannels() {
   return html;
 }
 
-/* ================= طلبات السحب ================= */
 var WSTATUS = {
   pending: { label: "قيد الانتظار", cls: "badge-pending" },
   approved: { label: "تمت الموافقة", cls: "badge-approved" },
@@ -639,7 +665,6 @@ function renderWithdrawals() {
   return html;
 }
 
-/* ================= المستخدمون ================= */
 function renderUsers() {
   var html = '<h2 class="page-title">المستخدمون (' + state.users.length + ")</h2>" +
     '<p class="page-sub">كل اللي فتحوا البوت. تقدر تحظر مستخدم فميقدرش يعدّن أو يسحب.</p>';
@@ -649,7 +674,7 @@ function renderUsers() {
     html += '<ul style="list-style:none;margin:0;padding:0">' + state.users.map(function (u) {
       return '<li class="list-item"><div class="row-flex"><div class="grow">' +
         '<p class="title">' + esc(u.name) + (u.banned ? ' <span class="badge badge-rejected">محظور</span>' : "") + "</p>" +
-        '<p class="sub">رقم تيليجرام: <b dir="ltr">' + esc(u.telegramId) + "</b> · الرصيد: <b dir=\"ltr\">" + fmtUsd(u.balance) + "</b> · النقاط: <b>" + (u.points || 0) + "</b> · إحالات: <b>" + (u.referrals || 0) + "</b></p>" +
+        '<p class="sub">رقم تيليجرام: <b dir="ltr">' + esc(u.telegramId) + '</b> · الرصيد: <b dir="ltr">' + fmtUsd(u.balance) + "</b> · النقاط: <b>" + (u.points || 0) + "</b> · إحالات: <b>" + (u.referrals || 0) + "</b></p>" +
         '<p class="sub">انضم ' + fmtDate(u.createdAt) + "</p></div>" +
         '<button type="button" class="btn-danger-outline" onclick="P.toggleBan(' + u.id + ')">' + (u.banned ? "إلغاء الحظر" : "حظر") + "</button>" +
         "</div></li>";
@@ -664,8 +689,6 @@ function renderUsers() {
   return html;
 }
 
-/* ================= إدارة الأدمن ================= */
-var confirmDeleteAdminId = null;
 function renderAdmins() {
   var html = '<h2 class="page-title">👑 إدارة الأدمن</h2>' +
     '<p class="page-sub">أضف أدمن جديد برقم حسابه في تيليجرام. الأدمن المضاف يقدر يدير البوت ويدخل لوحة التحكم: من شاشة القفل يختار «دخول الأدمن» ويكتب رقم حسابه في تيليجرام، فتفتح له اللوحة بنفس صلاحيات الإدارة. وحذف الأدمن من هنا يلغي دخوله فوراً.</p>' +
@@ -695,8 +718,6 @@ function renderAdmins() {
   return html;
 }
 
-/* ================= الأزرار ================= */
-var buttonForm = { editingId: null, label: "", type: "link", url: "" };
 var TYPE_LABELS = { link: "رابط خارجي", page: "صفحة داخلية", action: "إجراء" };
 function renderButtons() {
   var html = '<h2 class="page-title">أزرار التطبيق</h2>' +
@@ -707,7 +728,7 @@ function renderButtons() {
     '<div class="field"><label class="label" for="btn-label">اسم الزر</label><input id="btn-label" class="input" placeholder="مثال: قناتنا الرسمية" value="' + esc(buttonForm.label) + '"></div>' +
     '<div class="field"><span class="label">نوع الزر</span><div class="kind-row" role="group" aria-label="نوع الزر">' +
     ["link", "page", "action"].map(function (t) {
-      return '<button type="button" aria-pressed="' + (buttonForm.type === t) + '" class="kind-btn' + (buttonForm.type === t ? " on" : "") + '" onclick="P.setButtonType(\'' + t + "\')">" + TYPE_LABELS[t] + "</button>";
+      return '<button type="button" aria-pressed="' + (buttonForm.type === t) + '" class="kind-btn' + (buttonForm.type === t ? " on" : "") + '" onclick="P.setButtonType('' + t + "')">" + TYPE_LABELS[t] + "</button>";
     }).join("") + "</div></div>" +
     '<div class="field"><label class="label" for="btn-url">الرابط</label><input id="btn-url" class="input ltr" placeholder="https://..." value="' + esc(buttonForm.url) + '"></div>' +
     '<p id="buttonError" class="error" role="alert"></p>' +
@@ -731,7 +752,6 @@ function renderButtons() {
   return html;
 }
 
-/* ================= الإحصائيات ================= */
 function renderStats() {
   var approved = state.withdrawals.filter(function (w) { return w.status === "approved"; });
   var totalWithdrawn = approved.reduce(function (s, w) { return s + (Number(w.amount) || 0); }, 0);
@@ -755,7 +775,6 @@ function renderStats() {
     }).join("") + "</div>";
 }
 
-/* ================= الدعم والأسئلة ================= */
 function renderSupport() {
   var html = '<h2 class="page-title">الدعم والأسئلة</h2>' +
     '<p class="page-sub">الأسئلة الشائعة اللي تظهر للمستخدم في قسم الدعم، وأسئلة المستخدمين اللي بعتوها.</p>' +
@@ -769,7 +788,7 @@ function renderSupport() {
     html += '<div class="empty" style="margin-bottom:24px"><p>لا توجد أسئلة شائعة بعد</p><span>أضف أول سؤال من النموذج اللي فوق.</span></div>';
   } else {
     html += '<ul style="list-style:none;margin:0 0 24px;padding:0">' + state.faqs.map(function (f) {
-      return '<li class="list-item"><p class="title">' + esc(f.question) + '</p><p class="sub">' + esc(f.answer) + '</p>' +
+      return '<li class="list-item"><p class="title">' + esc(f.question) + '</p><p class="sub">' + esc(f.answer) + "</p>" +
         '<div class="actions-row"><button type="button" class="btn-danger-outline" onclick="P.deleteFaq(' + f.id + ')">حذف</button></div></li>';
     }).join("") + "</ul>";
   }
@@ -782,7 +801,6 @@ function renderSupport() {
   return html;
 }
 
-/* ================= رسائل البث ================= */
 function renderBroadcast() {
   var html = '<h2 class="page-title">رسائل البث</h2>' +
     '<p class="page-sub">رسائل محفوظة تقدر تبعتها للمستخدمين من البوت.</p>' +
@@ -796,14 +814,13 @@ function renderBroadcast() {
     html += '<div class="empty"><p>لا توجد رسائل بعد</p><span>أول رسالة تكتبها هتظهر هنا.</span></div>';
   } else {
     html += '<ul style="list-style:none;margin:0;padding:0">' + state.broadcasts.map(function (b) {
-      return '<li class="list-item"><p class="title">' + esc(b.title) + '</p><p class="sub">' + esc(b.body) + '</p><p class="sub">' + fmtDate(b.createdAt) + '</p>' +
+      return '<li class="list-item"><p class="title">' + esc(b.title) + '</p><p class="sub">' + esc(b.body) + '</p><p class="sub">' + fmtDate(b.createdAt) + "</p>" +
         '<div class="actions-row"><button type="button" class="btn-danger-outline" onclick="P.deleteBroadcast(' + b.id + ')">حذف</button></div></li>';
     }).join("") + "</ul>";
   }
   return html;
 }
 
-/* ================= الإعدادات ================= */
 function renderSettings() {
   var s = state.settings;
   return '<form class="card" onsubmit="P.saveSettings(event)" aria-label="إعدادات التطبيق">' +
@@ -815,7 +832,7 @@ function renderSettings() {
     '<div class="field"><label class="label" for="set-welcome">رسالة الترحيب</label><input id="set-welcome" class="input" placeholder="أهلاً بيك! اختار من الأزرار اللي تحت…" value="' + esc(s.welcomeMessage) + '"></div>' +
     '<div class="field"><span class="label">لون التطبيق</span><div class="theme-swatches">' +
     THEME_PRESETS.map(function (p) {
-      return '<button type="button" class="swatch' + (s.themeColor === p.color ? " on" : "") + '" title="' + esc(p.name) + '" aria-label="لون: ' + esc(p.name) + '" style="background:' + p.color + '" onclick="P.setThemeColor(\'' + p.color + "\')"></button>";
+      return '<button type="button" class="swatch' + (s.themeColor === p.color ? " on" : "") + '" title="' + esc(p.name) + '" aria-label="لون: ' + esc(p.name) + '" style="background:' + p.color + '" onclick="P.setThemeColor('' + p.color + "')"></button>";
     }).join("") + "</div></div>" +
     '<p id="settingsError" class="error" role="alert"></p>' +
     '<div class="row-flex"><button type="submit" class="btn-primary">حفظ الإعدادات</button><span id="settingsSaved" class="ok-msg" style="display:none">تم الحفظ ✓</span></div>' +
@@ -878,34 +895,28 @@ function render() {
   app.innerHTML =
     '<div class="wrap">' +
     '<header class="topbar">' +
-    '<div><h1>⚙️ لوحة تحكم ' + esc(state.settings.appName || "البوت") + '</h1>' +
-    '<small>@' + esc(state.settings.botUsername || "MiningBot") + '</small></div>' +
+    "<div><h1>⚙️ لوحة تحكم " + esc(state.settings.appName || "البوت") + "</h1>" +
+    "<small>@" + esc(state.settings.botUsername || "MiningBot") + "</small></div>" +
     '<div class="top-actions">' +
     '<a href="index.html" class="btn-ghost" style="text-decoration:none;display:inline-flex;align-items:center">معاينة التطبيق</a>' +
     '<button type="button" class="btn-danger-outline" onclick="P.logout()">قفل اللوحة</button>' +
-    '</div></header>' +
+    "</div></header>" +
     '<nav class="nav" aria-label="أقسام اللوحة">' +
     TABS.map(function (t) {
-      return '<button type="button" class="nav-btn' + (tab === t.id ? " active" : "") + '" onclick="P.goTab(\'' + t.id + '\')">' + t.label + '</button>';
+      return '<button type="button" class="nav-btn' + (tab === t.id ? " active" : "") + '" onclick="P.goTab('' + t.id + "')">" + t.label + "</button>";
     }).join("") +
-    '</nav>' +
-    '<main>' + viewFn() + '</main>' +
-    '</div>';
+    "</nav>" +
+    "<main>" + viewFn() + "</main>" +
+    "</div>";
 }
-
-/* ================= نماذج التعديل ================= */
-var taskForm = { title: "", description: "", url: "", reward: "0.001" };
-var channelForm = { name: "", url: "" };
-var prizeForm = { editingId: null, label: "", points: "10", weight: "10", color: "#229ED9" };
 
 function val(id) { var el = document.getElementById(id); return el ? el.value : ""; }
 function showErr(id, msg) { var el = document.getElementById(id); if (el) el.textContent = msg || ""; }
 function showOk(id) { var el = document.getElementById(id); if (el) el.style.display = ""; }
 
-/* ================= إجراءات اللوحة ================= */
 var P = {
   goTab: function (t) { tab = t; render(); window.scrollTo(0, 0); },
-  logout: function () { try { safeDel(window.sessionStorage, UNLOCK_KEY); } catch (e) {} render(); },
+  logout: function () { safeDel(window.sessionStorage, UNLOCK_KEY); render(); },
   toggleLive: function () { state.settings.isLive = !state.settings.isLive; save(); render(); },
   downloadConfig: function () { downloadConfig(); },
 
@@ -925,7 +936,7 @@ var P = {
       if (!pw) return fail("اكتب كلمة السر.");
       if (pw !== getPassword()) return fail("كلمة السر غير صحيحة — حاول مرة أخرى.");
     }
-    try { safeSet(window.sessionStorage, UNLOCK_KEY, "1"); } catch (e2) {}
+    safeSet(window.sessionStorage, UNLOCK_KEY, "1");
     render();
   },
 
@@ -1301,55 +1312,8 @@ var P = {
   }
 };
 
-
-var TG = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
-var memStore = {};
-function safeGet(store, key) {
-  try {
-    if (store && typeof store.getItem === "function") {
-      var v = store.getItem(key);
-      if (v !== null && v !== undefined) return v;
-    }
-  } catch (e) {}
-  return Object.prototype.hasOwnProperty.call(memStore, key) ? memStore[key] : null;
-}
-function safeSet(store, key, val) {
-  memStore[key] = String(val);
-  try {
-    if (store && typeof store.setItem === "function") {
-      store.setItem(key, String(val));
-    }
-  } catch (e) {}
-}
-function safeDel(store, key) {
-  delete memStore[key];
-  try {
-    if (store && typeof store.removeItem === "function") {
-      store.removeItem(key);
-    }
-  } catch (e) {}
-}
-if (TG) {
-  try { TG.ready(); } catch (e) {}
-  try { TG.expand(); } catch (e) {}
-}
-
-/* ================= تشغيل ================= */
-window.addEventListener("error", function (ev) {
-  var app = document.getElementById("app");
-  if (app && !app.innerHTML.trim()) {
-    app.innerHTML = '<div style="padding:20px;font-family:sans-serif;direction:ltr;color:#ff7a7a">JS Error: ' + esc(ev.message || "Unknown error") + ' (line ' + (ev.lineno || "?") + ')</div>';
-  }
-});
-try {
-  render();
-} catch (err) {
-  var app = document.getElementById("app");
-  if (app) {
-    app.innerHTML = '<div style="padding:20px;font-family:sans-serif;direction:ltr;color:#ff7a7a">Render Error: ' + esc(err && err.message ? err.message : String(err)) + '</div>';
-  }
-}
+render();
 fetchRemoteConfig();
 </script>
 </body>
-</html>
+  </html>
