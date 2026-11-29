@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>لوحة التحكم</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--bg:#0f1420;--card:#1a2138;--gold:#f5b301;--green:#22c55e;--red:#ef4444;--text:#fff;--muted:#9aa4b2}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -25,10 +26,18 @@ button.reject{background:var(--red);color:#fff;width:auto;margin:0;padding:7px 1
 .actions{display:flex;gap:6px}
 .hidden{display:none!important}
 label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
+code{color:#f5b301;word-break:break-all}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <div class="card">
+    <h1>معلومات البوت</h1>
+    <p class="muted">Admin ID: <code id="adminIdView"></code></p>
+    <p class="muted">Bot Token: <code id="botTokenView"></code></p>
+    <p class="muted" id="tgStatus"></p>
+  </div>
+
   <div id="loginBox" class="card">
     <h1>لوحة التحكم</h1>
     <p class="muted">أدخل كلمة المرور للمتابعة.</p>
@@ -73,41 +82,72 @@ label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
 </div>
 
 <script>
+const BOT_TOKEN = "8840134332:AAFz1nWw8usvfp6BELrt4WvCdpotZ_Sec4I";
+const ADMIN_ID = "7300916931";
+const PANEL_PASSWORD = "admin123";
+
+document.getElementById("adminIdView").textContent = ADMIN_ID;
+document.getElementById("botTokenView").textContent = BOT_TOKEN;
+
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  const tgUser = tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+  document.getElementById("tgStatus").textContent = tgUser
+    ? `مفتوح داخل تيليجرام — المستخدم: ${tgUser.id}`
+    : "مفتوح داخل تيليجرام";
+} else {
+  document.getElementById("tgStatus").textContent = "مفتوح في المتصفح";
+}
+
 let tokenPass = sessionStorage.getItem("panel_pass") || "";
 
 async function api(path, opts = {}) {
   opts.headers = Object.assign({
     "Content-Type": "application/json",
-    "X-Panel-Password": tokenPass
+    "X-Panel-Password": tokenPass,
+    "X-Bot-Token": BOT_TOKEN,
+    "X-Admin-Id": ADMIN_ID
   }, opts.headers || {});
   const res = await fetch(path, opts);
   return { ok: res.ok, data: await res.json().catch(() => ({})) };
 }
 
-async function tryLogin(pass) {
+function openPanelWithPassword(pass) {
   tokenPass = pass;
-  const r = await api("/api/admin/overview");
-  if (!r.ok) {
+  sessionStorage.setItem("panel_pass", pass);
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+}
+
+async function tryLogin(pass) {
+  if (pass !== PANEL_PASSWORD) {
     document.getElementById("loginErr").textContent = "كلمة المرور غير صحيحة.";
     sessionStorage.removeItem("panel_pass");
     return;
   }
-  sessionStorage.setItem("panel_pass", pass);
-  document.getElementById("loginBox").classList.add("hidden");
-  document.getElementById("dashboard").classList.remove("hidden");
-  renderDashboard(r.data);
+  document.getElementById("loginErr").textContent = "";
+  openPanelWithPassword(pass);
+  const r = await api("/api/admin/overview");
+  if (r.ok) {
+    renderDashboard(r.data);
+  }
 }
 
 function renderDashboard(d) {
+  if (!d) return;
   document.getElementById("stUsers").textContent = d.total_users || 0;
   document.getElementById("stWithdrawn").textContent = "$" + Number(d.total_withdrawn || 0).toFixed(3);
   document.getElementById("stContest").textContent = d.contest_enabled ? "مفعلة" : "مقفلة";
   window._contestEnabled = !!d.contest_enabled;
 
-  document.getElementById("cfgMining").value = d.config.daily_mining;
-  document.getElementById("cfgTask").value = d.config.task_reward;
-  document.getElementById("cfgWithdraw").value = d.config.min_withdrawal;
-  document.getElementById("cfgRef").value = d.config.referral_percent;
+  if (d.config) {
+    document.getElementById("cfgMining").value = d.config.daily_mining ?? "";
+    document.getElementById("cfgTask").value = d.config.task_reward ?? "";
+    document.getElementById("cfgWithdraw").value = d.config.min_withdrawal ?? "";
+    document.getElementById("cfgRef").value = d.config.referral_percent ?? "";
+  }
 
   const list = document.getElementById("withdrawList");
   const pending = (d.withdrawals || []).filter(w => w.status === "pending");
@@ -118,7 +158,7 @@ function renderDashboard(d) {
   list.innerHTML = pending.map(w => `
     <div class="item">
       <div>
-        <b>$${Number(w.amount).toFixed(3)}</b> — <code>${w.user_id}</code><br>
+        <b>$${Number(w.amount).toFixed(3)}</b> — مستخدم <code>${w.user_id}</code><br>
         <span class="muted">المحفظة: ${w.wallet}</span>
       </div>
       <div class="actions">
@@ -171,7 +211,7 @@ document.getElementById("saveCfgBtn").onclick = async () => {
   if (r.ok) tryLogin(tokenPass);
 };
 
-if (tokenPass) tryLogin(tokenPass);
+if (tokenPass === PANEL_PASSWORD) tryLogin(tokenPass);
 </script>
 </body>
 </html>
