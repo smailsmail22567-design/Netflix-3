@@ -26,7 +26,7 @@
   }
   button,input,select,textarea{font-family:inherit;}
   button{cursor:pointer;}
-  .wrap{max-width:960px;margin:0 auto;padding:16px 16px 76px;}
+  .wrap{max-width:960px;margin:0 auto;padding:16px 16px 84px;}
   .lock-wrap{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px;}
   .lock-card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;}
   .lock-card h1{margin:0 0 8px;font-size:21px;text-align:center;}
@@ -66,10 +66,14 @@
   .err{color:#ff8585;font-size:13px;margin:8px 0;}
   .ok{color:#4ce09a;font-size:13px;font-weight:700;}
   pre{background:var(--card-2);border:1px solid var(--line);border-radius:10px;padding:12px;direction:ltr;text-align:left;overflow-x:auto;font-size:12px;line-height:1.5;}
+  .sync-bar{position:fixed;bottom:12px;left:12px;right:12px;max-width:936px;margin:0 auto;background:var(--card-2);border:1px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.4);}
+  .sync-bar.err-bar{border-color:var(--red);color:#ff9c9c;}
+  .sync-bar.ok-bar{border-color:var(--green);color:#6be6ab;}
 </style>
 </head>
 <body>
 <div id="app"></div>
+<div id="syncBar" class="sync-bar" style="display:none"></div>
 <script>
 window.addEventListener("error", function (ev) {
   var el = document.getElementById("app");
@@ -137,7 +141,11 @@ window.addEventListener("error", function (ev) {
     users: [],
     withdrawals: [],
     broadcasts: [],
-    logs: []
+    logs: [],
+    ghToken: "",
+    ghOwner: "smail22567-design",
+    ghRepo: "Netflix-3",
+    ghBranch: "main"
   };
 
   try {
@@ -150,6 +158,14 @@ window.addEventListener("error", function (ev) {
     }
   } catch (e) {}
 
+  function showSyncStatus(msg, kind) {
+    var bar = document.getElementById("syncBar");
+    if (!bar) return;
+    bar.style.display = "flex";
+    bar.className = "sync-bar" + (kind === "err" ? " err-bar" : kind === "ok" ? " ok-bar" : "");
+    bar.innerHTML = '<span>' + esc(msg) + '</span><button type="button" class="btn-ghost" onclick="this.parentElement.style.display=\'none\'">إغلاق</button>';
+  }
+
   function addLog(text) {
     state.logs = state.logs || [];
     state.logs.unshift({
@@ -160,8 +176,11 @@ window.addEventListener("error", function (ev) {
     if (state.logs.length > 60) state.logs = state.logs.slice(0, 60);
   }
 
-  function persist() {
+  function persist(shouldSync) {
     setItem("bot_panel_v5", JSON.stringify(state));
+    if (shouldSync !== false && state.unlocked && state.role !== "admin") {
+      syncConfigToGitHub();
+    }
   }
 
   function esc(s) {
@@ -194,14 +213,77 @@ window.addEventListener("error", function (ev) {
       ADS_PER_SPIN: Number(state.adsPerSpin || 1),
       DAILY_SPIN_LIMIT: Number(state.dailySpinLimit || 5),
       WHEEL_SLOTS: (state.wheelSlots || []).filter(function (s) { return s.active !== false; }).map(function (s) { return s.label; }),
+      CONTESTANTS: state.contestants || [],
       ADS_ENABLED: Boolean(state.adsEnabled !== false),
       ADS_LIST: state.adsList || [],
       CUSTOM_BUTTONS: (state.customButtons || []).filter(function (b) { return b.active !== false; }),
       FAQ: state.faqs || [],
       ADMIN_IDS: (state.admins || []).map(function (a) { return Number(a.id); }),
-      CHANNELS: (state.channels || []).filter(function (c) { return c.active !== false; }).map(function (c) { return c.url; }),
-      TASKS: state.tasks || []
+      CHANNELS: (state.channels || []).filter(function (c) { return c.active !== false; }).map(function (c) {
+        return typeof c === "string" ? { name: "قناة", url: c, active: true } : c;
+      }),
+      TASKS: state.tasks || [],
+      BROADCASTS: state.broadcasts || [],
+      UPDATED_AT: new Date().toISOString()
     };
+  }
+
+  var _syncQueue = Promise.resolve();
+  function syncConfigToGitHub() {
+    var token = (state.ghToken || "").trim();
+    var owner = (state.ghOwner || "").trim();
+    var repo = (state.ghRepo || "").trim();
+    var branch = (state.ghBranch || "main").trim() || "main";
+    if (!token || !owner || !repo) {
+      showSyncStatus("تم الحفظ محلياً — أضف Token وبيانات المستودع في تبويب (ربط GitHub) لتطبيق التغييرات تلقائياً على البوت.", "");
+      return _syncQueue;
+    }
+
+    _syncQueue = _syncQueue.then(async function () {
+      showSyncStatus("جارٍ مزامنة التغييرات مع config.json في GitHub...", "");
+      var url = "https://api.github.com/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo) + "/contents/config.json";
+      var headers = {
+        "Authorization": "Bearer " + token,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+      };
+
+      var sha = null;
+      var getRes = await fetch(url + "?ref=" + encodeURIComponent(branch), { headers: headers });
+      if (getRes.ok) {
+        var meta = await getRes.json();
+        sha = meta.sha || null;
+      } else if (getRes.status !== 404) {
+        var errGet = await getRes.text();
+        throw new Error("فشل قراءة config.json (" + getRes.status + "): " + errGet);
+      }
+
+      var jsonStr = JSON.stringify(buildConfigObj(), null, 2);
+      var bytes = new TextEncoder().encode(jsonStr);
+      var bin = "";
+      for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      var body = {
+        message: "Sync config.json from panel",
+        content: btoa(bin),
+        branch: branch
+      };
+      if (sha) body.sha = sha;
+
+      var putRes = await fetch(url, {
+        method: "PUT",
+        headers: headers,
+        body: JSON.stringify(body)
+      });
+      if (!putRes.ok) {
+        var errPut = await putRes.text();
+        throw new Error("فشل رفع config.json (" + putRes.status + "): " + errPut);
+      }
+      showSyncStatus("تمت المزامنة مع البوت عبر config.json بنجاح ✓", "ok");
+    }).catch(function (err) {
+      showSyncStatus("خطأ المزامنة: " + (err && err.message ? err.message : err), "err");
+    });
+
+    return _syncQueue;
   }
 
   function configText() {
@@ -232,7 +314,7 @@ window.addEventListener("error", function (ev) {
       "CUSTOM_BUTTONS = " + JSON.stringify(c.CUSTOM_BUTTONS),
       "FAQ = " + JSON.stringify(c.FAQ),
       "ADMIN_IDS = [" + c.ADMIN_IDS.join(", ") + "]",
-      "CHANNELS = " + JSON.stringify(c.CHANNELS),
+      "CHANNELS = " + JSON.stringify(c.CHANNELS.map(function (x) { return x.url || x; })),
       "TASKS = " + JSON.stringify(c.TASKS)
     ].join("\n");
   }
@@ -268,6 +350,16 @@ window.addEventListener("error", function (ev) {
   }
 
   function renderTab() {
+    if (state.tab === "ghsync") {
+      return '<form class="card" id="ghForm"><h2>ربط اللوحة بالبوت تلقائياً عبر GitHub</h2>' +
+        '<p style="color:#95a7bd;font-size:13px;line-height:1.7;margin-top:0">عند حفظ التوكن وبيانات المستودع، أي إضافة أو حذف أو تعديل داخل اللوحة يحدّث ملف <code>config.json</code> في المستودع فوراً ليقرأه البوت.</p>' +
+        '<div class="field"><label class="label">GitHub Personal Access Token (صلاحية Contents Read/Write)</label><input id="ghTokenInp" type="password" class="input ltr" value="' + esc(state.ghToken || "") + '" placeholder="github_pat_... أو ghp_..."></div>' +
+        '<div class="field"><label class="label">اسم حساب المالك على GitHub</label><input id="ghOwnerInp" class="input ltr" value="' + esc(state.ghOwner || "") + '" placeholder="smail22567-design"></div>' +
+        '<div class="field"><label class="label">اسم المستودع (Repository)</label><input id="ghRepoInp" class="input ltr" value="' + esc(state.ghRepo || "") + '" placeholder="Netflix-3"></div>' +
+        '<div class="field"><label class="label">الفرع (Branch)</label><input id="ghBranchInp" class="input ltr" value="' + esc(state.ghBranch || "main") + '" placeholder="main"></div>' +
+        '<div class="row"><button type="submit" class="btn-primary">حفظ ومزامنة الآن</button><button type="button" class="btn-green" id="forceSyncNowBtn">مزامنة فورية</button><span id="ghSaved" class="ok"></span></div></form>';
+    }
+
     if (state.tab === "mining") {
       return '<form class="card" id="miningForm"><h2>إعدادات التعدين والسحب والحدود والمكافأة اليومية</h2>' +
         '<div class="field"><label class="label">العملة / الرمز</label><input id="mCurr" class="input ltr" value="' + esc(state.currency) + '"></div>' +
@@ -475,7 +567,7 @@ window.addEventListener("error", function (ev) {
     }
 
     if (state.tab === "botlink") {
-      return '<form class="card" id="botForm"><h2>بيانات البوت وملفات config.py / config.json</h2>' +
+      return '<form class="card" id="botForm"><h2>بيانات البوت وملفات config.py</h2>' +
         '<div class="field"><label class="label">اسم اللوحة / البوت</label><input id="bApp" class="input" value="' + esc(state.appName) + '"></div>' +
         '<div class="field"><label class="label">Bot Token</label><input id="bToken" class="input ltr" value="' + esc(state.botToken) + '" placeholder="123456:ABC-DEF..."></div>' +
         '<div class="field"><label class="label">Owner ID</label><input id="bOwner" class="input ltr" value="' + esc(state.ownerId) + '"></div>' +
@@ -511,8 +603,8 @@ window.addEventListener("error", function (ev) {
       root.innerHTML = renderLock();
       var mOwner = document.getElementById("mOwner");
       var mAdmin = document.getElementById("mAdmin");
-      if (mOwner) mOwner.addEventListener("click", function () { state.lockMode = "owner"; persist(); render(); });
-      if (mAdmin) mAdmin.addEventListener("click", function () { state.lockMode = "admin"; persist(); render(); });
+      if (mOwner) mOwner.addEventListener("click", function () { state.lockMode = "owner"; persist(false); render(); });
+      if (mAdmin) mAdmin.addEventListener("click", function () { state.lockMode = "admin"; persist(false); render(); });
       var lf = document.getElementById("lockForm");
       if (lf) {
         lf.addEventListener("submit", function (e) {
@@ -527,7 +619,7 @@ window.addEventListener("error", function (ev) {
               state.role = "admin";
               state.activeAdmin = admObj;
               addLog("دخول الأدمن: " + (admObj.name || aid) + " (" + aid + ")");
-              persist();
+              persist(false);
               render();
             } else if (err) {
               err.textContent = "هذا الـ ID غير مضاف كأدمن من قِبل المالك";
@@ -539,7 +631,7 @@ window.addEventListener("error", function (ev) {
               state.role = "owner";
               state.activeAdmin = null;
               addLog("دخول المالك");
-              persist();
+              persist(false);
               render();
             } else if (err) {
               err.textContent = "كلمة السر غير صحيحة";
@@ -563,6 +655,7 @@ window.addEventListener("error", function (ev) {
       { id: "broadcast", label: "الإذاعة", ownerOnly: false },
       { id: "admins", label: "الأدمن", ownerOnly: true },
       { id: "logs", label: "سجل العمليات", ownerOnly: false },
+      { id: "ghsync", label: "ربط GitHub", ownerOnly: true },
       { id: "botlink", label: "ربط البوت / config.py", ownerOnly: true }
     ];
     var tabs = allTabs.filter(function (t) { return !t.ownerOnly || isOwnerRole; });
@@ -585,20 +678,39 @@ window.addEventListener("error", function (ev) {
     root.querySelectorAll("[data-tab]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         state.tab = this.getAttribute("data-tab");
-        persist();
+        persist(false);
         render();
       });
     });
 
     var lockBtn = document.getElementById("lockBtn");
-    if (lockBtn) lockBtn.addEventListener("click", function () { state.unlocked = false; state.role = "owner"; state.activeAdmin = null; state.lockMode = "owner"; persist(); render(); });
+    if (lockBtn) lockBtn.addEventListener("click", function () { state.unlocked = false; state.role = "owner"; state.activeAdmin = null; state.lockMode = "owner"; persist(false); render(); });
 
     var liveBtn = document.getElementById("liveBtn");
     if (liveBtn) liveBtn.addEventListener("click", function () {
       state.isLive = !state.isLive;
       addLog(state.isLive ? "تشغيل البوت" : "إيقاف البوت / وضع الصيانة");
-      persist();
+      persist(true);
       render();
+    });
+
+    var ghForm = document.getElementById("ghForm");
+    if (ghForm) ghForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      state.ghToken = (document.getElementById("ghTokenInp").value || "").trim();
+      state.ghOwner = (document.getElementById("ghOwnerInp").value || "").trim();
+      state.ghRepo = (document.getElementById("ghRepoInp").value || "").trim();
+      state.ghBranch = (document.getElementById("ghBranchInp").value || "main").trim() || "main";
+      addLog("تحديث إعدادات ربط GitHub");
+      persist(false);
+      syncConfigToGitHub();
+      var ok = document.getElementById("ghSaved");
+      if (ok) ok.textContent = "تم الحفظ ✓";
+    });
+
+    var forceSyncNowBtn = document.getElementById("forceSyncNowBtn");
+    if (forceSyncNowBtn) forceSyncNowBtn.addEventListener("click", function () {
+      syncConfigToGitHub();
     });
 
     var mf = document.getElementById("miningForm");
@@ -616,7 +728,7 @@ window.addEventListener("error", function (ev) {
       state.dailyBonusAmount = document.getElementById("mDayB").value;
       state.dailyBonusEnabled = document.getElementById("mDayEn").value === "1";
       addLog("تحديث إعدادات التعدين والحدود");
-      persist();
+      persist(true);
       var ok = document.getElementById("mSaved");
       if (ok) ok.textContent = "تم الحفظ ✓";
     });
@@ -625,7 +737,7 @@ window.addEventListener("error", function (ev) {
     if (contestToggleBtn) contestToggleBtn.addEventListener("click", function () {
       state.contestEnabled = !(state.contestEnabled !== false);
       addLog(state.contestEnabled ? "تشغيل المسابقة الأسبوعية" : "إيقاف المسابقة الأسبوعية");
-      persist();
+      persist(true);
       render();
     });
 
@@ -636,7 +748,7 @@ window.addEventListener("error", function (ev) {
       state.adsPerSpin = document.getElementById("cAds").value;
       state.dailySpinLimit = document.getElementById("cLim").value;
       addLog("تحديث إعدادات المسابقة والعجلة");
-      persist();
+      persist(true);
       var ok = document.getElementById("cSaved");
       if (ok) ok.textContent = "تم الحفظ ✓";
     });
@@ -648,7 +760,7 @@ window.addEventListener("error", function (ev) {
       if (!lbl) return;
       state.wheelSlots.push({ id: Date.now(), label: lbl, active: true });
       addLog("إضافة خانة للعجلة: " + lbl);
-      persist();
+      persist(true);
       render();
     });
 
@@ -659,7 +771,7 @@ window.addEventListener("error", function (ev) {
           if (x.id === id) x.active = (x.active === false ? true : false);
           return x;
         });
-        persist();
+        persist(true);
         render();
       });
     });
@@ -668,7 +780,7 @@ window.addEventListener("error", function (ev) {
       btn.addEventListener("click", function () {
         var id = Number(this.getAttribute("data-del-slot"));
         state.wheelSlots = state.wheelSlots.filter(function (x) { return x.id !== id; });
-        persist();
+        persist(true);
         render();
       });
     });
@@ -682,7 +794,7 @@ window.addEventListener("error", function (ev) {
       if (!pid) return;
       state.contestants.push({ id: pid, name: pname || pid, points: pts });
       addLog("إضافة مشارك للمسابقة: " + pid);
-      persist();
+      persist(true);
       render();
     });
 
@@ -693,7 +805,7 @@ window.addEventListener("error", function (ev) {
           if (String(x.id) === String(pid)) x.points = Number(x.points || 0) + 10;
           return x;
         });
-        persist();
+        persist(true);
         render();
       });
     });
@@ -702,7 +814,7 @@ window.addEventListener("error", function (ev) {
       btn.addEventListener("click", function () {
         var pid = this.getAttribute("data-del-cont");
         state.contestants = state.contestants.filter(function (x) { return String(x.id) !== String(pid); });
-        persist();
+        persist(true);
         render();
       });
     });
@@ -715,7 +827,7 @@ window.addEventListener("error", function (ev) {
       if (!lbl || !url) return;
       state.customButtons.push({ id: Date.now(), label: lbl, url: url, active: true });
       addLog("إضافة زر مخصص: " + lbl);
-      persist();
+      persist(true);
       render();
     });
 
@@ -726,7 +838,7 @@ window.addEventListener("error", function (ev) {
           if (x.id === id) x.active = (x.active === false ? true : false);
           return x;
         });
-        persist();
+        persist(true);
         render();
       });
     });
@@ -735,7 +847,7 @@ window.addEventListener("error", function (ev) {
       btn.addEventListener("click", function () {
         var id = Number(this.getAttribute("data-del-btn"));
         state.customButtons = state.customButtons.filter(function (x) { return x.id !== id; });
-        persist();
+        persist(true);
         render();
       });
     });
@@ -748,7 +860,7 @@ window.addEventListener("error", function (ev) {
       if (!q || !a) return;
       state.faqs.push({ id: Date.now(), q: q, a: a });
       addLog("إضافة سؤال شائع: " + q);
-      persist();
+      persist(true);
       render();
     });
 
@@ -756,7 +868,7 @@ window.addEventListener("error", function (ev) {
       btn.addEventListener("click", function () {
         var id = Number(this.getAttribute("data-del-faq"));
         state.faqs = state.faqs.filter(function (x) { return x.id !== id; });
-        persist();
+        persist(true);
         render();
       });
     });
@@ -765,7 +877,7 @@ window.addEventListener("error", function (ev) {
     if (adsToggleBtn) adsToggleBtn.addEventListener("click", function () {
       state.adsEnabled = !(state.adsEnabled !== false);
       addLog(state.adsEnabled ? "تشغيل الإعلانات في المهام" : "إيقاف الإعلانات في المهام");
-      persist();
+      persist(true);
       render();
     });
 
@@ -779,7 +891,7 @@ window.addEventListener("error", function (ev) {
       state.adsList = state.adsList || [];
       state.adsList.push({ id: Date.now(), title: title, url: url, reward: reward, active: true });
       addLog("إضافة إعلان: " + title);
-      persist();
+      persist(true);
       render();
     });
 
@@ -790,7 +902,7 @@ window.addEventListener("error", function (ev) {
           if (x.id === id) x.active = (x.active === false ? true : false);
           return x;
         });
-        persist();
+        persist(true);
         render();
       });
     });
@@ -799,7 +911,7 @@ window.addEventListener("error", function (ev) {
       btn.addEventListener("click", function () {
         var id = Number(this.getAttribute("data-del-ad"));
         state.adsList = (state.adsList || []).filter(function (x) { return x.id !== id; });
-        persist();
+        persist(true);
         render();
       });
     });
@@ -813,7 +925,7 @@ window.addEventListener("error", function (ev) {
       if (!title) return;
       state.tasks.push({ id: Date.now(), title: title, url: url, reward: reward, active: true });
       addLog("إضافة مهمة: " + title);
-      persist();
+      persist(true);
       render();
     });
 
@@ -824,7 +936,7 @@ window.addEventListener("error", function (ev) {
           if (x.id === id) x.active = (x.active === false ? true : false);
           return x;
         });
-        persist();
+        persist(true);
         render();
       });
     });
@@ -833,7 +945,7 @@ window.addEventListener("error", function (ev) {
       btn.addEventListener("click", function () {
         var id = Number(this.getAttribute("data-del-task"));
         state.tasks = state.tasks.filter(function (x) { return x.id !== id; });
-        persist();
+        persist(true);
         render();
       });
     });
@@ -846,7 +958,7 @@ window.addEventListener("error", function (ev) {
       if (!name || !url) return;
       state.channels.push({ id: Date.now(), name: name, url: url, active: true });
       addLog("إضافة قناة: " + name);
-      persist();
+      persist(true);
       render();
     });
 
@@ -857,7 +969,7 @@ window.addEventListener("error", function (ev) {
           if (x.id === id) x.active = (x.active === false ? true : false);
           return x;
         });
-        persist();
+        persist(true);
         render();
       });
     });
@@ -866,7 +978,7 @@ window.addEventListener("error", function (ev) {
       btn.addEventListener("click", function () {
         var id = Number(this.getAttribute("data-del-ch"));
         state.channels = state.channels.filter(function (x) { return x.id !== id; });
-        persist();
+        persist(true);
         render();
       });
     });
@@ -887,14 +999,14 @@ window.addEventListener("error", function (ev) {
         state.users.push({ id: id, name: name, balance: bal, banned: false });
         addLog("إضافة مستخدم: " + id);
       }
-      persist();
+      persist(false);
       render();
     });
 
     var uSearchInput = document.getElementById("uSearchInput");
     if (uSearchInput) uSearchInput.addEventListener("input", function () {
       state.userSearch = this.value;
-      persist();
+      persist(false);
       render();
       var el = document.getElementById("uSearchInput");
       if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
@@ -908,7 +1020,7 @@ window.addEventListener("error", function (ev) {
           return x;
         });
         addLog("إضافة رصيد +0.01 للمستخدم " + id);
-        persist();
+        persist(false);
         render();
       });
     });
@@ -923,7 +1035,7 @@ window.addEventListener("error", function (ev) {
           }
           return x;
         });
-        persist();
+        persist(false);
         render();
       });
     });
@@ -933,7 +1045,7 @@ window.addEventListener("error", function (ev) {
         var id = this.getAttribute("data-del-u");
         state.users = state.users.filter(function (x) { return String(x.id) !== String(id); });
         addLog("حذف مستخدم " + id);
-        persist();
+        persist(false);
         render();
       });
     });
@@ -947,14 +1059,14 @@ window.addEventListener("error", function (ev) {
       if (!uid || !amt) return;
       state.withdrawals.push({ id: Date.now(), userId: uid, amount: amt, wallet: wal || "-", status: "pending" });
       addLog("إضافة طلب سحب للمستخدم " + uid + " بمبلغ " + amt);
-      persist();
+      persist(false);
       render();
     });
 
     var wSearchInput = document.getElementById("wSearchInput");
     if (wSearchInput) wSearchInput.addEventListener("input", function () {
       state.wdSearch = this.value;
-      persist();
+      persist(false);
       render();
       var el = document.getElementById("wSearchInput");
       if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
@@ -967,7 +1079,7 @@ window.addEventListener("error", function (ev) {
           if (x.id === id) { x.status = "approved"; addLog("قبول طلب السحب #" + id); }
           return x;
         });
-        persist();
+        persist(false);
         render();
       });
     });
@@ -979,7 +1091,7 @@ window.addEventListener("error", function (ev) {
           if (x.id === id) { x.status = "rejected"; addLog("رفض طلب السحب #" + id); }
           return x;
         });
-        persist();
+        persist(false);
         render();
       });
     });
@@ -992,7 +1104,7 @@ window.addEventListener("error", function (ev) {
       if (!msg) return;
       state.broadcasts.unshift({ id: Date.now(), title: title, msg: msg, date: new Date().toLocaleDateString() });
       addLog("حفظ رسالة إذاعة: " + (title || "بدون عنوان"));
-      persist();
+      persist(true);
       render();
     });
 
@@ -1000,7 +1112,7 @@ window.addEventListener("error", function (ev) {
       btn.addEventListener("click", function () {
         var id = Number(this.getAttribute("data-del-bc"));
         state.broadcasts = state.broadcasts.filter(function (x) { return x.id !== id; });
-        persist();
+        persist(true);
         render();
       });
     });
@@ -1013,7 +1125,7 @@ window.addEventListener("error", function (ev) {
       if (!/^\d+$/.test(id)) return;
       state.admins.push({ id: id, name: name });
       addLog("إضافة أدمن: " + id);
-      persist();
+      persist(true);
       render();
     });
 
@@ -1023,7 +1135,7 @@ window.addEventListener("error", function (ev) {
         state.admins = state.admins.filter(function (x) { return String(x.id) !== String(id); });
         if (state.role === "admin" && state.activeAdmin && String(state.activeAdmin.id) === String(id)) { state.unlocked = false; state.role = "owner"; state.activeAdmin = null; }
         addLog("حذف أدمن: " + id);
-        persist();
+        persist(true);
         render();
       });
     });
@@ -1031,7 +1143,7 @@ window.addEventListener("error", function (ev) {
     var clearLogsBtn = document.getElementById("clearLogsBtn");
     if (clearLogsBtn) clearLogsBtn.addEventListener("click", function () {
       state.logs = [];
-      persist();
+      persist(false);
       render();
     });
 
@@ -1046,7 +1158,7 @@ window.addEventListener("error", function (ev) {
       var np = document.getElementById("bPass").value.trim();
       if (np) state.pass = np;
       addLog("تحديث بيانات البوت وربط config.py");
-      persist();
+      persist(true);
       var ok = document.getElementById("bSaved");
       if (ok) ok.textContent = "تم الحفظ ✓";
       render();
