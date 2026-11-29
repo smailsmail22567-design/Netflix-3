@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لوحة التحكم</title>
+<style>
+:root{--bg:#0f1420;--card:#1a2138;--gold:#f5b301;--green:#22c55e;--red:#ef4444;--text:#fff;--muted:#9aa4b2}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;padding:16px}
+.wrap{max-width:680px;margin:0 auto}
+.card{background:var(--card);border-radius:16px;padding:18px;margin-bottom:14px}
+h1{font-size:22px;margin-bottom:6px}
+h2{font-size:17px;margin-bottom:10px}
+.muted{color:var(--muted);font-size:13px;line-height:1.6}
+input{width:100%;padding:12px;border-radius:12px;border:1px solid #2d3756;background:#0f1420;color:#fff;font-size:15px;margin-top:8px}
+button{background:var(--gold);color:#111;border:0;border-radius:12px;padding:11px 16px;font-size:15px;font-weight:700;cursor:pointer;margin-top:10px;width:100%}
+button.secondary{background:#2a3352;color:#fff}
+button.approve{background:var(--green);color:#fff;width:auto;margin:0;padding:7px 12px;font-size:13px}
+button.reject{background:var(--red);color:#fff;width:auto;margin:0;padding:7px 12px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.stat{background:#0f1420;border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:18px;color:var(--gold)}
+.item{background:#0f1420;border-radius:12px;padding:12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.actions{display:flex;gap:6px}
+.hidden{display:none!important}
+label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="loginBox" class="card">
+    <h1>لوحة التحكم</h1>
+    <p class="muted">أدخل كلمة المرور للمتابعة.</p>
+    <input id="passInput" type="password" placeholder="كلمة المرور">
+    <button id="loginBtn">دخول</button>
+    <p id="loginErr" class="muted" style="color:#ef4444;margin-top:8px"></p>
+  </div>
+
+  <div id="dashboard" class="hidden">
+    <div class="card">
+      <h1>إدارة النظام</h1>
+      <div class="grid">
+        <div class="stat"><span class="muted">المستخدمون</span><b id="stUsers">0</b></div>
+        <div class="stat"><span class="muted">إجمالي السحب</span><b id="stWithdrawn">$0</b></div>
+        <div class="stat"><span class="muted">المسابقة</span><b id="stContest">مقفلة</b></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button id="toggleContestBtn" class="secondary">تفعيل / إيقاف المسابقة</button>
+        <button id="logoutBtn" class="secondary" style="max-width:120px">خروج</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>الإعدادات</h2>
+      <label>التعدين اليومي ($)</label>
+      <input id="cfgMining" type="number" step="0.001">
+      <label>مكافأة المهمة ($)</label>
+      <input id="cfgTask" type="number" step="0.0001">
+      <label>حد السحب الأدنى ($)</label>
+      <input id="cfgWithdraw" type="number" step="0.01">
+      <label>نسبة الإحالة (%)</label>
+      <input id="cfgRef" type="number" step="1">
+      <button id="saveCfgBtn">حفظ الإعدادات</button>
+      <p id="cfgMsg" class="muted" style="margin-top:8px"></p>
+    </div>
+
+    <div class="card">
+      <h2>طلبات السحب المعلقة</h2>
+      <div id="withdrawList" class="muted">لا توجد طلبات معلقة.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+let tokenPass = sessionStorage.getItem("panel_pass") || "";
+
+async function api(path, opts = {}) {
+  opts.headers = Object.assign({
+    "Content-Type": "application/json",
+    "X-Panel-Password": tokenPass
+  }, opts.headers || {});
+  const res = await fetch(path, opts);
+  return { ok: res.ok, data: await res.json().catch(() => ({})) };
+}
+
+async function tryLogin(pass) {
+  tokenPass = pass;
+  const r = await api("/api/admin/overview");
+  if (!r.ok) {
+    document.getElementById("loginErr").textContent = "كلمة المرور غير صحيحة.";
+    sessionStorage.removeItem("panel_pass");
+    return;
+  }
+  sessionStorage.setItem("panel_pass", pass);
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+  renderDashboard(r.data);
+}
+
+function renderDashboard(d) {
+  document.getElementById("stUsers").textContent = d.total_users || 0;
+  document.getElementById("stWithdrawn").textContent = "$" + Number(d.total_withdrawn || 0).toFixed(3);
+  document.getElementById("stContest").textContent = d.contest_enabled ? "مفعلة" : "مقفلة";
+  window._contestEnabled = !!d.contest_enabled;
+
+  document.getElementById("cfgMining").value = d.config.daily_mining;
+  document.getElementById("cfgTask").value = d.config.task_reward;
+  document.getElementById("cfgWithdraw").value = d.config.min_withdrawal;
+  document.getElementById("cfgRef").value = d.config.referral_percent;
+
+  const list = document.getElementById("withdrawList");
+  const pending = (d.withdrawals || []).filter(w => w.status === "pending");
+  if (!pending.length) {
+    list.innerHTML = '<p class="muted">لا توجد طلبات معلقة.</p>';
+    return;
+  }
+  list.innerHTML = pending.map(w => `
+    <div class="item">
+      <div>
+        <b>$${Number(w.amount).toFixed(3)}</b> — <code>${w.user_id}</code><br>
+        <span class="muted">المحفظة: ${w.wallet}</span>
+      </div>
+      <div class="actions">
+        <button class="approve" onclick="handleWithdraw('${w.id}','approve')">قبول</button>
+        <button class="reject" onclick="handleWithdraw('${w.id}','reject')">رفض</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+window.handleWithdraw = async function(id, action) {
+  const r = await api("/api/admin/withdraw", {
+    method: "POST",
+    body: JSON.stringify({ id, action })
+  });
+  if (r.ok) tryLogin(tokenPass);
+};
+
+document.getElementById("loginBtn").onclick = () => {
+  const val = document.getElementById("passInput").value.trim();
+  if (!val) return;
+  tryLogin(val);
+};
+
+document.getElementById("logoutBtn").onclick = () => {
+  sessionStorage.removeItem("panel_pass");
+  location.reload();
+};
+
+document.getElementById("toggleContestBtn").onclick = async () => {
+  const r = await api("/api/admin/contest", {
+    method: "POST",
+    body: JSON.stringify({ enabled: !window._contestEnabled })
+  });
+  if (r.ok) tryLogin(tokenPass);
+};
+
+document.getElementById("saveCfgBtn").onclick = async () => {
+  const payload = {
+    daily_mining: parseFloat(document.getElementById("cfgMining").value),
+    task_reward: parseFloat(document.getElementById("cfgTask").value),
+    min_withdrawal: parseFloat(document.getElementById("cfgWithdraw").value),
+    referral_percent: parseInt(document.getElementById("cfgRef").value, 10)
+  };
+  const r = await api("/api/admin/config", {
+    method: "POST",
+    body: JSON.stringify(payload)
+  });
+  document.getElementById("cfgMsg").textContent = r.ok ? "تم الحفظ." : "فشل الحفظ.";
+  if (r.ok) tryLogin(tokenPass);
+};
+
+if (tokenPass) tryLogin(tokenPass);
+</script>
+</body>
+</html>
