@@ -1,474 +1,541 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="light dark" />
-<title>بوت التعدين ولوحة التحكم</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<style>
-  :root{
-    color-scheme: light dark;
-    --bg:#eef1f4;--app-bg:#ffffff;--card:#f6f8fa;--card-2:#eef2f6;--line:#dde4ec;
-    --text:#16202b;--muted:#66788c;--gold:#d9930d;--gold-strong:#b97a06;--gold-soft:#fdf3dd;
-    --green:#1d9d61;--green-soft:#e2f5ec;--red:#d64545;--nav-bg:#ffffff;--shadow:0 10px 30px rgba(20,35,55,.10);
-  }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#0a0e13;--app-bg:#10161e;--card:#171f2a;--card-2:#1d2735;--line:#263242;
-      --text:#eef3f8;--muted:#8fa1b5;--gold:#f2b73c;--gold-strong:#f2b73c;--gold-soft:#2b2413;
-      --green:#3ecf8e;--green-soft:#123527;--red:#ff7a7a;--nav-bg:#131a23;--shadow:0 10px 30px rgba(0,0,0,.45);
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telegram Web App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0c0f17;
+      --card: #151b28;
+      --border: #253047;
+      --text: #f3f6fc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent2: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
     }
-  }
-  *{box-sizing:border-box;}
-  html,body{margin:0;padding:0;}
-  body{font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;}
-  button,[role="button"],select,summary,input{min-height:2.25rem;font-family:inherit;}
-  button{cursor:pointer;}
-  .phone{max-width:430px;margin:0 auto;min-height:100dvh;background:var(--app-bg);display:flex;flex-direction:column;box-shadow:var(--shadow);position:relative;}
-  @media (min-width:480px){.phone{border-inline:1px solid var(--line);}}
-  main{flex:1;padding:0 16px 96px;}
-  .view{display:none;}
-  .view[hidden]{display:none !important;}
-  .view.active{display:block;animation:fade .18s ease;}
-  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
-
-  .balance-card{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;text-align:center;}
-  .balance-label{font-size:13px;color:var(--muted);margin:0;}
-  .balance-value{font-size:36px;font-weight:700;margin:4px 0 2px;direction:ltr;}
-  .balance-value small{font-size:18px;color:var(--gold-strong);}
-  .balance-sub{font-size:12px;color:var(--muted);margin:0;}
-  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;}
-  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;}
-  .stat .v{font-size:16px;font-weight:700;direction:ltr;}
-  .stat .k{font-size:11px;color:var(--muted);margin-top:2px;}
-
-  .mining-box{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 16px;text-align:center;}
-  .ring-wrap{position:relative;width:168px;height:168px;margin:0 auto;}
-  .ring-wrap svg{transform:rotate(-90deg);}
-  .ring-bg{stroke:var(--card-2);}
-  .ring-fg{stroke:var(--gold);stroke-linecap:round;transition:stroke-dashoffset .6s linear;}
-  .ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
-  .ring-pct{font-size:30px;font-weight:700;direction:ltr;}
-  .ring-cap{font-size:12px;color:var(--muted);margin-top:4px;}
-  .status-line{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;font-size:14px;font-weight:600;}
-  .dot{width:10px;height:10px;border-radius:50%;background:var(--muted);}
-  .dot.on{background:var(--green);box-shadow:0 0 0 5px var(--green-soft);}
-  .mined-line,.speed-line{font-size:13px;color:var(--muted);margin:6px 0 0;}
-  .mined-line b,.speed-line b{color:var(--gold-strong);direction:ltr;display:inline-block;}
-  .mine-btn{margin-top:16px;width:100%;border:none;border-radius:14px;min-height:52px;font-size:16px;font-weight:700;color:#1c1402;background:var(--gold);}
-  .mine-btn.stop{background:var(--card-2);color:var(--text);border:1px solid var(--line);}
-
-  .page-head{padding:20px 0 4px;}
-  .page-head h1{font-size:21px;margin:0 0 4px;}
-  .page-head p{font-size:13px;color:var(--muted);margin:0;line-height:1.7;}
-
-  .task{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;}
-  .task .info{flex:1;min-width:0;}
-  .task .t{font-size:14px;font-weight:600;margin:0;}
-  .task .d{font-size:12px;color:var(--muted);margin:2px 0 0;}
-  .task .reward{font-size:12px;font-weight:700;color:var(--gold-strong);direction:ltr;}
-  .task .go{border:none;border-radius:10px;background:var(--gold);color:#1c1402;font-size:13px;font-weight:700;padding:8px 14px;}
-  .task.done{opacity:.75;}
-
-  .ref-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
-  .ref-card,.link-box,.progress-box,.field,.panel-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px;}
-  .ref-card{text-align:center;margin-top:0;}
-  .ref-card .v{font-size:24px;font-weight:700;direction:ltr;}
-  .ref-card .k{font-size:12px;color:var(--muted);margin-top:2px;}
-  .link-row{display:flex;gap:8px;margin-top:8px;}
-  .link-row input,.field input,.panel-card input,.panel-card select{
-    width:100%;border:1px solid var(--line);background:var(--app-bg);color:var(--text);
-    border-radius:10px;padding:10px 12px;font-size:13px;
-  }
-  .copy-btn,.withdraw-btn,.panel-btn{border:none;border-radius:10px;background:var(--gold);color:#1c1402;font-weight:700;font-size:13px;padding:10px 14px;width:100%;}
-  .link-row .copy-btn{width:auto;}
-  .bar{height:10px;border-radius:99px;background:var(--card-2);overflow:hidden;margin-top:8px;}
-  .bar > div{height:100%;background:var(--gold);width:0%;transition:width .4s ease;}
-  .hist-item,.req-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:12px;}
-  .badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--gold-soft);color:var(--gold-strong);}
-  .badge.ok{background:var(--green-soft);color:var(--green);}
-  .badge.no{background:#fdecec;color:var(--red);}
-  .panel-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px;}
-  .panel-card label{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px;}
-  .act-row{display:flex;gap:6px;margin-top:8px;}
-  .act-row button{flex:1;border:none;border-radius:8px;padding:8px;font-weight:700;font-size:12px;}
-  .btn-ok{background:var(--green);color:#fff;}
-  .btn-no{background:var(--red);color:#fff;}
-  .btn-sec{background:var(--card-2);color:var(--text);border:1px solid var(--line);}
-
-  .tabbar{position:fixed;bottom:0;inset-inline:0;z-index:20;max-width:430px;margin:0 auto;background:var(--nav-bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom));}
-  .tab{border:none;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;padding:6px 2px;border-radius:10px;}
-  .tab.active{color:var(--gold-strong);}
-  .toast{position:fixed;bottom:86px;left:50%;transform:translateX(-50%) translateY(14px);background:#16202b;color:#fff;font-size:13px;font-weight:600;padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s ease;z-index:50;max-width:88vw;text-align:center;}
-  .toast.show{opacity:1;transform:translateX(-50%);}
-</style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+    }
+    .box {
+      max-width: 540px;
+      margin: 0 auto 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .balance { font-size: 28px; font-weight: 800; margin: 8px 0; }
+    button, input, select {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f1420;
+      color: var(--text);
+      padding: 9px 12px;
+      font-size: 14px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); }
+    .btn-green { background: var(--accent2); border-color: var(--accent2); color: #052e16; }
+    .btn-warn { background: var(--warn); border-color: var(--warn); color: #271500; }
+    .btn-danger { background: var(--danger); border-color: var(--danger); }
+    .tabs button.active { background: var(--accent); border-color: var(--accent); }
+    .hidden { display: none !important; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat { background: #0f1420; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .item { background: #0f1420; border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-top: 8px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-top: 8px; margin-bottom: 4px; }
+    input, select { width: 100%; }
+  </style>
 </head>
 <body>
-<div class="phone">
-  <main>
-    <section class="view active" id="view-home">
-      <div class="balance-card">
-        <p class="balance-label">رصيدك الحالي</p>
-        <p class="balance-value"><span id="balanceVal">0.00000</span> <small>$</small></p>
-        <p class="balance-sub">التعدين والمهام والإحالات</p>
-      </div>
-      <div class="stats">
-        <div class="stat"><div class="v" id="statDaily">$0.02</div><div class="k">التعدين اليومي</div></div>
-        <div class="stat"><div class="v" id="statTask">$0.001</div><div class="k">مكافأة المهمة</div></div>
-        <div class="stat"><div class="v" id="statMin">$0.05</div><div class="k">الحد الأدنى</div></div>
-      </div>
-      <div class="mining-box">
-        <div class="ring-wrap">
-          <svg width="168" height="168" viewBox="0 0 168 168">
-            <circle class="ring-bg" cx="84" cy="84" r="74" fill="none" stroke-width="12"/>
-            <circle class="ring-fg" id="ringFg" cx="84" cy="84" r="74" fill="none" stroke-width="12" stroke-dasharray="464.96" stroke-dashoffset="464.96"/>
-          </svg>
-          <div class="ring-center">
-            <div class="ring-pct" id="ringPct">0%</div>
-            <div class="ring-cap">من تعدين اليوم</div>
+
+  <div class="box between">
+    <div>
+      <div id="userInfo" class="muted">جاري قراءة بيانات تيليجرام...</div>
+      <div id="roleBadge" class="muted"></div>
+    </div>
+    <div class="row">
+      <button id="switchUserBtn" class="tabs active">المستخدم</button>
+      <button id="switchAdminBtn" class="tabs hidden">الأدمن</button>
+    </div>
+  </div>
+
+  <!-- واجهة المستخدم -->
+  <div id="userView">
+    <div id="gateBox" class="box hidden">
+      <h3>الاشتراك الإجباري</h3>
+      <div id="gateChannels"></div>
+      <button id="verifyGateBtn" class="btn-green" style="margin-top:10px;width:100%;">تحقق من الاشتراك</button>
+    </div>
+
+    <div id="appContent">
+      <div class="box">
+        <div class="row tabs" style="margin-bottom:12px;">
+          <button class="active" data-tab="homeTab">التعدين</button>
+          <button data-tab="tasksTab">المهام</button>
+          <button data-tab="refTab">الإحالات</button>
+          <button data-tab="withdrawTab">السحب</button>
+          <button id="contestTabBtn" class="hidden" data-tab="contestTab">المسابقة</button>
+        </div>
+
+        <div id="homeTab">
+          <div class="muted">الرصيد الحالي</div>
+          <div class="balance" id="balanceVal">0.0000</div>
+          <div class="grid-2">
+            <div class="stat"><div class="muted">السرعة / ساعة</div><div id="rateVal">0</div></div>
+            <div class="stat"><div class="muted">حد السحب</div><div id="minWithdrawVal">0</div></div>
           </div>
-        </div>
-        <div class="status-line"><span class="dot" id="statusDot"></span><span id="statusText">التعدين متوقف</span></div>
-        <p class="mined-line">تم تعدينه اليوم: <b id="minedVal">$0.00000</b></p>
-        <p class="speed-line">السرعة الحالية: <b id="speedVal">100%</b></p>
-        <button class="mine-btn" id="mineBtn" type="button">بدء التعدين</button>
-      </div>
-    </section>
-
-    <section class="view" id="view-tasks">
-      <div class="page-head">
-        <h1>المهام</h1>
-        <p>أكمل المهام وأضف المكافأة إلى رصيدك.</p>
-      </div>
-      <div id="taskList"></div>
-    </section>
-
-    <section class="view" id="view-refs">
-      <div class="page-head">
-        <h1>الإحالات</h1>
-        <p>كل إحالة تزيد سرعة التعدين 10%.</p>
-      </div>
-      <div class="ref-summary">
-        <div class="ref-card"><div class="v" id="refCount">0</div><div class="k">الإحالات</div></div>
-        <div class="ref-card"><div class="v" id="refBonus">+0%</div><div class="k">زيادة السرعة</div></div>
-      </div>
-      <div class="link-box">
-        <label for="refLink">رابط الإحالة</label>
-        <div class="link-row">
-          <input id="refLink" type="text" readonly value="https://t.me/MiningBot?start=ref_1024" />
-          <button class="copy-btn" id="copyBtn" type="button">نسخ</button>
-        </div>
-        <button class="copy-btn" id="simRefBtn" type="button" style="margin-top:8px">محاكاة إحالة (+10%)</button>
-      </div>
-    </section>
-
-    <section class="view" id="view-withdraw">
-      <div class="page-head">
-        <h1>السحب</h1>
-        <p>اطلب السحب عند الوصول للحد الأدنى.</p>
-      </div>
-      <div class="progress-box">
-        <div>الرصيد: <b id="wdBalance">$0.00000</b> / <b id="wdTarget">$0.05</b></div>
-        <div class="bar"><div id="wdBar"></div></div>
-      </div>
-      <div class="field">
-        <label for="walletInput">عنوان المحفظة</label>
-        <input id="walletInput" type="text" placeholder="أدخل عنوان المحفظة" />
-      </div>
-      <div class="field">
-        <label for="amountInput">المبلغ ($)</label>
-        <input id="amountInput" type="number" step="0.001" placeholder="0.05" />
-      </div>
-      <button class="withdraw-btn" id="withdrawBtn" type="button">إرسال طلب السحب</button>
-      <div id="historyList"></div>
-    </section>
-
-    <section class="view" id="view-panel">
-      <div class="page-head">
-        <h1>لوحة التحكم</h1>
-        <p id="adminMeta"></p>
-      </div>
-      <div class="panel-card" id="panelAuth">
-        <label for="panelPassInput">كلمة المرور</label>
-        <input id="panelPassInput" type="password" placeholder="أدخل كلمة المرور" />
-        <button class="panel-btn" id="panelLoginBtn" type="button" style="margin-top:8px">دخول</button>
-      </div>
-      <div id="panelBody" hidden>
-        <div class="panel-card">
-          <div class="panel-grid">
-            <div class="stat"><div class="v" id="pUsers">1</div><div class="k">المستخدمون</div></div>
-            <div class="stat"><div class="v" id="pWithdrawn">$0.000</div><div class="k">المسحوب</div></div>
+          <div class="row" style="margin-top:12px;">
+            <button id="toggleMineBtn" class="btn-green" style="flex:1;">بدء التعدين</button>
+            <button id="dailyClaimBtn" class="btn-warn">مكافأة يومية</button>
           </div>
-          <label for="cfgDaily">التعدين اليومي ($)</label>
-          <input id="cfgDaily" type="number" step="0.001" />
-          <label for="cfgTask">مكافأة المهمة ($)</label>
-          <input id="cfgTask" type="number" step="0.0001" />
-          <label for="cfgMin">الحد الأدنى للسحب ($)</label>
-          <input id="cfgMin" type="number" step="0.01" />
-          <button class="panel-btn" id="saveCfgBtn" type="button" style="margin-top:10px">حفظ الإعدادات</button>
-          <button class="panel-btn btn-sec" id="addDemoReqBtn" type="button" style="margin-top:6px">إضافة طلب سحب تجريبي</button>
+          <div id="mineStatus" class="muted" style="margin-top:8px;"></div>
         </div>
-        <div class="panel-card">
-          <strong>طلبات السحب</strong>
-          <div id="adminReqList"></div>
+
+        <div id="tasksTab" class="hidden">
+          <h4>المهام المتاحة</h4>
+          <div id="tasksList"></div>
+        </div>
+
+        <div id="refTab" class="hidden">
+          <h4>الإحالات</h4>
+          <div class="muted">نسبة الزيادة لكل إحالة: <span id="refBonusVal">0</span>%</div>
+          <div class="row" style="margin-top:8px;">
+            <input id="refLinkInput" readonly />
+            <button id="copyRefBtn" class="btn-primary">نسخ</button>
+          </div>
+          <button id="simRefBtn" style="margin-top:10px;">محاكاة إحالة جديدة</button>
+        </div>
+
+        <div id="withdrawTab" class="hidden">
+          <h4>طلب سحب</h4>
+          <label>المحفظة / العنوان</label>
+          <input id="walletInput" placeholder="أدخل عنوان المحفظة" />
+          <label>المبلغ</label>
+          <input id="amountInput" type="number" step="0.01" />
+          <button id="withdrawBtn" class="btn-primary" style="margin-top:10px;width:100%;">إرسال طلب السحب</button>
+          <div id="withdrawList" style="margin-top:12px;"></div>
+        </div>
+
+        <div id="contestTab" class="hidden">
+          <h4>عجلة الحظ والمسابقة</h4>
+          <div class="muted">اللفات المتاحة: <span id="spinsVal">0</span></div>
+          <div class="row" style="margin-top:10px;">
+            <button id="adSpinBtn" class="btn-warn">+1 لفة (إعلان)</button>
+            <button id="spinBtn" class="btn-green">تدوير العجلة</button>
+          </div>
+          <div id="spinResult" class="muted" style="margin-top:8px;"></div>
         </div>
       </div>
-    </section>
-  </main>
+    </div>
+  </div>
 
-  <nav class="tabbar">
-    <button class="tab active" type="button" data-view="home">الرئيسية</button>
-    <button class="tab" type="button" data-view="tasks">المهام</button>
-    <button class="tab" type="button" data-view="refs">الإحالات</button>
-    <button class="tab" type="button" data-view="withdraw">السحب</button>
-    <button class="tab" type="button" data-view="panel">البانل</button>
-  </nav>
-</div>
-<div class="toast" id="toast"></div>
+  <!-- لوحة الأدمن -->
+  <div id="adminView" class="hidden">
+    <div class="box">
+      <h3>إعدادات النظام</h3>
+      <label>معدل التعدين بالساعة</label>
+      <input id="cfgRate" type="number" step="0.01" />
+      <label>الحد الأدنى للسحب</label>
+      <input id="cfgMinWithdraw" type="number" step="0.01" />
+      <label>نسبة زيادة الإحالة (%)</label>
+      <input id="cfgRefBonus" type="number" step="1" />
+      <label>مكافأة الدخول اليومي</label>
+      <input id="cfgDailyReward" type="number" step="0.01" />
+      <label>مدة جلسة التعدين (ساعات)</label>
+      <input id="cfgSessionHours" type="number" step="1" />
+      <label style="display:flex;align-items:center;gap:8px;margin-top:10px;">
+        <input id="cfgContestEnabled" type="checkbox" style="width:auto;" />
+        <span>تفعيل قسم المسابقة وعجلة الحظ</span>
+      </label>
+      <button id="saveCfgBtn" class="btn-green" style="margin-top:12px;width:100%;">حفظ الإعدادات</button>
+    </div>
 
-<script>
-(function(){
-  "use strict";
-  var BOT_TOKEN = "8840134332:AAFz1nWw8usvfp6BELrt4WvCdpotZ_Sec4I";
-  var ADMIN_ID = "7300916931";
-  var PANEL_PASS = "admin123";
+    <div class="box">
+      <h3>إدارة المهام</h3>
+      <input id="newTaskTitle" placeholder="عنوان المهمة" />
+      <input id="newTaskReward" type="number" step="0.01" placeholder="قيمة المكافأة" style="margin-top:6px;" />
+      <button id="addTaskBtn" class="btn-primary" style="margin-top:8px;width:100%;">إضافة مهمة</button>
+      <div id="adminTasksList"></div>
+    </div>
 
-  var cfg = { daily: 0.02, taskReward: 0.001, minWithdraw: 0.05 };
-  var state = {
-    balance: 0,
-    minedToday: 0,
-    mining: false,
-    referrals: 0,
-    timer: null,
-    unlocked: false,
-    totalWithdrawn: 0,
-    requests: []
-  };
-  var tasks = [
-    { id: "t1", title: "انضم للقناة الرسمية", desc: "اشتراك في قناة البوت", done: false },
-    { id: "t2", title: "مشاركة البوت", desc: "شارك رابط البوت مع صديق", done: false },
-    { id: "t3", title: "تقييم البوت", desc: "أضف تقييمك للبوت", done: false }
-  ];
+    <div class="box">
+      <h3>قنوات الاشتراك الإجباري</h3>
+      <input id="newChannelInput" placeholder="@channel_username" />
+      <button id="addChannelBtn" class="btn-primary" style="margin-top:8px;width:100%;">إضافة قناة</button>
+      <div id="adminChannelsList"></div>
+    </div>
 
-  var tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-  if (tg){
-    try { tg.ready(); tg.expand(); } catch(_){}
-  }
+    <div class="box">
+      <h3>طلبات السحب</h3>
+      <div id="adminWithdrawsList"></div>
+    </div>
+  </div>
 
-  function $(id){ return document.getElementById(id); }
-  function fmt(n, d){ return "$" + Number(n || 0).toFixed(d == null ? 5 : d); }
-  function speedMult(){ return 1 + state.referrals * 0.10; }
+  <script>
+    const BOT_TOKEN = "8840134332:AAFz1nWw8usvfp6BELrt4WvCdpotZ_Sec4I";
+    const OWNER_ID = 7300916931;
+    const STORAGE_KEY = "tg_webapp_single_file_v1";
 
-  var toastTimer = null;
-  function toast(msg){
-    var el = $("toast");
-    el.textContent = msg;
-    el.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2200);
-  }
-
-  function render(){
-    $("statDaily").textContent = fmt(cfg.daily, 2);
-    $("statTask").textContent = fmt(cfg.taskReward, 3);
-    $("statMin").textContent = fmt(cfg.minWithdraw, 2);
-    $("wdTarget").textContent = fmt(cfg.minWithdraw, 2);
-
-    $("balanceVal").textContent = state.balance.toFixed(5);
-    var pct = Math.min(100, (state.minedToday / cfg.daily) * 100);
-    $("ringPct").textContent = Math.floor(pct) + "%";
-    $("ringFg").style.strokeDashoffset = (464.96 * (1 - pct / 100)).toFixed(2);
-    $("minedVal").textContent = fmt(state.minedToday);
-    $("speedVal").textContent = Math.round(speedMult() * 100) + "%";
-    $("statusText").textContent = state.mining ? "التعدين يعمل" : "التعدين متوقف";
-    $("statusDot").className = "dot" + (state.mining ? " on" : "");
-    $("mineBtn").textContent = state.mining ? "إيقاف التعدين" : "بدء التعدين";
-    $("mineBtn").classList.toggle("stop", state.mining);
-
-    $("refCount").textContent = state.referrals;
-    $("refBonus").textContent = "+" + (state.referrals * 10) + "%";
-
-    $("wdBalance").textContent = fmt(state.balance);
-    $("wdBar").style.width = Math.min(100, (state.balance / cfg.minWithdraw) * 100) + "%";
-    $("withdrawBtn").disabled = state.balance < cfg.minWithdraw;
-
-    renderTasks();
-    renderHistory();
-    renderPanel();
-  }
-
-  function renderTasks(){
-    var box = $("taskList");
-    box.innerHTML = "";
-    tasks.forEach(function(t){
-      var row = document.createElement("div");
-      row.className = "task" + (t.done ? " done" : "");
-      row.innerHTML =
-        '<div class="info"><p class="t">' + t.title + '</p><p class="d">' + t.desc + '</p></div>' +
-        '<span class="reward">+' + fmt(cfg.taskReward, 3) + '</span>' +
-        '<button class="go" type="button" ' + (t.done ? "disabled" : "") + '>' + (t.done ? "مكتمل" : "تنفيذ") + '</button>';
-      var btn = row.querySelector(".go");
-      btn.addEventListener("click", function(){
-        if (t.done) return;
-        t.done = true;
-        state.balance += cfg.taskReward;
-        render();
-        toast("تمت إضافة " + fmt(cfg.taskReward, 3));
-      });
-      box.appendChild(row);
-    });
-  }
-
-  function renderHistory(){
-    var box = $("historyList");
-    box.innerHTML = "";
-    state.requests.forEach(function(r){
-      var div = document.createElement("div");
-      div.className = "req-item";
-      var cls = r.status === "approved" ? "ok" : (r.status === "rejected" ? "no" : "");
-      var lbl = r.status === "approved" ? "مقبول" : (r.status === "rejected" ? "مرفوض" : "قيد الانتظار");
-      div.innerHTML = '<div><b>' + fmt(r.amount, 3) + '</b><div>' + r.wallet + '</div></div><span class="badge ' + cls + '">' + lbl + '</span>';
-      box.appendChild(div);
-    });
-  }
-
-  function renderPanel(){
-    $("adminMeta").textContent = "Admin: " + ADMIN_ID + " | Token: " + BOT_TOKEN.slice(0, 10) + "...";
-    $("pWithdrawn").textContent = fmt(state.totalWithdrawn, 3);
-    $("cfgDaily").value = cfg.daily;
-    $("cfgTask").value = cfg.taskReward;
-    $("cfgMin").value = cfg.minWithdraw;
-
-    var list = $("adminReqList");
-    list.innerHTML = "";
-    state.requests.forEach(function(r, idx){
-      var div = document.createElement("div");
-      div.className = "req-item";
-      div.innerHTML =
-        '<div><b>' + fmt(r.amount, 3) + '</b><div>' + r.wallet + ' (' + r.status + ')</div></div>' +
-        '<div class="act-row" style="margin:0">' +
-        '<button class="btn-ok" type="button" data-a="approve" data-i="' + idx + '">قبول</button>' +
-        '<button class="btn-no" type="button" data-a="reject" data-i="' + idx + '">رفض</button>' +
-        '</div>';
-      list.appendChild(div);
-    });
-    list.querySelectorAll("button").forEach(function(b){
-      b.addEventListener("click", function(){
-        var idx = parseInt(b.getAttribute("data-i"), 10);
-        var act = b.getAttribute("data-a");
-        var item = state.requests[idx];
-        if (!item) return;
-        if (act === "approve" && item.status !== "approved"){
-          item.status = "approved";
-          state.totalWithdrawn += item.amount;
-        } else if (act === "reject" && item.status !== "rejected"){
-          if (item.status === "approved") state.totalWithdrawn = Math.max(0, state.totalWithdrawn - item.amount);
-          item.status = "rejected";
-        }
-        render();
-      });
-    });
-  }
-
-  $("mineBtn").addEventListener("click", function(){
-    if (state.mining){
-      state.mining = false;
-      clearInterval(state.timer);
-      state.timer = null;
-      render();
-      toast("تم إيقاف التعدين");
-      return;
+    const tg = window.Telegram?.WebApp || null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
     }
-    if (state.minedToday >= cfg.daily){ toast("اكتمل تعدين اليوم"); return; }
-    state.mining = true;
-    state.timer = setInterval(function(){
-      var gain = (cfg.daily / 100) * speedMult();
-      state.minedToday = Math.min(cfg.daily, state.minedToday + gain);
-      state.balance += gain;
-      if (state.minedToday >= cfg.daily){
-        state.mining = false;
-        clearInterval(state.timer);
-        state.timer = null;
+
+    const tgUser = tg?.initDataUnsafe?.user || {
+      id: OWNER_ID,
+      first_name: "Owner",
+      username: "owner"
+    };
+
+    const isOwner = Number(tgUser.id) === OWNER_ID;
+
+    const defaultState = {
+      config: {
+        ratePerHour: 1.5,
+        minWithdraw: 10,
+        refBonusPct: 10,
+        dailyReward: 2,
+        sessionHours: 24,
+        contestEnabled: false
+      },
+      channels: [],
+      tasks: [
+        { id: 1, title: "متابعة القناة الرسمية", reward: 1.0, done: false },
+        { id: 2, title: "مشاركة التطبيق مع صديق", reward: 2.0, done: false }
+      ],
+      user: {
+        id: tgUser.id,
+        balance: 0,
+        referrals: 0,
+        spins: 1,
+        miningActive: false,
+        lastTick: Date.now(),
+        lastDaily: 0,
+        unlockedGate: true,
+        withdraws: []
       }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(defaultState),
+          ...parsed,
+          config: { ...defaultState.config, ...(parsed.config || {}) },
+          user: { ...defaultState.user, ...(parsed.user || {}), id: tgUser.id }
+        };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function accrueMining() {
+      const now = Date.now();
+      if (state.user.miningActive && state.user.lastTick) {
+        const elapsedHours = Math.max(0, (now - state.user.lastTick) / 3600000);
+        const maxHours = Math.min(elapsedHours, state.config.sessionHours || 24);
+        const multiplier = 1 + (state.user.referrals * (state.config.refBonusPct || 0)) / 100;
+        state.user.balance += maxHours * (state.config.ratePerHour || 0) * multiplier;
+      }
+      state.user.lastTick = now;
+      saveState();
+    }
+
+    function sendToBot(payload) {
+      if (tg && typeof tg.sendData === "function") {
+        tg.sendData(JSON.stringify(payload));
+      }
+    }
+
+    function render() {
+      accrueMining();
+
+      document.getElementById("userInfo").textContent =
+        `${tgUser.first_name || "User"} (@${tgUser.username || "none"}) — ID: ${tgUser.id}`;
+      document.getElementById("roleBadge").textContent =
+        isOwner ? "الصلاحية: مالك البوت" : "الصلاحية: مستخدم";
+
+      document.getElementById("switchAdminBtn").classList.toggle("hidden", !isOwner);
+
+      const hasGate = state.channels.length > 0 && !state.user.unlockedGate;
+      document.getElementById("gateBox").classList.toggle("hidden", !hasGate);
+      document.getElementById("appContent").classList.toggle("hidden", hasGate);
+
+      document.getElementById("gateChannels").innerHTML = state.channels
+        .map(ch => `<div class="item">${ch}</div>`)
+        .join("");
+
+      const multiplier = 1 + (state.user.referrals * (state.config.refBonusPct || 0)) / 100;
+      const effectiveRate = (state.config.ratePerHour || 0) * multiplier;
+
+      document.getElementById("balanceVal").textContent = state.user.balance.toFixed(4);
+      document.getElementById("rateVal").textContent = effectiveRate.toFixed(2);
+      document.getElementById("minWithdrawVal").textContent = Number(state.config.minWithdraw).toFixed(2);
+      document.getElementById("refBonusVal").textContent = state.config.refBonusPct;
+      document.getElementById("spinsVal").textContent = state.user.spins;
+
+      document.getElementById("toggleMineBtn").textContent =
+        state.user.miningActive ? "إيقاف التعدين" : "بدء التعدين";
+      document.getElementById("mineStatus").textContent =
+        state.user.miningActive ? "التعدين نشط الآن..." : "التعدين متوقف";
+
+      document.getElementById("contestTabBtn").classList.toggle("hidden", !state.config.contestEnabled);
+
+      const botUsername = tg?.initDataUnsafe?.start_param || "your_bot";
+      document.getElementById("refLinkInput").value =
+        `https://t.me/${botUsername}?start=ref_${tgUser.id}`;
+
+      document.getElementById("tasksList").innerHTML = state.tasks.map(t => `
+        <div class="item between">
+          <div>
+            <div>${t.title}</div>
+            <div class="muted">+${Number(t.reward).toFixed(2)}</div>
+          </div>
+          <button ${t.done ? "disabled" : ""} onclick="completeTask(${t.id})" class="${t.done ? "" : "btn-green"}">
+            ${t.done ? "مكتملة" : "إتمام"}
+          </button>
+        </div>
+      `).join("") || `<div class="muted">لا توجد مهام حالياً</div>`;
+
+      document.getElementById("withdrawList").innerHTML = state.user.withdraws.map(w => `
+        <div class="item between">
+          <div>
+            <div>${w.amount} — ${w.wallet}</div>
+            <div class="muted">${w.status}</div>
+          </div>
+        </div>
+      `).join("");
+
+      if (isOwner) {
+        document.getElementById("cfgRate").value = state.config.ratePerHour;
+        document.getElementById("cfgMinWithdraw").value = state.config.minWithdraw;
+        document.getElementById("cfgRefBonus").value = state.config.refBonusPct;
+        document.getElementById("cfgDailyReward").value = state.config.dailyReward;
+        document.getElementById("cfgSessionHours").value = state.config.sessionHours;
+        document.getElementById("cfgContestEnabled").checked = Boolean(state.config.contestEnabled);
+
+        document.getElementById("adminTasksList").innerHTML = state.tasks.map(t => `
+          <div class="item between">
+            <span>${t.title} (${t.reward})</span>
+            <button class="btn-danger" onclick="deleteTask(${t.id})">حذف</button>
+          </div>
+        `).join("");
+
+        document.getElementById("adminChannelsList").innerHTML = state.channels.map((ch, idx) => `
+          <div class="item between">
+            <span>${ch}</span>
+            <button class="btn-danger" onclick="deleteChannel(${idx})">حذف</button>
+          </div>
+        `).join("");
+
+        document.getElementById("adminWithdrawsList").innerHTML = state.user.withdraws.map((w, idx) => `
+          <div class="item between">
+            <div>${w.amount} — ${w.wallet} (${w.status})</div>
+            <div class="row">
+              <button class="btn-green" onclick="setWithdrawStatus(${idx}, 'مقبول')">قبول</button>
+              <button class="btn-danger" onclick="setWithdrawStatus(${idx}, 'مرفوض')">رفض</button>
+            </div>
+          </div>
+        `).join("") || `<div class="muted">لا توجد طلبات سحب</div>`;
+      }
+    }
+
+    window.completeTask = function(id) {
+      const task = state.tasks.find(t => t.id === id);
+      if (!task || task.done) return;
+      task.done = true;
+      state.user.balance += Number(task.reward) || 0;
+      saveState();
       render();
-    }, 1000);
-    render();
-    toast("بدأ التعدين");
-  });
+    };
 
-  $("copyBtn").addEventListener("click", function(){
-    var v = $("refLink").value;
-    if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(v).catch(function(){});
-    }
-    toast("تم نسخ الرابط");
-  });
+    window.deleteTask = function(id) {
+      state.tasks = state.tasks.filter(t => t.id !== id);
+      saveState();
+      render();
+    };
 
-  $("simRefBtn").addEventListener("click", function(){
-    state.referrals += 1;
-    render();
-    toast("تمت إضافة إحالة");
-  });
+    window.deleteChannel = function(idx) {
+      state.channels.splice(idx, 1);
+      if (state.channels.length === 0) state.user.unlockedGate = true;
+      saveState();
+      render();
+    };
 
-  $("withdrawBtn").addEventListener("click", function(){
-    var wallet = $("walletInput").value.trim();
-    var amount = parseFloat($("amountInput").value);
-    if (!wallet){ toast("أدخل المحفظة"); return; }
-    if (isNaN(amount) || amount < cfg.minWithdraw || amount > state.balance){ toast("مبلغ غير صالح"); return; }
-    state.balance -= amount;
-    state.requests.unshift({ wallet: wallet, amount: amount, status: "pending" });
-    $("amountInput").value = "";
-    render();
-    toast("تم إرسال الطلب");
-  });
+    window.setWithdrawStatus = function(idx, status) {
+      if (!state.user.withdraws[idx]) return;
+      state.user.withdraws[idx].status = status;
+      saveState();
+      render();
+    };
 
-  $("panelLoginBtn").addEventListener("click", function(){
-    if ($("panelPassInput").value.trim() !== PANEL_PASS){
-      toast("كلمة المرور غير صحيحة");
-      return;
-    }
-    state.unlocked = true;
-    $("panelAuth").hidden = true;
-    $("panelBody").hidden = false;
-    renderPanel();
-    toast("تم الدخول للبانل");
-  });
+    document.getElementById("verifyGateBtn").addEventListener("click", () => {
+      state.user.unlockedGate = true;
+      saveState();
+      render();
+    });
 
-  $("saveCfgBtn").addEventListener("click", function(){
-    var d = parseFloat($("cfgDaily").value);
-    var t = parseFloat($("cfgTask").value);
-    var m = parseFloat($("cfgMin").value);
-    if (d > 0) cfg.daily = d;
-    if (t >= 0) cfg.taskReward = t;
-    if (m > 0) cfg.minWithdraw = m;
-    render();
-    toast("تم حفظ الإعدادات");
-  });
+    document.getElementById("toggleMineBtn").addEventListener("click", () => {
+      accrueMining();
+      state.user.miningActive = !state.user.miningActive;
+      state.user.lastTick = Date.now();
+      saveState();
+      render();
+    });
 
-  $("addDemoReqBtn").addEventListener("click", function(){
-    state.requests.unshift({ wallet: "UQDemoWallet123", amount: cfg.minWithdraw, status: "pending" });
-    renderPanel();
-    toast("تمت إضافة طلب");
-  });
+    document.getElementById("dailyClaimBtn").addEventListener("click", () => {
+      const now = Date.now();
+      if (now - (state.user.lastDaily || 0) < 86400000) {
+        alert("تم استلام المكافأة اليومية بالفعل");
+        return;
+      }
+      state.user.lastDaily = now;
+      state.user.balance += Number(state.config.dailyReward) || 0;
+      saveState();
+      render();
+    });
 
-  document.querySelectorAll(".tab").forEach(function(tab){
-    tab.addEventListener("click", function(){
-      var name = tab.getAttribute("data-view");
-      document.querySelectorAll(".tab").forEach(function(x){ x.classList.toggle("active", x === tab); });
-      document.querySelectorAll(".view").forEach(function(v){
-        var show = v.id === "view-" + name;
-        v.hidden = !show;
-        v.classList.toggle("active", show);
+    document.getElementById("copyRefBtn").addEventListener("click", () => {
+      const input = document.getElementById("refLinkInput");
+      input.select();
+      navigator.clipboard?.writeText(input.value);
+    });
+
+    document.getElementById("simRefBtn").addEventListener("click", () => {
+      state.user.referrals += 1;
+      saveState();
+      render();
+    });
+
+    document.getElementById("withdrawBtn").addEventListener("click", () => {
+      const wallet = document.getElementById("walletInput").value.trim();
+      const amount = parseFloat(document.getElementById("amountInput").value);
+      if (!wallet || isNaN(amount) || amount <= 0) return;
+      if (amount < Number(state.config.minWithdraw)) {
+        alert(`الحد الأدنى للسحب هو ${state.config.minWithdraw}`);
+        return;
+      }
+      if (amount > state.user.balance) {
+        alert("الرصيد غير كافٍ");
+        return;
+      }
+      state.user.balance -= amount;
+      const req = { wallet, amount, status: "قيد المراجعة", time: Date.now() };
+      state.user.withdraws.unshift(req);
+      saveState();
+      sendToBot({ type: "withdraw_request", userId: tgUser.id, ...req });
+      document.getElementById("walletInput").value = "";
+      document.getElementById("amountInput").value = "";
+      render();
+    });
+
+    document.getElementById("adSpinBtn").addEventListener("click", () => {
+      state.user.spins += 1;
+      saveState();
+      render();
+    });
+
+    document.getElementById("spinBtn").addEventListener("click", () => {
+      if (state.user.spins <= 0) return;
+      state.user.spins -= 1;
+      const prizes = [0.5, 1, 2, 5, 0];
+      const prize = prizes[Math.floor(Math.random() * prizes.length)];
+      state.user.balance += prize;
+      document.getElementById("spinResult").textContent = `النتيجة: +${prize}`;
+      saveState();
+      render();
+    });
+
+    document.getElementById("saveCfgBtn").addEventListener("click", () => {
+      if (!isOwner) return;
+      state.config.ratePerHour = parseFloat(document.getElementById("cfgRate").value) || 0;
+      state.config.minWithdraw = parseFloat(document.getElementById("cfgMinWithdraw").value) || 0;
+      state.config.refBonusPct = parseFloat(document.getElementById("cfgRefBonus").value) || 0;
+      state.config.dailyReward = parseFloat(document.getElementById("cfgDailyReward").value) || 0;
+      state.config.sessionHours = parseInt(document.getElementById("cfgSessionHours").value, 10) || 24;
+      state.config.contestEnabled = document.getElementById("cfgContestEnabled").checked;
+      saveState();
+      render();
+    });
+
+    document.getElementById("addTaskBtn").addEventListener("click", () => {
+      if (!isOwner) return;
+      const title = document.getElementById("newTaskTitle").value.trim();
+      const reward = parseFloat(document.getElementById("newTaskReward").value);
+      if (!title || isNaN(reward)) return;
+      state.tasks.push({ id: Date.now(), title, reward, done: false });
+      document.getElementById("newTaskTitle").value = "";
+      document.getElementById("newTaskReward").value = "";
+      saveState();
+      render();
+    });
+
+    document.getElementById("addChannelBtn").addEventListener("click", () => {
+      if (!isOwner) return;
+      const ch = document.getElementById("newChannelInput").value.trim();
+      if (!ch) return;
+      state.channels.push(ch);
+      state.user.unlockedGate = false;
+      document.getElementById("newChannelInput").value = "";
+      saveState();
+      render();
+    });
+
+    document.querySelectorAll("[data-tab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-tab]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.getAttribute("data-tab");
+        ["homeTab", "tasksTab", "refTab", "withdrawTab", "contestTab"].forEach(id => {
+          document.getElementById(id).classList.toggle("hidden", id !== target);
+        });
       });
     });
-  });
 
-  render();
-})();
-</script>
+    document.getElementById("switchUserBtn").addEventListener("click", () => {
+      document.getElementById("switchUserBtn").classList.add("active");
+      document.getElementById("switchAdminBtn").classList.remove("active");
+      document.getElementById("userView").classList.remove("hidden");
+      document.getElementById("adminView").classList.add("hidden");
+    });
+
+    document.getElementById("switchAdminBtn").addEventListener("click", () => {
+      if (!isOwner) return;
+      document.getElementById("switchAdminBtn").classList.add("active");
+      document.getElementById("switchUserBtn").classList.remove("active");
+      document.getElementById("adminView").classList.remove("hidden");
+      document.getElementById("userView").classList.add("hidden");
+    });
+
+    if (new URLSearchParams(location.search).get("mode") === "admin" && isOwner) {
+      document.getElementById("switchAdminBtn").click();
+    }
+
+    render();
+    setInterval(render, 5000);
+  </script>
 </body>
 </html>
