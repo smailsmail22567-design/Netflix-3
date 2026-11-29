@@ -30,8 +30,8 @@ DEFAULT_TASKS = [
 ADMIN_IDS = []
 
 # --- متغيرات البيئة (التوكن لا يوضع في هذا الملف أبداً) ---
-BOT_TOKEN = os.getenv("BOT_TOKEN", "")
-ADMIN_ID = os.getenv("ADMIN_ID", "")  # رقم حساب الأدمن في تيليجرام
+BOT_TOKEN = os.getenv("BOT_TOKEN", "8840134332:AAFz1nWw8usvfp6BELrt4WvCdpotZ_Sec4I")
+ADMIN_ID = os.getenv("ADMIN_ID", "7300916931")  # رقم حساب الأدمن في تيليجرام
 WEBAPP_URL = os.getenv("WEBAPP_URL", "")  # رابط الميني آب https://...
 
 # رابط الدعم
