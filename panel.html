@@ -3,1317 +3,1067 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="light dark" />
-<link rel="icon" href="data:," />
-<title>لوحة تحكم البوت</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>لوحة تحكم البوت الكاملة v5</title>
 <style>
   :root{
-    color-scheme: light dark;
-    --bg:#eef1f4;
-    --card:#ffffff;
-    --card-2:#f4f6f9;
-    --line:#dde4ec;
-    --text:#16202b;
-    --muted:#66788c;
-    --accent:#229ED9;
-    --accent-soft:rgba(34,158,217,.12);
-    --green:#1d9d61;
-    --green-soft:#e2f5ec;
-    --red:#d64545;
-    --red-soft:#fdecec;
+    --bg:#0d131a;
+    --card:#151e29;
+    --card-2:#1d2836;
+    --line:#2a394d;
+    --text:#f0f5fa;
+    --muted:#95a7bd;
+    --accent:#229ed9;
+    --green:#22a86b;
+    --red:#e05252;
     --amber:#d9930d;
-    --amber-soft:#fdf3dd;
-  }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#0a0e13;
-      --card:#131a23;
-      --card-2:#19222e;
-      --line:#253141;
-      --text:#eef3f8;
-      --muted:#8fa1b5;
-      --green:#3ecf8e;
-      --green-soft:#123527;
-      --red:#ff7a7a;
-      --red-soft:#351818;
-      --amber:#f2b73c;
-      --amber-soft:#2b2413;
-    }
   }
   *{box-sizing:border-box;}
   body{
     margin:0;
-    font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+    font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
     background:var(--bg);
     color:var(--text);
-    -webkit-font-smoothing:antialiased;
   }
   button,input,select,textarea{font-family:inherit;}
   button{cursor:pointer;}
-  .wrap{max-width:860px;margin:0 auto;padding:16px 16px 64px;}
-
+  .wrap{max-width:960px;margin:0 auto;padding:16px 16px 76px;}
   .lock-wrap{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px;}
-  .lock-card{width:100%;max-width:410px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;}
-  .lock-card h1{margin:0 0 6px;font-size:21px;text-align:center;}
-  .lock-card p{margin:0 0 16px;font-size:13px;color:var(--muted);text-align:center;line-height:1.7;}
-  .mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;}
+  .lock-card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;}
+  .lock-card h1{margin:0 0 8px;font-size:21px;text-align:center;}
+  .lock-card p{margin:0 0 16px;font-size:13px;color:var(--muted);text-align:center;line-height:1.6;}
+  .mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
   .mode-btn{border:1px solid var(--line);background:var(--card-2);color:var(--muted);border-radius:10px;padding:10px;font-weight:700;font-size:13px;}
-  .mode-btn.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);}
-
-  .topbar{
-    background:var(--card);border:1px solid var(--line);border-radius:16px;
-    padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;
-  }
+  .mode-btn.on{background:rgba(34,158,217,.16);color:var(--accent);border-color:var(--accent);}
+  .topbar{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;}
   .topbar h1{margin:0;font-size:18px;}
   .topbar small{display:block;color:var(--muted);font-size:12px;margin-top:2px;}
-  .top-actions{display:flex;flex-wrap:wrap;gap:8px;}
-
-  .nav{
-    display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:16px;
-    scrollbar-width:thin;
-  }
-  .nav-btn{
-    flex:none;border:1px solid var(--line);background:var(--card);color:var(--muted);
-    border-radius:10px;padding:8px 13px;font-size:13px;font-weight:700;white-space:nowrap;
-  }
+  .nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:14px;}
+  .nav-btn{flex:none;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;white-space:nowrap;}
   .nav-btn.active{background:var(--accent);color:#fff;border-color:var(--accent);}
-
-  .page-title{margin:0 0 4px;font-size:20px;}
-  .page-sub{margin:0 0 16px;font-size:13px;color:var(--muted);line-height:1.8;}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px;}
-  .card h2,.card h3{margin:0;font-size:16px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;}
+  .card h2,.card h3{margin:0 0 10px;font-size:16px;}
   .field{margin-bottom:12px;}
   .label{display:block;font-size:13px;font-weight:700;margin-bottom:6px;}
-  .input{
-    width:100%;border:1px solid var(--line);background:var(--card-2);color:var(--text);
-    border-radius:10px;padding:10px 12px;font-size:14px;min-height:42px;
-  }
-  textarea.input{min-height:84px;resize:vertical;}
-  .input.ltr{direction:ltr;text-align:left;}
-  .hint{font-size:12px;color:var(--muted);margin:5px 0 0;line-height:1.6;}
-  .error{font-size:13px;color:var(--red);font-weight:600;margin:6px 0 10px;}
-  .ok-msg{font-size:13px;color:var(--green);font-weight:700;}
-
-  .btn-primary{
-    border:none;background:var(--accent);color:#fff;border-radius:10px;
-    padding:10px 18px;font-size:14px;font-weight:700;min-height:42px;
-  }
-  .btn-ghost{
-    border:1px solid var(--line);background:var(--card-2);color:var(--text);border-radius:10px;
-    padding:8px 13px;font-size:13px;font-weight:600;min-height:38px;
-  }
-  .btn-green{
-    border:none;background:var(--green);color:#fff;border-radius:10px;
-    padding:8px 14px;font-size:13px;font-weight:700;min-height:38px;
-  }
-  .btn-red{
-    border:none;background:var(--red);color:#fff;border-radius:10px;
-    padding:8px 14px;font-size:13px;font-weight:700;min-height:38px;
-  }
-  .btn-danger-outline{
-    border:1px solid var(--red);background:transparent;color:var(--red);border-radius:10px;
-    padding:8px 13px;font-size:13px;font-weight:600;min-height:38px;
-  }
-
-  .row-flex{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
-  .grow{flex:1;min-width:180px;}
-  .actions-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
-
-  .list-item{
-    background:var(--card);border:1px solid var(--line);border-radius:14px;
-    padding:14px;margin-bottom:10px;
-  }
-  .list-item .title{margin:0;font-size:15px;font-weight:700;}
-  .list-item .sub{margin:4px 0 0;font-size:12px;color:var(--muted);line-height:1.6;}
-
-  .badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;vertical-align:middle;}
-  .badge-approved{background:var(--green-soft);color:var(--green);}
-  .badge-rejected{background:var(--red-soft);color:var(--red);}
-  .badge-pending{background:var(--amber-soft);color:var(--amber);}
-  .badge-dim{background:var(--card-2);color:var(--muted);}
-  .badge-accent{background:var(--accent-soft);color:var(--accent);}
-
-  .empty{
-    background:var(--card);border:1px dashed var(--line);border-radius:14px;
-    padding:24px 14px;text-align:center;color:var(--muted);
-  }
-  .empty p{margin:0 0 4px;font-weight:700;color:var(--text);font-size:14px;}
-  .empty span{font-size:12px;line-height:1.7;display:block;}
-
-  .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-bottom:16px;}
-  .stat-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;}
-  .stat-card p{margin:0 0 4px;font-size:22px;font-weight:800;direction:ltr;text-align:right;}
-  .stat-card span{font-size:12px;color:var(--muted);}
-
-  .kind-row{display:flex;flex-wrap:wrap;gap:8px;}
-  .kind-btn{border:1px solid var(--line);background:var(--card-2);color:var(--text);border-radius:10px;padding:8px 14px;font-size:13px;font-weight:600;}
-  .kind-btn.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);}
-
-  .theme-swatches{display:flex;gap:10px;flex-wrap:wrap;}
-  .swatch{width:34px;height:34px;border-radius:50%;border:3px solid transparent;}
-  .swatch.on{border-color:var(--text);transform:scale(1.08);}
-
-  .wheel-preview{
-    width:180px;height:180px;border-radius:50%;margin:12px auto;border:5px solid var(--text);
-    transition:transform 4s cubic-bezier(.12,.72,.08,1);
-  }
-  pre.code-box{
-    background:var(--card-2);border:1px solid var(--line);border-radius:12px;padding:12px;
-    font-size:12px;direction:ltr;text-align:left;overflow-x:auto;margin:10px 0 0;
-  }
+  .input{width:100%;border:1px solid var(--line);background:var(--card-2);color:var(--text);border-radius:10px;padding:10px 12px;font-size:14px;min-height:42px;}
+  textarea.input{min-height:80px;resize:vertical;}
+  .ltr{direction:ltr;text-align:left;}
+  .btn-primary{border:none;background:var(--accent);color:#fff;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:700;}
+  .btn-ghost{border:1px solid var(--line);background:var(--card-2);color:var(--text);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600;}
+  .btn-green{border:none;background:var(--green);color:#fff;border-radius:10px;padding:8px 14px;font-size:13px;font-weight:700;}
+  .btn-red{border:none;background:var(--red);color:#fff;border-radius:10px;padding:8px 14px;font-size:13px;font-weight:700;}
+  .btn-amber{border:none;background:var(--amber);color:#111;border-radius:10px;padding:8px 14px;font-size:13px;font-weight:700;}
+  .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .grow{flex:1;min-width:160px;}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px;}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;}
+  .stat b{display:block;font-size:18px;margin-bottom:4px;}
+  .stat span{font-size:12px;color:var(--muted);}
+  .item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+  .badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;}
+  .b-on{background:rgba(34,168,107,.18);color:#4ce09a;}
+  .b-off{background:rgba(224,82,82,.18);color:#ff8585;}
+  .b-wait{background:rgba(217,147,13,.2);color:#ffca57;}
+  .err{color:#ff8585;font-size:13px;margin:8px 0;}
+  .ok{color:#4ce09a;font-size:13px;font-weight:700;}
+  pre{background:var(--card-2);border:1px solid var(--line);border-radius:10px;padding:12px;direction:ltr;text-align:left;overflow-x:auto;font-size:12px;line-height:1.5;}
 </style>
 </head>
 <body>
 <div id="app"></div>
-
 <script>
-"use strict";
+(function () {
+  "use strict";
+  var mem = {};
+  function getItem(k) {
+    try { return window.localStorage.getItem(k); } catch (e) { return mem[k] || null; }
+  }
+  function setItem(k, v) {
+    mem[k] = String(v);
+    try { window.localStorage.setItem(k, String(v)); } catch (e) {}
+  }
 
-var TG = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
-var memStore = {};
-function safeGet(store, key) {
-  try {
-    if (store && typeof store.getItem === "function") {
-      var v = store.getItem(key);
-      if (v !== null && v !== undefined) return v;
-    }
-  } catch (e) {}
-  return Object.prototype.hasOwnProperty.call(memStore, key) ? memStore[key] : null;
-}
-function safeSet(store, key, val) {
-  memStore[key] = String(val);
-  try {
-    if (store && typeof store.setItem === "function") {
-      store.setItem(key, String(val));
-    }
-  } catch (e) {}
-}
-function safeDel(store, key) {
-  delete memStore[key];
-  try {
-    if (store && typeof store.removeItem === "function") {
-      store.removeItem(key);
-    }
-  } catch (e) {}
-}
-if (TG) {
-  try { TG.ready(); } catch (e) {}
-  try { TG.expand(); } catch (e) {}
-}
-
-var STORAGE_KEY = "mining_bot_admin_state_v1";
-var PASS_KEY = "mining_bot_admin_pass_v1";
-var UNLOCK_KEY = "mining_bot_admin_unlocked_v1";
-
-var THEME_PRESETS = [
-  { name: "أزرق تيليجرام", color: "#229ED9" },
-  { name: "ذهبي", color: "#d9930d" },
-  { name: "أخضر", color: "#1d9d61" },
-  { name: "بنفسجي", color: "#7a4fc0" },
-  { name: "أحمر", color: "#d64545" }
-];
-
-var WHEEL_DEFAULTS = [
-  { label: "100 نقطة", points: 100, weight: 5, color: "#b3352c" },
-  { label: "5 نقاط", points: 5, weight: 30, color: "#2f7fc4" },
-  { label: "20 نقطة", points: 20, weight: 15, color: "#d9930d" },
-  { label: "حظ أوفر", points: 0, weight: 25, color: "#66788c" },
-  { label: "50 نقطة", points: 50, weight: 10, color: "#7a4fc0" },
-  { label: "10 نقاط", points: 10, weight: 15, color: "#1d9d61" }
-];
-
-function defaultState() {
-  return {
-    settings: {
-      appName: "بوت التعدين",
-      botUsername: "MiningBot",
-      description: "عدّن كل يوم واربح من المهام والإحالات.",
-      welcomeMessage: "أهلاً بك في بوت التعدين! ابدأ التعدين الآن.",
-      themeColor: "#229ED9",
-      isLive: true
-    },
-    mining: {
-      miningEnabled: true,
-      dailyMiningRate: 0.02,
-      minWithdrawal: 0.05,
-      taskReward: 0.001,
-      referralPercent: 10
-    },
-    features: {
-      dailyBonusEnabled: true,
-      dailyBonusAmount: 0.002,
-      miningHours: 24,
-      reminderMessage: "حان وقت تشغيل التعدين اليومي!",
-      supportUrl: "https://t.me/MiningBotSupport",
-      proofsChannelName: "قناة إثباتات السحب",
-      proofsChannelUrl: "https://t.me/MiningBotProofs"
-    },
-    contest: {
-      enabled: false,
-      title: "المسابقة الأسبوعية",
-      description: "اجمع أكبر عدد من النقاط واربح جوائز أسبوعية.",
-      prize: "$5 لأول 3 مراكز",
-      spinsPerAd: 1,
-      maxAdsPerDay: 15,
-      adsPerSpin: 3,
-      dailySpinLimit: 5,
-      prizes: WHEEL_DEFAULTS.map(function (p, i) {
-        return { id: i + 1, label: p.label, points: p.points, weight: p.weight, color: p.color, active: true };
-      }),
-      entries: []
-    },
+  var state = {
+    tab: "overview",
+    lockMode: "owner",
+    unlocked: false,
+    pass: "1234",
+    isLive: true,
+    maintenanceMsg: "البوت تحت الصيانة حالياً، سنعود قريباً.",
+    appName: "بوت التعدين",
+    botUser: "MiningBot",
+    botToken: "",
+    ownerId: "",
+    currency: "USDT",
+    dailyRate: "0.02",
+    minWithdraw: "0.05",
+    taskReward: "0.001",
+    referralPercent: "10",
+    welcomeBonus: "0.005",
+    dailyBonusEnabled: true,
+    dailyBonusAmount: "0.002",
+    miningHours: "24",
+    maxDailyWithdraw: "5",
+    maxReferrals: "100",
+    contestEnabled: true,
+    adsPerSpin: "1",
+    dailySpinLimit: "5",
+    wheelSlots: [
+      { id: 1, label: "0.002", active: true },
+      { id: 2, label: "0.005", active: true },
+      { id: 3, label: "حظ أوفر", active: true }
+    ],
+    contestants: [],
+    customButtons: [],
+    faqs: [],
+    adsEnabled: true,
+    adsList: [
+      { id: 1, title: "إعلان راعي البوت", url: "https://t.me/MiningBotChannel", reward: "0.001", active: true }
+    ],
     tasks: [
-      { id: 1, title: "شاهد إعلاناً واربح", description: "شاهد إعلاناً قصيراً للنهاية", url: "", kind: "ad", reward: 0.001, active: true },
-      { id: 2, title: "ادعُ صديقاً واحداً", description: "شارك رابط الإحالة مع صديق", url: "https://t.me/MiningBot", kind: "normal", reward: 0.001, active: true }
+      { id: 1, title: "اشتراك القناة الرسمية", reward: "0.001", url: "https://t.me/MiningBotChannel", active: true }
     ],
     channels: [
-      { id: 1, name: "قناة البوت الرسمية", url: "https://t.me/MiningBotChannel", active: true },
-      { id: 2, name: "قناة إثباتات السحب", url: "https://t.me/MiningBotProofs", active: true }
+      { id: 1, name: "قناة البوت الرسمية", url: "https://t.me/MiningBotChannel", active: true }
     ],
-    withdrawals: [],
-    users: [],
     admins: [],
-    buttons: [
-      { id: 1, label: "قناتنا الرسمية", type: "link", url: "https://t.me/MiningBotChannel", visible: true }
-    ],
-    faqs: [
-      { id: 1, question: "ما هو الحد الأدنى للسحب؟", answer: "الحد الأدنى للسحب هو $0.05." }
-    ],
+    users: [],
+    withdrawals: [],
     broadcasts: [],
-    tickets: []
+    logs: []
   };
-}
 
-function loadState() {
   try {
-    var raw = safeGet(window.localStorage, STORAGE_KEY);
-    if (!raw) return defaultState();
-    var parsed = JSON.parse(raw);
-    var def = defaultState();
-    return Object.assign({}, def, parsed, {
-      settings: Object.assign({}, def.settings, parsed.settings || {}),
-      mining: Object.assign({}, def.mining, parsed.mining || {}),
-      features: Object.assign({}, def.features, parsed.features || {}),
-      contest: Object.assign({}, def.contest, parsed.contest || {})
-    });
-  } catch (e) {
-    return defaultState();
-  }
-}
-
-var state = loadState();
-var tab = "overview";
-var lockMode = "owner";
-var editingTaskId = null;
-var taskKind = "normal";
-var editingChannelId = null;
-var wheelRotation = 0;
-var wheelSpinning = false;
-var taskForm = { title: "", description: "", url: "", reward: "0.001" };
-var channelForm = { name: "", url: "" };
-var prizeForm = { editingId: null, label: "", points: "10", weight: "10", color: "#229ED9" };
-var buttonForm = { editingId: null, label: "", type: "link", url: "" };
-var confirmDeleteAdminId = null;
-
-function save() {
-  safeSet(window.localStorage, STORAGE_KEY, JSON.stringify(state));
-}
-
-function nid() {
-  return Date.now() + Math.floor(Math.random() * 1000);
-}
-
-function esc(s) {
-  return String(s == null ? "" : s)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function fmtUsd(n) {
-  var num = Number(n) || 0;
-  return "$" + num.toFixed(num < 0.01 && num > 0 ? 4 : 2);
-}
-
-function fmtDate(iso) {
-  if (!iso) return "";
-  try {
-    var d = new Date(iso);
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  } catch (e) { return ""; }
-}
-
-function getPassword() {
-  return safeGet(window.localStorage, PASS_KEY) || "1234";
-}
-function setPassword(pw) {
-  safeSet(window.localStorage, PASS_KEY, pw);
-}
-function isUnlocked() {
-  return safeGet(window.sessionStorage, UNLOCK_KEY) === "1";
-}
-
-function generateConfigPy() {
-  var s = state.settings, m = state.mining, f = state.features, c = state.contest;
-  return [
-    "# -*- coding: utf-8 -*-",
-    "APP_NAME = " + JSON.stringify(s.appName),
-    "BOT_USERNAME = " + JSON.stringify(s.botUsername),
-    "IS_LIVE = " + (s.isLive ? "True" : "False"),
-    "DAILY_MINING_RATE = " + m.dailyMiningRate,
-    "MIN_WITHDRAWAL = " + m.minWithdrawal,
-    "TASK_REWARD = " + m.taskReward,
-    "REFERRAL_PERCENT = " + m.referralPercent,
-    "MINING_HOURS = " + f.miningHours,
-    "CONTEST_ENABLED = " + (c.enabled ? "True" : "False"),
-    "ADS_PER_SPIN = " + c.adsPerSpin,
-    "DAILY_SPIN_LIMIT = " + c.dailySpinLimit,
-    "ADMIN_IDS = [" + state.admins.map(function (a) { return a.telegramId; }).join(", ") + "]"
-  ].join("\n");
-}
-
-function downloadConfig() {
-  var blob = new Blob([generateConfigPy()], { type: "text/x-python;charset=utf-8" });
-  var a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "config.py";
-  a.click();
-}
-
-function fetchRemoteConfig() {
-}
-
-function renderLock() {
-  var app = document.getElementById("app");
-  app.innerHTML =
-    '<div class="lock-wrap"><form class="lock-card" onsubmit="P.lockSubmit(event)">' +
-    '<h1>🔒 لوحة تحكم البوت</h1>' +
-    '<p>اختر طريقة الدخول لإدارة إعدادات البوت والمستخدمين والسحب.</p>' +
-    '<div class="mode-tabs">' +
-    '<button type="button" class="mode-btn' + (lockMode === "owner" ? " on" : "") + '" onclick="P.setLockMode('owner')">دخول المالك</button>' +
-    '<button type="button" class="mode-btn' + (lockMode === "admin" ? " on" : "") + '" onclick="P.setLockMode('admin')">دخول الأدمن</button>' +
-    '</div>' +
-    (lockMode === "owner"
-      ? '<div class="field"><label class="label" for="lock-password">كلمة السر (الافتراضية: 1234)</label><input id="lock-password" type="password" class="input ltr" placeholder="••••" autocomplete="current-password"></div>'
-      : '<div class="field"><label class="label" for="lock-admin-id">رقم حساب تيليجرام (Telegram ID)</label><input id="lock-admin-id" class="input ltr" inputmode="numeric" placeholder="123456789"></div>') +
-    (TG && TG.initDataUnsafe && TG.initDataUnsafe.user && TG.initDataUnsafe.user.id
-      ? '<p class="hint" style="text-align:center;margin-bottom:10px">رقم حسابك في تيليجرام: <b dir="ltr">' + esc(TG.initDataUnsafe.user.id) + "</b></p>"
-      : "") +
-    '<p id="lockError" class="error" style="display:none" role="alert"></p>' +
-    '<button type="submit" class="btn-primary" style="width:100%">دخول اللوحة</button>' +
-    "</form></div>";
-}
-
-function renderOverview() {
-  var pending = state.withdrawals.filter(function (w) { return w.status === "pending"; }).length;
-  return '<h2 class="page-title">نظرة عامة</h2>' +
-    '<p class="page-sub">ملخص سريع لحالة البوت والإعدادات الحالية.</p>' +
-    '<div class="stats-grid">' +
-    '<div class="stat-card"><p>' + state.users.length + "</p><span>المستخدمون</span></div>" +
-    '<div class="stat-card"><p>' + pending + "</p><span>سحوبات معلّقة</span></div>" +
-    '<div class="stat-card"><p>' + state.tasks.filter(function (t) { return t.active; }).length + "</p><span>مهام مفعّلة</span></div>" +
-    '<div class="stat-card"><p>' + state.channels.filter(function (c) { return c.active; }).length + "</p><span>قنوات إجبارية</span></div>' +
-    "</div>" +
-    '<div class="card"><div class="row-flex"><div class="grow"><h3>حالة البوت</h3><p class="hint">عند الإيقاف يظهر للمستخدمين رسالة صيانة.</p></div>' +
-    '<button type="button" class="' + (state.settings.isLive ? "btn-green" : "btn-red") + '" onclick="P.toggleLive()">' + (state.settings.isLive ? "● البوت يعمل" : "■ البوت متوقف") + "</button>" +
-    "</div></div>";
-}
-
-function renderBotLink() {
-  return '<h2 class="page-title">ربط البوت وملف الإعدادات</h2>' +
-    '<p class="page-sub">حمّل ملف <code>config.py</code> الجاهز بالإعدادات الحالية وضعه في مجلد البوت على السيرفر.</p>' +
-    '<div class="card"><h3>ملف config.py</h3>' +
-    '<pre class="code-box">' + esc(generateConfigPy()) + "</pre>" +
-    '<div class="actions-row"><button type="button" class="btn-primary" onclick="P.downloadConfig()">⬇ تحميل config.py</button></div>' +
-    "</div>";
-}
-
-function renderMining() {
-  var m = state.mining;
-  return '<h2 class="page-title">إعدادات التعدين والمكافآت</h2>' +
-    '<p class="page-sub">تحكم في معدل التعدين اليومي وحد السحب ومكافأة المهام ونسبة الإحالة.</p>' +
-    '<div class="card"><div class="row-flex"><div class="grow"><h3>حالة التعدين</h3><p class="hint">تفعيل أو إيقاف التعدين في التطبيق.</p></div>' +
-    '<button type="button" class="' + (m.miningEnabled ? "btn-green" : "btn-ghost") + '" onclick="P.toggleMiningEnabled()">' + (m.miningEnabled ? "مفعّل ✓" : "متوقف") + "</button>" +
-    "</div></div>" +
-    '<form class="card" onsubmit="P.saveMining(event)"><h3>القيم والنسب</h3><div style="margin-top:12px">' +
-    '<div class="field"><label class="label" for="mine-daily">التعدين اليومي ($)</label><input id="mine-daily" class="input ltr" inputmode="decimal" value="' + esc(m.dailyMiningRate) + '"></div>' +
-    '<div class="field"><label class="label" for="mine-withdraw">الحد الأدنى للسحب ($)</label><input id="mine-withdraw" class="input ltr" inputmode="decimal" value="' + esc(m.minWithdrawal) + '"></div>' +
-    '<div class="field"><label class="label" for="mine-task">مكافأة المهمة الافتراضية ($)</label><input id="mine-task" class="input ltr" inputmode="decimal" value="' + esc(m.taskReward) + '"></div>' +
-    '<div class="field"><label class="label" for="mine-referral">زيادة السرعة لكل إحالة (%)</label><input id="mine-referral" class="input ltr" inputmode="numeric" value="' + esc(m.referralPercent) + '"></div>' +
-    '<p id="mineError" class="error" role="alert"></p>' +
-    '<div class="row-flex"><button type="submit" class="btn-primary">حفظ التعدين</button><span id="mineSaved" class="ok-msg" style="display:none">تم الحفظ ✓</span></div>' +
-    "</div></form>";
-}
-
-function renderFeatures() {
-  var f = state.features;
-  return '<h2 class="page-title">المزايا الإضافية</h2>' +
-    '<p class="page-sub">المكافأة اليومية، مدة جلسة التعدين، وروابط الدعم وإثباتات السحب.</p>' +
-    '<div class="card"><div class="row-flex"><div class="grow"><h3>المكافأة اليومية</h3></div>' +
-    '<button type="button" class="' + (f.dailyBonusEnabled ? "btn-green" : "btn-ghost") + '" onclick="P.toggleDailyBonus()">' + (f.dailyBonusEnabled ? "مفعّلة ✓" : "متوقفة") + "</button>" +
-    "</div></div>" +
-    '<form class="card" onsubmit="P.saveFeatures(event)"><div style="margin-top:4px">' +
-    '<div class="field"><label class="label" for="feat-bonus">قيمة المكافأة اليومية ($)</label><input id="feat-bonus" class="input ltr" inputmode="decimal" value="' + esc(f.dailyBonusAmount) + '"></div>' +
-    '<div class="field"><label class="label" for="feat-hours">مدة جلسة التعدين (بالساعات)</label><input id="feat-hours" class="input ltr" inputmode="numeric" value="' + esc(f.miningHours) + '"></div>' +
-    '<div class="field"><label class="label" for="feat-reminder">رسالة التذكير</label><input id="feat-reminder" class="input" value="' + esc(f.reminderMessage) + '"></div>' +
-    '<div class="field"><label class="label" for="feat-support">رابط الدعم</label><input id="feat-support" class="input ltr" value="' + esc(f.supportUrl) + '"></div>' +
-    '<div class="field"><label class="label" for="feat-proofs-name">اسم قناة الإثباتات</label><input id="feat-proofs-name" class="input" value="' + esc(f.proofsChannelName) + '"></div>' +
-    '<div class="field"><label class="label" for="feat-proofs-url">رابط قناة الإثباتات</label><input id="feat-proofs-url" class="input ltr" value="' + esc(f.proofsChannelUrl) + '"></div>' +
-    '<p id="featError" class="error" role="alert"></p>' +
-    '<div class="row-flex"><button type="submit" class="btn-primary">حفظ المزايا</button><span id="featSaved" class="ok-msg" style="display:none">تم الحفظ ✓</span></div>' +
-    "</div></form>";
-}
-
-function renderContest() {
-  var c = state.contest;
-  var activePrizes = c.prizes.filter(function (p) { return p.active; });
-  var grad = activePrizes.length
-    ? activePrizes.map(function (p, i) {
-        var step = 360 / activePrizes.length;
-        return p.color + " " + (i * step) + "deg " + ((i + 1) * step) + "deg";
-      }).join(",")
-    : "#66788c 0deg 360deg";
-
-  var html = '<h2 class="page-title">🏆 المسابقة الأسبوعية وعجلة الحظ</h2>' +
-    '<p class="page-sub">فعّل المسابقة، حدد شروط الإعلانات واللفات، وعدّل خانات عجلة الحظ والمشاركين.</p>' +
-    '<div class="card"><div class="row-flex"><div class="grow"><h3>حالة المسابقة</h3><p class="hint">عند التفعيل يظهر تبويب المسابقة للمستخدمين.</p></div>' +
-    '<button type="button" class="' + (c.enabled ? "btn-green" : "btn-ghost") + '" onclick="P.toggleContest()">' + (c.enabled ? "مفعّلة الآن ✓" : "غير مفعّلة") + "</button>" +
-    "</div></div>" +
-    '<form class="card" onsubmit="P.saveContestSettings(event)"><h3>إعدادات المسابقة والإعلانات</h3><div style="margin-top:12px">' +
-    '<div class="field"><label class="label" for="contest-title">عنوان المسابقة</label><input id="contest-title" class="input" value="' + esc(c.title) + '"></div>' +
-    '<div class="field"><label class="label" for="contest-desc">الوصف</label><input id="contest-desc" class="input" value="' + esc(c.description) + '"></div>' +
-    '<div class="field"><label class="label" for="contest-prize">الجائزة</label><input id="contest-prize" class="input" value="' + esc(c.prize) + '"></div>' +
-    '<div class="field"><label class="label" for="contest-ads-per-spin">عدد الإعلانات المطلوبة لكل لفة</label><input id="contest-ads-per-spin" class="input ltr" inputmode="numeric" value="' + esc(c.adsPerSpin) + '"></div>' +
-    '<div class="field"><label class="label" for="contest-daily-spin-limit">الحد الأقصى للّفات في اليوم</label><input id="contest-daily-spin-limit" class="input ltr" inputmode="numeric" value="' + esc(c.dailySpinLimit) + '"></div>' +
-    '<input type="hidden" id="contest-spins-per-ad" value="' + esc(c.spinsPerAd) + '">' +
-    '<input type="hidden" id="contest-max-ads" value="' + esc(c.maxAdsPerDay) + '">' +
-    '<p id="contestSettingsError" class="error" role="alert"></p>' +
-    '<div class="row-flex"><button type="submit" class="btn-primary">حفظ إعدادات المسابقة</button><span id="contestSettingsSaved" class="ok-msg" style="display:none">تم الحفظ ✓</span></div>' +
-    "</div></form>";
-
-  html += '<div class="card" style="text-align:center"><h3>معاينة عجلة الحظ</h3>' +
-    '<div id="wheelEl" class="wheel-preview" style="background:conic-gradient(' + grad + ')"></div>' +
-    '<p id="spinMsg" class="hint">اضغط لتجربة دوران العجلة حسب الأوزان الحالية.</p>' +
-    '<button type="button" class="btn-primary" onclick="P.spinTest()">🎡 تجربة لف العجلة</button></div>';
-
-  html += '<form class="card" onsubmit="P.savePrize(event)"><h3>' + (prizeForm.editingId != null ? "تعديل خانة في العجلة" : "إضافة خانة لعجلة الحظ") + '</h3><div style="margin-top:12px">' +
-    '<div class="field"><label class="label" for="prize-label">اسم الخانة</label><input id="prize-label" class="input" placeholder="مثال: 25 نقطة" value="' + esc(prizeForm.label) + '"></div>' +
-    '<div class="field"><label class="label" for="prize-points">النقاط</label><input id="prize-points" class="input ltr" inputmode="numeric" value="' + esc(prizeForm.points) + '"></div>' +
-    '<div class="field"><label class="label" for="prize-weight">فرصة الظهور (1 إلى 100)</label><input id="prize-weight" class="input ltr" inputmode="numeric" value="' + esc(prizeForm.weight) + '"></div>' +
-    '<div class="field"><label class="label" for="prize-color">اللون</label><input id="prize-color" type="color" class="input" style="padding:4px" value="' + esc(prizeForm.color) + '"></div>' +
-    '<p id="prizeError" class="error" role="alert"></p>' +
-    '<div class="row-flex"><button type="submit" class="btn-primary">' + (prizeForm.editingId != null ? "حفظ التعديل" : "إضافة الخانة") + "</button>" +
-    (prizeForm.editingId != null ? '<button type="button" class="btn-ghost" onclick="P.cancelPrizeEdit()">إلغاء</button>' : "") +
-    (c.prizes.length === 0 ? '<button type="button" class="btn-ghost" onclick="P.addDefaultPrizes()">إضافة الخانات الافتراضية</button>' : "") +
-    "</div></div></form>";
-
-  html += '<ul style="list-style:none;margin:0 0 16px;padding:0">' + c.prizes.map(function (p) {
-    return '<li class="list-item"><div class="row-flex"><div class="grow">' +
-      '<p class="title"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + esc(p.color) + ';margin-left:6px"></span>' + esc(p.label) +
-      ' <span class="badge ' + (p.active ? "badge-approved" : "badge-dim") + '">' + (p.active ? "ظاهرة" : "مخفية") + "</span></p>" +
-      '<p class="sub">النقاط: <b>' + p.points + "</b> · الوزن: <b>" + p.weight + "</b></p></div>" +
-      '<button type="button" class="btn-ghost" onclick="P.togglePrize(' + p.id + ')">' + (p.active ? "إخفاء" : "إظهار") + "</button>" +
-      '<button type="button" class="btn-ghost" onclick="P.editPrize(' + p.id + ')">تعديل</button>' +
-      '<button type="button" class="btn-danger-outline" onclick="P.deletePrize(' + p.id + ')">حذف</button>' +
-      "</div></li>";
-  }).join("") + "</ul>";
-
-  html += '<form class="card" onsubmit="P.addEntry(event)"><h3>إضافة مشارك للترتيب</h3><div style="margin-top:12px">' +
-    '<div class="field"><label class="label" for="entry-name">الاسم</label><input id="entry-name" class="input" placeholder="اسم المشارك"></div>' +
-    '<div class="field"><label class="label" for="entry-username">اليوزر (اختياري)</label><input id="entry-username" class="input ltr" placeholder="@username"></div>' +
-    '<div class="field"><label class="label" for="entry-points">النقاط</label><input id="entry-points" class="input ltr" inputmode="numeric" value="0"></div>' +
-    '<p id="entryError" class="error" role="alert"></p>' +
-    '<div class="row-flex"><button type="submit" class="btn-primary">إضافة المشارك</button>' +
-    (c.entries.length > 0 ? '<button type="button" class="btn-danger-outline" onclick="P.resetContest()">تصفير المسابقة</button>' : "") +
-    "</div></div></form>";
-
-  var sorted = c.entries.slice().sort(function (a, b) { return (b.points || 0) - (a.points || 0); });
-  html += sorted.length === 0
-    ? '<div class="empty"><p>لا يوجد مشاركون في الترتيب بعد</p></div>'
-    : '<ul style="list-style:none;margin:0;padding:0">' + sorted.map(function (en, i) {
-        return '<li class="list-item"><div class="row-flex"><div class="grow">' +
-          '<p class="title">#' + (i + 1) + " " + esc(en.name) + (en.username ? ' <span class="badge badge-dim" dir="ltr">' + esc(en.username) + "</span>" : "") + "</p>" +
-          '<p class="sub">النقاط: <b>' + (en.points || 0) + "</b></p></div>" +
-          '<button type="button" class="btn-ghost" onclick="P.adjustEntry(' + en.id + ',10)">+10</button>' +
-          '<button type="button" class="btn-ghost" onclick="P.adjustEntry(' + en.id + ',-10)">-10</button>' +
-          '<button type="button" class="btn-danger-outline" onclick="P.deleteEntry(' + en.id + ')">حذف</button>' +
-          "</div></li>";
-      }).join("") + "</ul>";
-  return html;
-}
-
-function renderTasks() {
-  var html = '<h2 class="page-title">مهام النقاط</h2>' +
-    '<p class="page-sub">أضف أو عدّل أو أخفِ المهام التي تظهر للمستخدمين في تبويب المهام.</p>' +
-    '<form class="card" onsubmit="P.saveTask(event)"><h3>' + (editingTaskId != null ? "تعديل المهمة" : "إضافة مهمة جديدة") + '</h3><div style="margin-top:12px">' +
-    '<div class="field"><span class="label">نوع المهمة</span><div class="kind-row">' +
-    '<button type="button" class="kind-btn' + (taskKind === "normal" ? " on" : "") + '" onclick="P.setTaskKind('normal')">مهمة رابط / إجراء</button>' +
-    '<button type="button" class="kind-btn' + (taskKind === "ad" ? " on" : "") + '" onclick="P.setTaskKind('ad')">مشاهدة إعلان</button>' +
-    "</div></div>" +
-    '<div class="field"><label class="label" for="task-title">اسم المهمة</label><input id="task-title" class="input" placeholder="مثال: اشترك في القناة" value="' + esc(taskForm.title) + '"></div>' +
-    '<div class="field"><label class="label" for="task-desc">الوصف</label><input id="task-desc" class="input" placeholder="وصف مختصر للمهمة" value="' + esc(taskForm.description) + '"></div>' +
-    (taskKind === "normal"
-      ? '<div class="field"><label class="label" for="task-url">الرابط</label><input id="task-url" class="input ltr" placeholder="https://t.me/..." value="' + esc(taskForm.url) + '"></div>'
-      : "") +
-    '<div class="field"><label class="label" for="task-reward">المكافأة ($)</label><input id="task-reward" class="input ltr" inputmode="decimal" value="' + esc(taskForm.reward) + '"></div>' +
-    '<p id="taskError" class="error" role="alert"></p>' +
-    '<div class="row-flex"><button type="submit" class="btn-primary">' + (editingTaskId != null ? "حفظ التعديل" : "إضافة المهمة") + "</button>" +
-    (editingTaskId != null ? '<button type="button" class="btn-ghost" onclick="P.cancelTaskEdit()">إلغاء التعديل</button>' : "") +
-    "</div></div></form>";
-
-  if (state.tasks.length === 0) {
-    html += '<div class="empty"><p>لا توجد مهام بعد</p><span>أضف أول مهمة من النموذج اللي فوق.</span></div>';
-  } else {
-    html += '<ul style="list-style:none;margin:0;padding:0">' + state.tasks.map(function (t) {
-      return '<li class="list-item"><div class="row-flex"><div class="grow">' +
-        '<p class="title">' + esc(t.title) + ' <span class="badge ' + (t.active ? "badge-approved" : "badge-dim") + '">' + (t.active ? "ظاهرة" : "مخفية") + "</span> " +
-        '<span class="badge badge-accent">+' + fmtUsd(t.reward) + "</span></p>" +
-        (t.description ? '<p class="sub">' + esc(t.description) + "</p>" : "") +
-        (t.url ? '<p class="sub" dir="ltr">' + esc(t.url) + "</p>" : "") + "</div>" +
-        '<button type="button" class="btn-ghost" onclick="P.toggleTask(' + t.id + ')">' + (t.active ? "إخفاء" : "إظهار") + "</button>" +
-        '<button type="button" class="btn-ghost" onclick="P.editTask(' + t.id + ')">تعديل</button>' +
-        '<button type="button" class="btn-danger-outline" onclick="P.deleteTask(' + t.id + ')">حذف</button>' +
-        "</div></li>";
-    }).join("") + "</ul>";
-  }
-  return html;
-}
-
-function renderChannels() {
-  var html = '<h2 class="page-title">قنوات الاشتراك الإجباري</h2>' +
-    '<p class="page-sub">القنوات اللي لازم المستخدم يشترك فيها أول ما يفتح البوت قبل الدخول.</p>' +
-    '<form class="card" onsubmit="P.saveChannel(event)" aria-label="' + (editingChannelId != null ? "تعديل قناة" : "إضافة قناة") + '">' +
-    "<h3>" + (editingChannelId != null ? "تعديل القناة" : "إضافة قناة جديدة") + "</h3>" +
-    '<div style="margin-top:12px">' +
-    '<div class="field"><label class="label" for="channel-name">اسم القناة</label><input id="channel-name" class="input" placeholder="مثال: قناة البوت الرسمية" value="' + esc(channelForm.name) + '"></div>' +
-    '<div class="field"><label class="label" for="channel-url">رابط القناة</label><input id="channel-url" class="input ltr" placeholder="https://t.me/..." value="' + esc(channelForm.url) + '"></div>' +
-    '<p id="channelError" class="error" role="alert"></p>' +
-    '<div class="row-flex"><button type="submit" class="btn-primary">' + (editingChannelId != null ? "حفظ التعديل" : "إضافة القناة") + "</button>" +
-    (editingChannelId != null ? '<button type="button" class="btn-ghost" onclick="P.cancelChannelEdit()">إلغاء التعديل</button>' : "") +
-    "</div></div></form>";
-  if (state.channels.length === 0) {
-    html += '<div class="empty"><p>لا توجد قنوات بعد</p><span>أضف أول قناة اشتراك إجباري من النموذج اللي فوق.</span></div>';
-  } else {
-    html += '<ul style="list-style:none;margin:0;padding:0">' + state.channels.map(function (c) {
-      return '<li class="list-item"><div class="row-flex"><div class="grow">' +
-        '<p class="title">' + esc(c.name) + ' <span class="badge ' + (c.active ? "badge-approved" : "badge-dim") + '">' + (c.active ? "مفعّلة" : "متوقفة") + "</span></p>" +
-        '<p class="sub" dir="ltr">' + esc(c.url) + "</p></div>" +
-        '<button type="button" class="btn-ghost" onclick="P.toggleChannel(' + c.id + ')">' + (c.active ? "إيقاف" : "تفعيل") + "</button>" +
-        '<button type="button" class="btn-ghost" onclick="P.editChannel(' + c.id + ')">تعديل</button>' +
-        '<button type="button" class="btn-danger-outline" onclick="P.deleteChannel(' + c.id + ')">حذف</button>' +
-        "</div></li>";
-    }).join("") + "</ul>";
-  }
-  return html;
-}
-
-var WSTATUS = {
-  pending: { label: "قيد الانتظار", cls: "badge-pending" },
-  approved: { label: "تمت الموافقة", cls: "badge-approved" },
-  rejected: { label: "مرفوض", cls: "badge-rejected" }
-};
-function renderWithdrawals() {
-  var pending = state.withdrawals.filter(function (w) { return w.status === "pending"; });
-  var decided = state.withdrawals.filter(function (w) { return w.status !== "pending"; });
-  function row(w) {
-    var st = WSTATUS[w.status];
-    return '<li class="list-item"><div class="row-flex"><div class="grow">' +
-      '<p class="title">' + esc(w.userName) + ' <span class="badge ' + st.cls + '">' + st.label + "</span>" +
-      (w.status === "approved" && w.publishedProof ? ' <span class="badge badge-approved">🧾 منشور كإثبات</span>' : "") + "</p>" +
-      '<p style="margin:4px 0 0;font-size:14px">المبلغ: <b dir="ltr">' + fmtUsd(w.amount) + "</b></p>" +
-      (w.wallet ? '<p class="sub" dir="ltr" style="word-break:break-all">' + esc(w.wallet) + "</p>" : "") +
-      '<p class="sub">طُلب ' + fmtDate(w.createdAt) + (w.decidedAt ? " · تم البت " + fmtDate(w.decidedAt) : "") + "</p></div></div>" +
-      '<div class="actions-row">' +
-      (w.status === "approved"
-        ? '<button type="button" class="btn-ghost" onclick="P.toggleProof(' + w.id + ')">' + (w.publishedProof ? "إلغاء نشر الإثبات" : "🧾 نشر كإثبات سحب") + "</button>"
-        : "") +
-      (w.status === "pending"
-        ? '<button type="button" class="btn-green" onclick="P.decideWithdrawal(' + w.id + ",'approved')">موافقة ودفع</button>" +
-          '<button type="button" class="btn-danger-outline" onclick="P.decideWithdrawal(' + w.id + ",'rejected')">رفض</button>"
-        : "") +
-      '<button type="button" class="btn-danger-outline" onclick="P.deleteWithdrawal(' + w.id + ')">حذف الطلب</button>' +
-      "</div></li>";
-  }
-  var html = '<h2 class="page-title">طلبات السحب</h2>' +
-    '<p class="page-sub">طلبات السحب اللي بعتها المستخدمون. وافق على الطلب بعد الدفع، أو ارفضه. الطلب المعتمد تقدر تنشره كإثبات سحب يظهر للمستخدمين.</p>' +
-    '<form class="card" onsubmit="P.addWithdrawal(event)" aria-label="تسجيل طلب سحب يدوياً">' +
-    "<h3>تسجيل طلب سحب</h3>" +
-    '<div style="margin-top:12px">' +
-    '<div class="field"><label class="label" for="wd-user">المستخدم</label>' +
-    '<select id="wd-user" class="input">' + state.users.filter(function (u) { return !u.banned; }).map(function (u) {
-      return '<option value="' + u.id + '">' + esc(u.name) + " — " + esc(u.telegramId) + "</option>";
-    }).join("") + "</select>" +
-    (state.users.length === 0 ? '<p class="hint">لا يوجد مستخدمون بعد — المستخدمون يظهرون هنا لما يفتحوا البوت.</p>' : "") + "</div>" +
-    '<div class="field"><label class="label" for="wd-amount">المبلغ ($)</label><input id="wd-amount" class="input ltr" inputmode="decimal" placeholder="0.05" value=""></div>' +
-    '<div class="field"><label class="label" for="wd-wallet">المحفظة / العنوان</label><input id="wd-wallet" class="input ltr" placeholder="عنوان المحفظة" value=""></div>' +
-    '<p id="wdError" class="error" role="alert"></p>' +
-    '<button type="submit" class="btn-primary">تسجيل الطلب</button>' +
-    "</div></form>";
-  html += '<h3 style="font-size:16px;font-weight:800;margin:0 0 8px">طلبات معلّقة (' + pending.length + ")</h3>";
-  html += pending.length === 0
-    ? '<div class="empty" style="margin-bottom:24px"><p>لا توجد طلبات معلّقة</p><span>طلبات السحب الجديدة هتظهر هنا.</span></div>'
-    : '<ul style="list-style:none;margin:0 0 24px;padding:0">' + pending.map(row).join("") + "</ul>";
-  html += '<h3 style="font-size:16px;font-weight:800;margin:0 0 8px">طلبات تم البت فيها (' + decided.length + ")</h3>";
-  html += decided.length === 0
-    ? '<div class="empty"><p>لا توجد طلبات تم البت فيها بعد</p></div>'
-    : '<ul style="list-style:none;margin:0;padding:0">' + decided.map(row).join("") + "</ul>";
-  return html;
-}
-
-function renderUsers() {
-  var html = '<h2 class="page-title">المستخدمون (' + state.users.length + ")</h2>" +
-    '<p class="page-sub">كل اللي فتحوا البوت. تقدر تحظر مستخدم فميقدرش يعدّن أو يسحب.</p>';
-  if (state.users.length === 0) {
-    html += '<div class="empty"><p>لا يوجد مستخدمون بعد</p><span>المستخدمون يظهرون هنا لما يفتحوا البوت من تيليجرام.</span></div>';
-  } else {
-    html += '<ul style="list-style:none;margin:0;padding:0">' + state.users.map(function (u) {
-      return '<li class="list-item"><div class="row-flex"><div class="grow">' +
-        '<p class="title">' + esc(u.name) + (u.banned ? ' <span class="badge badge-rejected">محظور</span>' : "") + "</p>" +
-        '<p class="sub">رقم تيليجرام: <b dir="ltr">' + esc(u.telegramId) + '</b> · الرصيد: <b dir="ltr">' + fmtUsd(u.balance) + "</b> · النقاط: <b>" + (u.points || 0) + "</b> · إحالات: <b>" + (u.referrals || 0) + "</b></p>" +
-        '<p class="sub">انضم ' + fmtDate(u.createdAt) + "</p></div>" +
-        '<button type="button" class="btn-danger-outline" onclick="P.toggleBan(' + u.id + ')">' + (u.banned ? "إلغاء الحظر" : "حظر") + "</button>" +
-        "</div></li>";
-    }).join("") + "</ul>";
-  }
-  html += '<form class="card" style="margin-top:24px" onsubmit="P.addUser(event)" aria-label="إضافة مستخدم يدوياً">' +
-    "<h3>إضافة مستخدم يدوياً</h3>" +
-    '<div style="margin-top:12px"><div class="field"><label class="label" for="user-name">اسم المستخدم</label><input id="user-name" class="input" placeholder="اسم المستخدم"></div>' +
-    '<div class="field"><label class="label" for="user-tid">رقم حسابه في تيليجرام</label><input id="user-tid" class="input ltr" inputmode="numeric" placeholder="123456789"></div>' +
-    '<p id="userError" class="error" role="alert"></p>' +
-    '<button type="submit" class="btn-primary">إضافة المستخدم</button></div></form>';
-  return html;
-}
-
-function renderAdmins() {
-  var html = '<h2 class="page-title">👑 إدارة الأدمن</h2>' +
-    '<p class="page-sub">أضف أدمن جديد برقم حسابه في تيليجرام. الأدمن المضاف يقدر يدير البوت ويدخل لوحة التحكم: من شاشة القفل يختار «دخول الأدمن» ويكتب رقم حسابه في تيليجرام، فتفتح له اللوحة بنفس صلاحيات الإدارة. وحذف الأدمن من هنا يلغي دخوله فوراً.</p>' +
-    '<form class="card" onsubmit="P.addAdmin(event)" aria-label="إضافة أدمن جديد">' +
-    "<h3>إضافة أدمن جديد</h3>" +
-    '<div style="margin-top:12px">' +
-    '<div class="field"><label class="label" for="admin-telegram-id">رقم حساب تيليجرام (Telegram ID)</label><input id="admin-telegram-id" class="input ltr" inputmode="numeric" placeholder="مثال: 123456789" value=""><p class="hint">الرقم الرقمي لحساب الأدمن في تيليجرام — يقدر يجيبه من بوتات معرفة الأيدي مثل @userinfobot.</p></div>' +
-    '<div class="field"><label class="label" for="admin-name">اسم الأدمن (اختياري)</label><input id="admin-name" class="input" placeholder="مثال: أحمد — مشرف البوت" value=""></div>' +
-    '<p id="adminError" class="error" role="alert"></p>' +
-    '<button type="submit" class="btn-primary">➕ إضافة أدمن</button>' +
-    "</div></form>" +
-    '<h3 style="font-size:16px;font-weight:800;margin:0 0 8px">الأدمن الحاليون (' + state.admins.length + ")</h3>";
-  if (state.admins.length === 0) {
-    html += '<div class="empty"><p>لا يوجد أدمن مضافين بعد</p><span>أنت المالك وبتدخل بكلمة السر. أضف أول أدمن من النموذج اللي فوق برقم حسابه في تيليجرام.</span></div>';
-  } else {
-    html += '<ul style="list-style:none;margin:0;padding:0">' + state.admins.map(function (a) {
-      return '<li class="list-item"><div class="row-flex"><div class="grow">' +
-        '<p class="title">' + esc(a.name || "أدمن") + ' <span class="badge badge-accent">أدمن البوت واللوحة</span></p>' +
-        '<p class="sub">رقم تيليجرام: <b dir="ltr">' + esc(a.telegramId) + "</b> · أُضيف " + fmtDate(a.createdAt) + "</p></div></div>" +
-        '<div class="actions-row">' +
-        (confirmDeleteAdminId === a.id
-          ? '<button type="button" class="btn-red" onclick="P.deleteAdmin(' + a.id + ')">متأكد؟ احذف</button><button type="button" class="btn-ghost" onclick="P.cancelDeleteAdmin()">لا</button>'
-          : '<button type="button" class="btn-danger-outline" onclick="P.askDeleteAdmin(' + a.id + ')">حذف الأدمن</button>') +
-        "</div></li>";
-    }).join("") + "</ul>";
-  }
-  return html;
-}
-
-var TYPE_LABELS = { link: "رابط خارجي", page: "صفحة داخلية", action: "إجراء" };
-function renderButtons() {
-  var html = '<h2 class="page-title">أزرار التطبيق</h2>' +
-    '<p class="page-sub">أزرار تظهر للمستخدم في التطبيق — رابط خارجي أو صفحة داخلية أو إجراء. تقدر تخفي زر من غير ما تحذفه.</p>' +
-    '<form class="card" onsubmit="P.saveButton(event)" aria-label="' + (buttonForm.editingId != null ? "تعديل زر" : "إضافة زر جديد") + '">' +
-    "<h3>" + (buttonForm.editingId != null ? "تعديل الزر" : "إضافة زر جديد") + "</h3>" +
-    '<div style="margin-top:12px">' +
-    '<div class="field"><label class="label" for="btn-label">اسم الزر</label><input id="btn-label" class="input" placeholder="مثال: قناتنا الرسمية" value="' + esc(buttonForm.label) + '"></div>' +
-    '<div class="field"><span class="label">نوع الزر</span><div class="kind-row" role="group" aria-label="نوع الزر">' +
-    ["link", "page", "action"].map(function (t) {
-      return '<button type="button" aria-pressed="' + (buttonForm.type === t) + '" class="kind-btn' + (buttonForm.type === t ? " on" : "") + '" onclick="P.setButtonType('' + t + "')">" + TYPE_LABELS[t] + "</button>";
-    }).join("") + "</div></div>" +
-    '<div class="field"><label class="label" for="btn-url">الرابط</label><input id="btn-url" class="input ltr" placeholder="https://..." value="' + esc(buttonForm.url) + '"></div>' +
-    '<p id="buttonError" class="error" role="alert"></p>' +
-    '<div class="row-flex"><button type="submit" class="btn-primary">' + (buttonForm.editingId != null ? "حفظ التعديل" : "إضافة الزر") + "</button>" +
-    (buttonForm.editingId != null ? '<button type="button" class="btn-ghost" onclick="P.cancelButtonEdit()">إلغاء التعديل</button>' : "") +
-    "</div></div></form>";
-  if (state.buttons.length === 0) {
-    html += '<div class="empty"><p>لا توجد أزرار بعد</p><span>أضف أول زر من النموذج اللي فوق.</span></div>';
-  } else {
-    html += '<ul style="list-style:none;margin:0;padding:0">' + state.buttons.map(function (b) {
-      return '<li class="list-item"><div class="row-flex"><div class="grow">' +
-        '<p class="title">' + esc(b.label) + ' <span class="badge ' + (b.visible ? "badge-approved" : "badge-dim") + '">' + (b.visible ? "ظاهر" : "مخفي") + "</span>" +
-        ' <span class="badge badge-dim">' + TYPE_LABELS[b.type] + "</span></p>" +
-        (b.url ? '<p class="sub" dir="ltr">' + esc(b.url) + "</p>" : "") + "</div>" +
-        '<button type="button" class="btn-ghost" onclick="P.toggleButton(' + b.id + ')">' + (b.visible ? "إخفاء" : "إظهار") + "</button>" +
-        '<button type="button" class="btn-ghost" onclick="P.editButton(' + b.id + ')">تعديل</button>' +
-        '<button type="button" class="btn-danger-outline" onclick="P.deleteButton(' + b.id + ')">حذف</button>' +
-        "</div></li>";
-    }).join("") + "</ul>";
-  }
-  return html;
-}
-
-function renderStats() {
-  var approved = state.withdrawals.filter(function (w) { return w.status === "approved"; });
-  var totalWithdrawn = approved.reduce(function (s, w) { return s + (Number(w.amount) || 0); }, 0);
-  var totalPoints = state.users.reduce(function (s, u) { return s + (Number(u.points) || 0); }, 0);
-  var totalBalance = state.users.reduce(function (s, u) { return s + (Number(u.balance) || 0); }, 0);
-  var stats = [
-    { label: "عدد المستخدمين", value: String(state.users.length) },
-    { label: "إجمالي أرصدة المستخدمين", value: fmtUsd(totalBalance) },
-    { label: "إجمالي النقاط", value: String(totalPoints) },
-    { label: "إجمالي السحب المعتمد", value: fmtUsd(totalWithdrawn) },
-    { label: "عدد عمليات السحب المعتمدة", value: String(approved.length) },
-    { label: "طلبات سحب معلّقة", value: String(state.withdrawals.filter(function (w) { return w.status === "pending"; }).length) },
-    { label: "عدد المهام", value: String(state.tasks.length) },
-    { label: "عدد الأدمن", value: String(state.admins.length) },
-    { label: "مشاركو المسابقة", value: String(state.contest.entries.length) }
-  ];
-  return '<h2 class="page-title">الإحصائيات</h2>' +
-    '<p class="page-sub">أرقام عامة عن البوت والمستخدمين والسحب.</p>' +
-    '<div class="stats-grid">' + stats.map(function (s) {
-      return '<div class="stat-card"><p>' + esc(s.value) + "</p><span>" + esc(s.label) + "</span></div>";
-    }).join("") + "</div>";
-}
-
-function renderSupport() {
-  var html = '<h2 class="page-title">الدعم والأسئلة</h2>' +
-    '<p class="page-sub">الأسئلة الشائعة اللي تظهر للمستخدم في قسم الدعم، وأسئلة المستخدمين اللي بعتوها.</p>' +
-    '<form class="card" onsubmit="P.addFaq(event)" aria-label="إضافة سؤال شائع">' +
-    "<h3>إضافة سؤال شائع</h3>" +
-    '<div style="margin-top:12px"><div class="field"><label class="label" for="faq-q">السؤال</label><input id="faq-q" class="input" placeholder="مثال: إزاي أسحب أرباحي؟"></div>' +
-    '<div class="field"><label class="label" for="faq-a">الإجابة</label><textarea id="faq-a" class="input" placeholder="اكتب الإجابة هنا…"></textarea></div>' +
-    '<p id="faqError" class="error" role="alert"></p>' +
-    '<button type="submit" class="btn-primary">إضافة السؤال</button></div></form>';
-  if (state.faqs.length === 0) {
-    html += '<div class="empty" style="margin-bottom:24px"><p>لا توجد أسئلة شائعة بعد</p><span>أضف أول سؤال من النموذج اللي فوق.</span></div>';
-  } else {
-    html += '<ul style="list-style:none;margin:0 0 24px;padding:0">' + state.faqs.map(function (f) {
-      return '<li class="list-item"><p class="title">' + esc(f.question) + '</p><p class="sub">' + esc(f.answer) + "</p>" +
-        '<div class="actions-row"><button type="button" class="btn-danger-outline" onclick="P.deleteFaq(' + f.id + ')">حذف</button></div></li>';
-    }).join("") + "</ul>";
-  }
-  html += '<h3 style="font-size:16px;font-weight:800;margin:0 0 8px">أسئلة المستخدمين (' + state.tickets.length + ")</h3>";
-  html += state.tickets.length === 0
-    ? '<div class="empty"><p>لا توجد أسئلة من المستخدمين بعد</p></div>'
-    : '<ul style="list-style:none;margin:0;padding:0">' + state.tickets.map(function (t) {
-        return '<li class="list-item"><p class="title">' + esc(t.userName || "مستخدم") + '</p><p class="sub">' + esc(t.message) + '</p><p class="sub">' + fmtDate(t.createdAt) + "</p></li>";
-      }).join("") + "</ul>";
-  return html;
-}
-
-function renderBroadcast() {
-  var html = '<h2 class="page-title">رسائل البث</h2>' +
-    '<p class="page-sub">رسائل محفوظة تقدر تبعتها للمستخدمين من البوت.</p>' +
-    '<form class="card" onsubmit="P.addBroadcast(event)" aria-label="رسالة بث جديدة">' +
-    "<h3>رسالة جديدة</h3>" +
-    '<div style="margin-top:12px"><div class="field"><label class="label" for="bc-title">عنوان الرسالة</label><input id="bc-title" class="input" placeholder="عنوان الرسالة"></div>' +
-    '<div class="field"><label class="label" for="bc-body">نص الرسالة</label><textarea id="bc-body" class="input" placeholder="اكتب نص الرسالة هنا…"></textarea></div>' +
-    '<p id="bcError" class="error" role="alert"></p>' +
-    '<button type="submit" class="btn-primary">حفظ الرسالة</button></div></form>';
-  if (state.broadcasts.length === 0) {
-    html += '<div class="empty"><p>لا توجد رسائل بعد</p><span>أول رسالة تكتبها هتظهر هنا.</span></div>';
-  } else {
-    html += '<ul style="list-style:none;margin:0;padding:0">' + state.broadcasts.map(function (b) {
-      return '<li class="list-item"><p class="title">' + esc(b.title) + '</p><p class="sub">' + esc(b.body) + '</p><p class="sub">' + fmtDate(b.createdAt) + "</p>" +
-        '<div class="actions-row"><button type="button" class="btn-danger-outline" onclick="P.deleteBroadcast(' + b.id + ')">حذف</button></div></li>';
-    }).join("") + "</ul>";
-  }
-  return html;
-}
-
-function renderSettings() {
-  var s = state.settings;
-  return '<form class="card" onsubmit="P.saveSettings(event)" aria-label="إعدادات التطبيق">' +
-    "<h2>إعدادات التطبيق</h2>" +
-    '<div style="margin-top:16px">' +
-    '<div class="field"><label class="label" for="set-name">اسم التطبيق</label><input id="set-name" class="input" placeholder="مثال: متجر التنين الأحمر" value="' + esc(s.appName) + '"></div>' +
-    '<div class="field"><label class="label" for="set-bot">اسم البوت على تيليجرام</label><input id="set-bot" class="input ltr" placeholder="my_app_bot" value="' + esc(s.botUsername) + '"><p class="hint">من غير @ — مثال: my_app_bot. ده الاسم اللي هيتكتب في ملف config.py.</p></div>' +
-    '<div class="field"><label class="label" for="set-desc">وصف التطبيق</label><input id="set-desc" class="input" placeholder="سطرين عن التطبيق بيعمل إيه…" value="' + esc(s.description) + '"></div>' +
-    '<div class="field"><label class="label" for="set-welcome">رسالة الترحيب</label><input id="set-welcome" class="input" placeholder="أهلاً بيك! اختار من الأزرار اللي تحت…" value="' + esc(s.welcomeMessage) + '"></div>' +
-    '<div class="field"><span class="label">لون التطبيق</span><div class="theme-swatches">' +
-    THEME_PRESETS.map(function (p) {
-      return '<button type="button" class="swatch' + (s.themeColor === p.color ? " on" : "") + '" title="' + esc(p.name) + '" aria-label="لون: ' + esc(p.name) + '" style="background:' + p.color + '" onclick="P.setThemeColor('' + p.color + "')"></button>";
-    }).join("") + "</div></div>" +
-    '<p id="settingsError" class="error" role="alert"></p>' +
-    '<div class="row-flex"><button type="submit" class="btn-primary">حفظ الإعدادات</button><span id="settingsSaved" class="ok-msg" style="display:none">تم الحفظ ✓</span></div>' +
-    "</div></form>" +
-    '<form class="card" onsubmit="P.changePassword(event)" aria-label="تغيير كلمة سر اللوحة">' +
-    "<h2>تغيير كلمة سر اللوحة</h2>" +
-    '<div style="margin-top:16px">' +
-    '<div class="field"><label class="label" for="pw-current">كلمة السر الحالية</label><input id="pw-current" type="password" class="input ltr" autocomplete="current-password"></div>' +
-    '<div class="field"><label class="label" for="pw-next">كلمة السر الجديدة</label><input id="pw-next" type="password" class="input ltr" autocomplete="new-password"></div>' +
-    '<div class="field"><label class="label" for="pw-confirm">تأكيد كلمة السر الجديدة</label><input id="pw-confirm" type="password" class="input ltr" autocomplete="new-password"></div>' +
-    '<p id="pwError" class="error" role="alert"></p>' +
-    '<div class="row-flex"><button type="submit" class="btn-primary">تغيير كلمة السر</button><span id="pwSaved" class="ok-msg" style="display:none">تم تغيير كلمة السر ✓</span></div>' +
-    "</div></form>";
-}
-
-var RENDER = {
-  overview: renderOverview,
-  botlink: renderBotLink,
-  buttons: renderButtons,
-  mining: renderMining,
-  features: renderFeatures,
-  contest: renderContest,
-  tasks: renderTasks,
-  channels: renderChannels,
-  withdrawals: renderWithdrawals,
-  users: renderUsers,
-  admins: renderAdmins,
-  stats: renderStats,
-  support: renderSupport,
-  broadcast: renderBroadcast,
-  settings: renderSettings
-};
-
-var TABS = [
-  { id: "overview", label: "نظرة عامة" },
-  { id: "mining", label: "التعدين" },
-  { id: "tasks", label: "المهام" },
-  { id: "channels", label: "القنوات" },
-  { id: "contest", label: "المسابقة" },
-  { id: "withdrawals", label: "السحب" },
-  { id: "users", label: "المستخدمون" },
-  { id: "admins", label: "الأدمن" },
-  { id: "features", label: "المزايا" },
-  { id: "buttons", label: "الأزرار" },
-  { id: "stats", label: "الإحصائيات" },
-  { id: "support", label: "الدعم" },
-  { id: "broadcast", label: "البث" },
-  { id: "botlink", label: "ربط البوت" },
-  { id: "settings", label: "الإعدادات" }
-];
-
-function render() {
-  document.documentElement.style.setProperty("--accent", state.settings.themeColor || "#229ED9");
-  if (!isUnlocked()) {
-    renderLock();
-    return;
-  }
-  var app = document.getElementById("app");
-  var viewFn = RENDER[tab] || renderOverview;
-  app.innerHTML =
-    '<div class="wrap">' +
-    '<header class="topbar">' +
-    "<div><h1>⚙️ لوحة تحكم " + esc(state.settings.appName || "البوت") + "</h1>" +
-    "<small>@" + esc(state.settings.botUsername || "MiningBot") + "</small></div>" +
-    '<div class="top-actions">' +
-    '<a href="index.html" class="btn-ghost" style="text-decoration:none;display:inline-flex;align-items:center">معاينة التطبيق</a>' +
-    '<button type="button" class="btn-danger-outline" onclick="P.logout()">قفل اللوحة</button>' +
-    "</div></header>" +
-    '<nav class="nav" aria-label="أقسام اللوحة">' +
-    TABS.map(function (t) {
-      return '<button type="button" class="nav-btn' + (tab === t.id ? " active" : "") + '" onclick="P.goTab('' + t.id + "')">" + t.label + "</button>";
-    }).join("") +
-    "</nav>" +
-    "<main>" + viewFn() + "</main>" +
-    "</div>";
-}
-
-function val(id) { var el = document.getElementById(id); return el ? el.value : ""; }
-function showErr(id, msg) { var el = document.getElementById(id); if (el) el.textContent = msg || ""; }
-function showOk(id) { var el = document.getElementById(id); if (el) el.style.display = ""; }
-
-var P = {
-  goTab: function (t) { tab = t; render(); window.scrollTo(0, 0); },
-  logout: function () { safeDel(window.sessionStorage, UNLOCK_KEY); render(); },
-  toggleLive: function () { state.settings.isLive = !state.settings.isLive; save(); render(); },
-  downloadConfig: function () { downloadConfig(); },
-
-  setLockMode: function (m) { lockMode = m; renderLock(); },
-  lockSubmit: function (e) {
-    e.preventDefault();
-    var err = document.getElementById("lockError");
-    function fail(msg) { if (err) { err.textContent = msg; err.style.display = ""; } }
-    if (lockMode === "admin") {
-      var id = val("lock-admin-id").trim();
-      if (!id) return fail("اكتب رقم حسابك في تيليجرام.");
-      if (!/^\d+$/.test(id)) return fail("رقم حساب تيليجرام لازم يكون أرقام بس.");
-      var ok = state.admins.some(function (a) { return String(a.telegramId) === id; });
-      if (!ok) return fail("رقم الحساب ده مش مضاف كأدمن — المالك لازم يضيفه الأول من قسم «إدارة الأدمن».");
-    } else {
-      var pw = val("lock-password");
-      if (!pw) return fail("اكتب كلمة السر.");
-      if (pw !== getPassword()) return fail("كلمة السر غير صحيحة — حاول مرة أخرى.");
-    }
-    safeSet(window.sessionStorage, UNLOCK_KEY, "1");
-    render();
-  },
-
-  toggleMiningEnabled: function () { state.mining.miningEnabled = !state.mining.miningEnabled; save(); render(); },
-  saveMining: function (e) {
-    e.preventDefault();
-    var fields = [
-      { v: val("mine-daily"), label: "التعدين اليومي" },
-      { v: val("mine-withdraw"), label: "حد السحب" },
-      { v: val("mine-task"), label: "مكافأة المهمة" },
-      { v: val("mine-referral"), label: "نسبة الإحالة" }
-    ];
-    for (var i = 0; i < fields.length; i++) {
-      var n = Number(fields[i].v);
-      if (fields[i].v.trim() === "" || !Number.isFinite(n) || n < 0) {
-        showErr("mineError", "قيمة «" + fields[i].label + "» لازم تكون رقماً صفر أو أكبر.");
-        return;
+    var saved = getItem("bot_panel_v5");
+    if (saved) {
+      var parsed = JSON.parse(saved);
+      if (parsed && typeof parsed === "object") {
+        Object.assign(state, parsed);
       }
     }
-    state.mining.dailyMiningRate = Number(val("mine-daily"));
-    state.mining.minWithdrawal = Number(val("mine-withdraw"));
-    state.mining.taskReward = Number(val("mine-task"));
-    state.mining.referralPercent = Number(val("mine-referral"));
-    save(); render(); showOk("mineSaved");
-  },
+  } catch (e) {}
 
-  toggleDailyBonus: function () { state.features.dailyBonusEnabled = !state.features.dailyBonusEnabled; save(); render(); },
-  saveFeatures: function (e) {
-    e.preventDefault();
-    var amount = Number(val("feat-bonus"));
-    if (val("feat-bonus").trim() === "" || !Number.isFinite(amount) || amount < 0) {
-      showErr("featError", "مبلغ المكافأة لازم يكون رقماً صفر أو أكبر.");
-      return;
-    }
-    var hours = Number(val("feat-hours"));
-    if (!Number.isInteger(hours) || hours < 1) {
-      showErr("featError", "مدة جلسة التعدين لازم تكون عدد ساعات صحيح أكبر من صفر.");
-      return;
-    }
-    state.features.dailyBonusAmount = amount;
-    state.features.miningHours = hours;
-    state.features.reminderMessage = val("feat-reminder");
-    state.features.supportUrl = val("feat-support").trim();
-    state.features.proofsChannelName = val("feat-proofs-name").trim();
-    state.features.proofsChannelUrl = val("feat-proofs-url").trim();
-    save(); render(); showOk("featSaved");
-  },
-
-  toggleContest: function () { state.contest.enabled = !state.contest.enabled; save(); render(); },
-  saveContestSettings: function (e) {
-    e.preventDefault();
-    if (!val("contest-title").trim()) { showErr("contestSettingsError", "اكتب اسم المسابقة أولاً."); return; }
-    var checks = [
-      { v: val("contest-spins-per-ad"), label: "اللفات لكل إعلان", min: 1, max: 20 },
-      { v: val("contest-max-ads"), label: "حد الإعلانات اليومي", min: 1, max: 100 },
-      { v: val("contest-ads-per-spin"), label: "عدد الإعلانات لكل لفة", min: 1, max: 50 },
-      { v: val("contest-daily-spin-limit"), label: "حد اللفات اليومي", min: 1, max: 100 }
-    ];
-    for (var i = 0; i < checks.length; i++) {
-      var n = Number(checks[i].v);
-      if (!Number.isInteger(n) || n < checks[i].min || n > checks[i].max) {
-        showErr("contestSettingsError", "«" + checks[i].label + "» لازم يكون رقماً صحيحاً من " + checks[i].min + " إلى " + checks[i].max + ".");
-        return;
-      }
-    }
-    state.contest.title = val("contest-title").trim();
-    state.contest.description = val("contest-desc").trim();
-    state.contest.prize = val("contest-prize").trim();
-    state.contest.spinsPerAd = Number(val("contest-spins-per-ad"));
-    state.contest.maxAdsPerDay = Number(val("contest-max-ads"));
-    state.contest.adsPerSpin = Number(val("contest-ads-per-spin"));
-    state.contest.dailySpinLimit = Number(val("contest-daily-spin-limit"));
-    save(); render(); showOk("contestSettingsSaved");
-  },
-  addDefaultPrizes: function () {
-    if (state.contest.prizes.length > 0) return;
-    state.contest.prizes = WHEEL_DEFAULTS.map(function (p) {
-      return { id: nid(), label: p.label, points: p.points, weight: p.weight, color: p.color, active: true };
+  function addLog(text) {
+    state.logs = state.logs || [];
+    state.logs.unshift({
+      id: Date.now() + Math.random(),
+      text: text,
+      time: new Date().toLocaleTimeString()
     });
-    save(); render();
-  },
-  togglePrize: function (id) {
-    var p = state.contest.prizes.find(function (x) { return x.id === id; });
-    if (p) { p.active = !p.active; save(); render(); }
-  },
-  editPrize: function (id) {
-    var p = state.contest.prizes.find(function (x) { return x.id === id; });
-    if (!p) return;
-    prizeForm = { editingId: p.id, label: p.label, points: String(p.points), weight: String(p.weight), color: p.color };
-    render();
-  },
-  cancelPrizeEdit: function () {
-    prizeForm = { editingId: null, label: "", points: "10", weight: "10", color: "#229ED9" };
-    render();
-  },
-  deletePrize: function (id) {
-    state.contest.prizes = state.contest.prizes.filter(function (x) { return x.id !== id; });
-    if (prizeForm.editingId === id) prizeForm = { editingId: null, label: "", points: "10", weight: "10", color: "#229ED9" };
-    save(); render();
-  },
-  savePrize: function (e) {
-    e.preventDefault();
-    if (!val("prize-label").trim()) { showErr("prizeError", "اكتب اسم الخانة أولاً."); return; }
-    var pts = Number(val("prize-points"));
-    if (!Number.isInteger(pts) || pts < 0) { showErr("prizeError", "النقاط لازم تكون رقماً صحيحاً صفر أو أكبر."); return; }
-    var w = Number(val("prize-weight"));
-    if (!Number.isInteger(w) || w < 1 || w > 100) { showErr("prizeError", "فرصة الظهور لازم تكون من 1 إلى 100."); return; }
-    var data = { label: val("prize-label").trim(), points: pts, weight: w, color: val("prize-color") || "#229ED9" };
-    if (prizeForm.editingId != null) {
-      var p = state.contest.prizes.find(function (x) { return x.id === prizeForm.editingId; });
-      if (p) { p.label = data.label; p.points = data.points; p.weight = data.weight; p.color = data.color; }
-    } else {
-      state.contest.prizes.push({ id: nid(), label: data.label, points: data.points, weight: data.weight, color: data.color, active: true });
-    }
-    prizeForm = { editingId: null, label: "", points: "10", weight: "10", color: "#229ED9" };
-    save(); render();
-  },
-  spinTest: function () {
-    if (wheelSpinning) return;
-    var active = state.contest.prizes.filter(function (p) { return p.active; });
-    if (!active.length) return;
-    var total = active.reduce(function (s, p) { return s + (Number(p.weight) || 1); }, 0);
-    var roll = Math.random() * total, acc = 0, picked = active[0], seg = 360 / active.length;
-    for (var i = 0; i < active.length; i++) {
-      acc += (Number(active[i].weight) || 1);
-      if (roll <= acc) { picked = active[i]; seg = 360 / active.length; break; }
-    }
-    var idx = active.indexOf(picked);
-    var center = idx * seg + seg / 2;
-    var desired = (360 - center) % 360;
-    wheelSpinning = true;
-    var currentMod = ((wheelRotation % 360) + 360) % 360;
-    var delta = (desired - currentMod + 360) % 360;
-    wheelRotation = wheelRotation + 360 * 5 + delta;
-    var el = document.getElementById("wheelEl");
-    if (el) el.style.transform = "rotate(" + wheelRotation + "deg)";
-    var msg = document.getElementById("spinMsg");
-    if (msg) msg.textContent = "جارٍ لف العجلة…";
-    setTimeout(function () {
-      wheelSpinning = false;
-      var m2 = document.getElementById("spinMsg");
-      if (m2) m2.textContent = picked.points > 0
-        ? "وقفت العجلة على «" + picked.label + "» — ربح " + picked.points + " نقطة!"
-        : "وقفت العجلة على «" + picked.label + "» — لا نقاط هذه المرة.";
-    }, 4200);
-  },
-  addEntry: function (e) {
-    e.preventDefault();
-    if (!val("entry-name").trim()) { showErr("entryError", "اكتب اسم المشارك أولاً."); return; }
-    var pts = Number(val("entry-points"));
-    if (!Number.isInteger(pts) || pts < 0) { showErr("entryError", "النقاط الابتدائية لازم تكون رقماً صحيحاً صفر أو أكبر."); return; }
-    state.contest.entries.push({ id: nid(), name: val("entry-name").trim(), username: val("entry-username").trim(), points: pts, freeSpins: 0, adsWatched: 0 });
-    save(); render();
-  },
-  adjustEntry: function (id, delta) {
-    var en = state.contest.entries.find(function (x) { return x.id === id; });
-    if (en) { en.points = Math.max(0, (en.points || 0) + delta); save(); render(); }
-  },
-  deleteEntry: function (id) {
-    state.contest.entries = state.contest.entries.filter(function (x) { return x.id !== id; });
-    save(); render();
-  },
-  resetContest: function () {
-    if (!confirm("هتحذف كل المشاركين وتصفّر النقاط؟")) return;
-    state.contest.entries = [];
-    save(); render();
-  },
-
-  setTaskKind: function (k) {
-    taskForm.title = val("task-title"); taskForm.description = val("task-desc");
-    var u = document.getElementById("task-url"); if (u) taskForm.url = u.value;
-    taskForm.reward = val("task-reward");
-    taskKind = k; render();
-  },
-  saveTask: function (e) {
-    e.preventDefault();
-    if (!val("task-title").trim()) { showErr("taskError", "اكتب اسم المهمة أولاً."); return; }
-    var r = Number(val("task-reward"));
-    if (val("task-reward").trim() === "" || !Number.isFinite(r) || r < 0) { showErr("taskError", "المكافأة لازم تكون رقماً صفر أو أكبر."); return; }
-    var url = taskKind === "ad" ? "" : val("task-url").trim();
-    if (taskKind === "normal" && url && !/^https?:\/\//i.test(url)) { showErr("taskError", "رابط المهمة لازم يبدأ بـ https://"); return; }
-    if (editingTaskId != null) {
-      var t = state.tasks.find(function (x) { return x.id === editingTaskId; });
-      if (t) { t.title = val("task-title").trim(); t.description = val("task-desc").trim(); t.url = url; t.kind = taskKind; t.reward = r; }
-    } else {
-      state.tasks.push({ id: nid(), title: val("task-title").trim(), description: val("task-desc").trim(), url: url, kind: taskKind, reward: r, active: true });
-    }
-    editingTaskId = null; taskKind = "normal";
-    taskForm = { title: "", description: "", url: "", reward: "0.001" };
-    save(); render();
-  },
-  cancelTaskEdit: function () {
-    editingTaskId = null; taskKind = "normal";
-    taskForm = { title: "", description: "", url: "", reward: "0.001" };
-    render();
-  },
-  toggleTask: function (id) {
-    var t = state.tasks.find(function (x) { return x.id === id; });
-    if (t) { t.active = !t.active; save(); render(); }
-  },
-  editTask: function (id) {
-    var t = state.tasks.find(function (x) { return x.id === id; });
-    if (!t) return;
-    editingTaskId = t.id; taskKind = t.kind;
-    taskForm = { title: t.title, description: t.description || "", url: t.url || "", reward: String(t.reward) };
-    render();
-  },
-  deleteTask: function (id) {
-    state.tasks = state.tasks.filter(function (x) { return x.id !== id; });
-    if (editingTaskId === id) { editingTaskId = null; taskForm = { title: "", description: "", url: "", reward: "0.001" }; }
-    save(); render();
-  },
-
-  saveChannel: function (e) {
-    e.preventDefault();
-    if (!val("channel-name").trim()) { showErr("channelError", "اكتب اسم القناة أولاً."); return; }
-    if (!val("channel-url").trim()) { showErr("channelError", "اكتب رابط القناة — من غيره المستخدم مش هيعرف يشترك."); return; }
-    if (!/^https?:\/\//i.test(val("channel-url").trim())) { showErr("channelError", "رابط القناة لازم يبدأ بـ https://"); return; }
-    if (editingChannelId != null) {
-      var c = state.channels.find(function (x) { return x.id === editingChannelId; });
-      if (c) { c.name = val("channel-name").trim(); c.url = val("channel-url").trim(); }
-    } else {
-      state.channels.push({ id: nid(), name: val("channel-name").trim(), url: val("channel-url").trim(), active: true });
-    }
-    editingChannelId = null; channelForm = { name: "", url: "" };
-    save(); render();
-  },
-  cancelChannelEdit: function () { editingChannelId = null; channelForm = { name: "", url: "" }; render(); },
-  toggleChannel: function (id) {
-    var c = state.channels.find(function (x) { return x.id === id; });
-    if (c) { c.active = !c.active; save(); render(); }
-  },
-  editChannel: function (id) {
-    var c = state.channels.find(function (x) { return x.id === id; });
-    if (!c) return;
-    editingChannelId = c.id; channelForm = { name: c.name, url: c.url };
-    render();
-  },
-  deleteChannel: function (id) {
-    state.channels = state.channels.filter(function (x) { return x.id !== id; });
-    if (editingChannelId === id) { editingChannelId = null; channelForm = { name: "", url: "" }; }
-    save(); render();
-  },
-
-  addWithdrawal: function (e) {
-    e.preventDefault();
-    var sel = document.getElementById("wd-user");
-    if (!sel || !sel.value) { showErr("wdError", "اختر المستخدم صاحب الطلب أولاً."); return; }
-    var a = Number(val("wd-amount"));
-    if (val("wd-amount").trim() === "" || !Number.isFinite(a) || a <= 0) { showErr("wdError", "المبلغ لازم يكون رقماً أكبر من صفر."); return; }
-    var u = state.users.find(function (x) { return String(x.id) === sel.value; });
-    state.withdrawals.push({ id: nid(), userId: Number(sel.value), userName: u ? u.name : "مستخدم", amount: a, wallet: val("wd-wallet").trim(), status: "pending", publishedProof: false, createdAt: new Date().toISOString(), decidedAt: null });
-    save(); render();
-  },
-  decideWithdrawal: function (id, decision) {
-    var w = state.withdrawals.find(function (x) { return x.id === id; });
-    if (!w) return;
-    w.status = decision; w.decidedAt = new Date().toISOString();
-    if (decision === "approved") {
-      var u = state.users.find(function (x) { return x.id === w.userId; });
-      if (u) u.balance = Math.max(0, (Number(u.balance) || 0) - (Number(w.amount) || 0));
-    }
-    save(); render();
-  },
-  toggleProof: function (id) {
-    var w = state.withdrawals.find(function (x) { return x.id === id; });
-    if (w) { w.publishedProof = !w.publishedProof; save(); render(); }
-  },
-  deleteWithdrawal: function (id) {
-    state.withdrawals = state.withdrawals.filter(function (x) { return x.id !== id; });
-    save(); render();
-  },
-
-  toggleBan: function (id) {
-    var u = state.users.find(function (x) { return x.id === id; });
-    if (u) { u.banned = !u.banned; save(); render(); }
-  },
-  addUser: function (e) {
-    e.preventDefault();
-    if (!val("user-name").trim()) { showErr("userError", "اكتب اسم المستخدم أولاً."); return; }
-    if (!/^\d+$/.test(val("user-tid").trim())) { showErr("userError", "رقم حساب تيليجرام لازم يكون أرقام بس."); return; }
-    state.users.push({ id: nid(), name: val("user-name").trim(), telegramId: val("user-tid").trim(), balance: 0, points: 0, referrals: 0, banned: false, createdAt: new Date().toISOString() });
-    save(); render();
-  },
-
-  addAdmin: function (e) {
-    e.preventDefault();
-    var id = val("admin-telegram-id").trim();
-    if (!id) { showErr("adminError", "اكتب رقم حساب الأدمن في تيليجرام أولاً."); return; }
-    if (!/^\d+$/.test(id)) { showErr("adminError", "رقم حساب تيليجرام لازم يكون أرقام بس — من غير @ أو حروف."); return; }
-    if (state.admins.some(function (a) { return String(a.telegramId) === id; })) { showErr("adminError", "الرقم ده مضاف كأدمن من قبل."); return; }
-    state.admins.push({ id: nid(), telegramId: id, name: val("admin-name").trim(), createdAt: new Date().toISOString() });
-    save(); render();
-  },
-  askDeleteAdmin: function (id) { confirmDeleteAdminId = id; render(); },
-  cancelDeleteAdmin: function () { confirmDeleteAdminId = null; render(); },
-  deleteAdmin: function (id) {
-    state.admins = state.admins.filter(function (a) { return a.id !== id; });
-    confirmDeleteAdminId = null;
-    save(); render();
-  },
-
-  setButtonType: function (t) { buttonForm.type = t; render(); },
-  saveButton: function (e) {
-    e.preventDefault();
-    if (!val("btn-label").trim()) { showErr("buttonError", "اكتب اسم الزر أولاً."); return; }
-    if (buttonForm.editingId != null) {
-      var b = state.buttons.find(function (x) { return x.id === buttonForm.editingId; });
-      if (b) { b.label = val("btn-label").trim(); b.type = buttonForm.type; b.url = val("btn-url").trim(); }
-    } else {
-      state.buttons.push({ id: nid(), label: val("btn-label").trim(), type: buttonForm.type, url: val("btn-url").trim(), visible: true });
-    }
-    buttonForm = { editingId: null, label: "", type: "link", url: "" };
-    save(); render();
-  },
-  cancelButtonEdit: function () { buttonForm = { editingId: null, label: "", type: "link", url: "" }; render(); },
-  toggleButton: function (id) {
-    var b = state.buttons.find(function (x) { return x.id === id; });
-    if (b) { b.visible = !b.visible; save(); render(); }
-  },
-  editButton: function (id) {
-    var b = state.buttons.find(function (x) { return x.id === id; });
-    if (!b) return;
-    buttonForm = { editingId: b.id, label: b.label, type: b.type, url: b.url || "" };
-    render();
-  },
-  deleteButton: function (id) {
-    state.buttons = state.buttons.filter(function (x) { return x.id !== id; });
-    if (buttonForm.editingId === id) buttonForm = { editingId: null, label: "", type: "link", url: "" };
-    save(); render();
-  },
-
-  addFaq: function (e) {
-    e.preventDefault();
-    if (!val("faq-q").trim()) { showErr("faqError", "اكتب السؤال أولاً."); return; }
-    if (!val("faq-a").trim()) { showErr("faqError", "اكتب الإجابة أولاً."); return; }
-    state.faqs.push({ id: nid(), question: val("faq-q").trim(), answer: val("faq-a").trim() });
-    save(); render();
-  },
-  deleteFaq: function (id) {
-    state.faqs = state.faqs.filter(function (x) { return x.id !== id; });
-    save(); render();
-  },
-
-  addBroadcast: function (e) {
-    e.preventDefault();
-    if (!val("bc-title").trim()) { showErr("bcError", "اكتب عنوان الرسالة أولاً."); return; }
-    if (!val("bc-body").trim()) { showErr("bcError", "اكتب نص الرسالة أولاً."); return; }
-    state.broadcasts.unshift({ id: nid(), title: val("bc-title").trim(), body: val("bc-body").trim(), createdAt: new Date().toISOString() });
-    save(); render();
-  },
-  deleteBroadcast: function (id) {
-    state.broadcasts = state.broadcasts.filter(function (x) { return x.id !== id; });
-    save(); render();
-  },
-
-  saveSettings: function (e) {
-    e.preventDefault();
-    state.settings.appName = val("set-name").trim();
-    state.settings.botUsername = val("set-bot").trim().replace(/^@+/, "");
-    state.settings.description = val("set-desc").trim();
-    state.settings.welcomeMessage = val("set-welcome").trim();
-    save(); render(); showOk("settingsSaved");
-  },
-  setThemeColor: function (c) { state.settings.themeColor = c; save(); render(); },
-  changePassword: function (e) {
-    e.preventDefault();
-    if (val("pw-current") !== getPassword()) { showErr("pwError", "كلمة السر الحالية غير صحيحة."); return; }
-    if (val("pw-next").length < 4) { showErr("pwError", "كلمة السر الجديدة قصيرة — 4 أحرف على الأقل."); return; }
-    if (val("pw-next") !== val("pw-confirm")) { showErr("pwError", "تأكيد كلمة السر غير مطابق."); return; }
-    setPassword(val("pw-next"));
-    render(); showOk("pwSaved");
+    if (state.logs.length > 60) state.logs = state.logs.slice(0, 60);
   }
-};
 
-render();
-fetchRemoteConfig();
+  function persist() {
+    setItem("bot_panel_v5", JSON.stringify(state));
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function buildConfigObj() {
+    return {
+      BOT_TOKEN: state.botToken || "",
+      OWNER_ID: state.ownerId || "",
+      BOT_USERNAME: state.botUser || "",
+      CURRENCY: state.currency || "USDT",
+      IS_LIVE: Boolean(state.isLive),
+      MAINTENANCE_MSG: state.maintenanceMsg || "",
+      DAILY_MINING_RATE: Number(state.dailyRate || 0),
+      MIN_WITHDRAWAL: Number(state.minWithdraw || 0),
+      MAX_DAILY_WITHDRAWAL: Number(state.maxDailyWithdraw || 0),
+      TASK_REWARD: Number(state.taskReward || 0),
+      REFERRAL_PERCENT: Number(state.referralPercent || 0),
+      MAX_REFERRALS: Number(state.maxReferrals || 0),
+      WELCOME_BONUS: Number(state.welcomeBonus || 0),
+      DAILY_BONUS_ENABLED: Boolean(state.dailyBonusEnabled),
+      DAILY_BONUS_AMOUNT: Number(state.dailyBonusAmount || 0),
+      MINING_HOURS: Number(state.miningHours || 24),
+      CONTEST_ENABLED: Boolean(state.contestEnabled),
+      ADS_PER_SPIN: Number(state.adsPerSpin || 1),
+      DAILY_SPIN_LIMIT: Number(state.dailySpinLimit || 5),
+      WHEEL_SLOTS: (state.wheelSlots || []).filter(function (s) { return s.active !== false; }).map(function (s) { return s.label; }),
+      ADS_ENABLED: Boolean(state.adsEnabled !== false),
+      ADS_LIST: state.adsList || [],
+      CUSTOM_BUTTONS: (state.customButtons || []).filter(function (b) { return b.active !== false; }),
+      FAQ: state.faqs || [],
+      ADMIN_IDS: (state.admins || []).map(function (a) { return Number(a.id); }),
+      CHANNELS: (state.channels || []).filter(function (c) { return c.active !== false; }).map(function (c) { return c.url; }),
+      TASKS: state.tasks || []
+    };
+  }
+
+  function configText() {
+    var c = buildConfigObj();
+    return [
+      "BOT_TOKEN = " + JSON.stringify(c.BOT_TOKEN),
+      "OWNER_ID = " + JSON.stringify(c.OWNER_ID),
+      "BOT_USERNAME = " + JSON.stringify(c.BOT_USERNAME),
+      "CURRENCY = " + JSON.stringify(c.CURRENCY),
+      "IS_LIVE = " + (c.IS_LIVE ? "True" : "False"),
+      "MAINTENANCE_MSG = " + JSON.stringify(c.MAINTENANCE_MSG),
+      "DAILY_MINING_RATE = " + c.DAILY_MINING_RATE,
+      "MIN_WITHDRAWAL = " + c.MIN_WITHDRAWAL,
+      "MAX_DAILY_WITHDRAWAL = " + c.MAX_DAILY_WITHDRAWAL,
+      "TASK_REWARD = " + c.TASK_REWARD,
+      "REFERRAL_PERCENT = " + c.REFERRAL_PERCENT,
+      "MAX_REFERRALS = " + c.MAX_REFERRALS,
+      "WELCOME_BONUS = " + c.WELCOME_BONUS,
+      "DAILY_BONUS_ENABLED = " + (c.DAILY_BONUS_ENABLED ? "True" : "False"),
+      "DAILY_BONUS_AMOUNT = " + c.DAILY_BONUS_AMOUNT,
+      "MINING_HOURS = " + c.MINING_HOURS,
+      "CONTEST_ENABLED = " + (c.CONTEST_ENABLED ? "True" : "False"),
+      "ADS_PER_SPIN = " + c.ADS_PER_SPIN,
+      "DAILY_SPIN_LIMIT = " + c.DAILY_SPIN_LIMIT,
+      "WHEEL_SLOTS = " + JSON.stringify(c.WHEEL_SLOTS),
+      "ADS_ENABLED = " + (c.ADS_ENABLED ? "True" : "False"),
+      "ADS_LIST = " + JSON.stringify(c.ADS_LIST),
+      "CUSTOM_BUTTONS = " + JSON.stringify(c.CUSTOM_BUTTONS),
+      "FAQ = " + JSON.stringify(c.FAQ),
+      "ADMIN_IDS = [" + c.ADMIN_IDS.join(", ") + "]",
+      "CHANNELS = " + JSON.stringify(c.CHANNELS),
+      "TASKS = " + JSON.stringify(c.TASKS)
+    ].join("\n");
+  }
+
+  function configJsonText() {
+    return JSON.stringify(buildConfigObj(), null, 2);
+  }
+
+  function exportBackupText() {
+    return JSON.stringify(state, null, 2);
+  }
+
+  function renderLock() {
+    var isOwner = state.lockMode !== "admin";
+    return '<div class="lock-wrap"><form class="lock-card" id="lockForm">' +
+      '<h1>🔒 لوحة تحكم البوت</h1>' +
+      '<p>اختر طريقة الدخول (كلمة السر الافتراضية: 1234).</p>' +
+      '<div class="mode-tabs">' +
+      '<button type="button" class="mode-btn' + (isOwner ? " on" : "") + '" id="mOwner">دخول المالك</button>' +
+      '<button type="button" class="mode-btn' + (!isOwner ? " on" : "") + '" id="mAdmin">دخول الأدمن</button>' +
+      '</div>' +
+      (isOwner
+        ? '<div class="field"><label class="label">كلمة السر</label><input id="pwInput" type="password" class="input ltr" placeholder="1234"></div>'
+        : '<div class="field"><label class="label">Telegram ID</label><input id="admInput" class="input ltr" inputmode="numeric" placeholder="123456789"></div>') +
+      '<div id="lockErr" class="err"></div>' +
+      '<button type="submit" class="btn-primary" style="width:100%">دخول اللوحة</button>' +
+      '</form></div>';
+  }
+
+  function renderTab() {
+    if (state.tab === "mining") {
+      return '<form class="card" id="miningForm"><h2>إعدادات التعدين والسحب والحدود والمكافأة اليومية</h2>' +
+        '<div class="field"><label class="label">العملة / الرمز</label><input id="mCurr" class="input ltr" value="' + esc(state.currency) + '"></div>' +
+        '<div class="field"><label class="label">التعدين اليومي</label><input id="mDaily" class="input ltr" value="' + esc(state.dailyRate) + '"></div>' +
+        '<div class="field"><label class="label">مدة جلسة التعدين (ساعات)</label><input id="mHours" class="input ltr" value="' + esc(state.miningHours) + '"></div>' +
+        '<div class="field"><label class="label">الحد الأدنى للسحب</label><input id="mMin" class="input ltr" value="' + esc(state.minWithdraw) + '"></div>' +
+        '<div class="field"><label class="label">الحد الأقصى للسحب اليومي</label><input id="mMaxW" class="input ltr" value="' + esc(state.maxDailyWithdraw) + '"></div>' +
+        '<div class="field"><label class="label">مكافأة المهمة</label><input id="mTaskR" class="input ltr" value="' + esc(state.taskReward) + '"></div>' +
+        '<div class="field"><label class="label">نسبة الإحالة (%)</label><input id="mRef" class="input ltr" value="' + esc(state.referralPercent) + '"></div>' +
+        '<div class="field"><label class="label">الحد الأقصى للإحالات لكل مستخدم</label><input id="mMaxR" class="input ltr" value="' + esc(state.maxReferrals) + '"></div>' +
+        '<div class="field"><label class="label">مكافأة الترحيب</label><input id="mWel" class="input ltr" value="' + esc(state.welcomeBonus) + '"></div>' +
+        '<div class="field"><label class="label">قيمة المكافأة اليومية</label><input id="mDayB" class="input ltr" value="' + esc(state.dailyBonusAmount) + '"></div>' +
+        '<div class="field"><label class="label">حالة المكافأة اليومية</label>' +
+        '<select id="mDayEn" class="input"><option value="1"' + (state.dailyBonusEnabled ? " selected" : "") + '>مفعّلة</option><option value="0"' + (!state.dailyBonusEnabled ? " selected" : "") + '>متوقفة</option></select></div>' +
+        '<div class="row"><button type="submit" class="btn-primary">حفظ الإعدادات</button><span id="mSaved" class="ok"></span></div></form>';
+    }
+
+    if (state.tab === "contest") {
+      var slotsHtml = (state.wheelSlots || []).map(function (s) {
+        return '<div class="item"><div><b>' + esc(s.label) + '</b> <span class="badge ' + (s.active === false ? "b-off" : "b-on") + '">' + (s.active === false ? "معطلة" : "نشطة") + '</span></div>' +
+          '<div class="row"><button type="button" class="btn-ghost" data-tog-slot="' + s.id + '">' + (s.active === false ? "تفعيل" : "تعطيل") + '</button>' +
+          '<button type="button" class="btn-red" data-del-slot="' + s.id + '">حذف</button></div></div>';
+      }).join("");
+
+      var sortedContest = (state.contestants || []).slice().sort(function (a, b) {
+        return Number(b.points || 0) - Number(a.points || 0);
+      });
+      var contHtml = sortedContest.map(function (p, idx) {
+        return '<div class="item"><div><b>#' + (idx + 1) + ' ' + esc(p.name || p.id) + '</b> <span style="color:#95a7bd">(' + esc(p.points) + ' نقطة)</span></div>' +
+          '<div class="row"><button type="button" class="btn-green" data-add-pts="' + esc(p.id) + '">+10</button>' +
+          '<button type="button" class="btn-red" data-del-cont="' + esc(p.id) + '">حذف</button></div></div>';
+      }).join("");
+
+      var contestOn = state.contestEnabled !== false;
+      return '<div class="card"><div class="row"><div class="grow"><h2>حالة المسابقة الأسبوعية</h2><small style="color:#95a7bd">' + (contestOn ? "المسابقة مفعّلة للمستخدمين" : "المسابقة متوقفة حالياً") + '</small></div>' +
+        '<button type="button" id="contestToggleBtn" class="' + (contestOn ? "btn-green" : "btn-red") + '">' + (contestOn ? "المسابقة: تشغيل ✓" : "المسابقة: إيقاف ✕") + '</button></div></div>' +
+        '<form class="card" id="contestCfgForm"><h2>إعدادات المسابقة وعجلة الحظ</h2>' +
+        '<div class="field"><label class="label">حالة المسابقة الأسبوعية</label>' +
+        '<select id="cEn" class="input"><option value="1"' + (contestOn ? " selected" : "") + '>مفعّلة</option><option value="0"' + (!contestOn ? " selected" : "") + '>متوقفة</option></select></div>' +
+        '<div class="field"><label class="label">عدد الإعلانات المطلوبة لكل لفة</label><input id="cAds" class="input ltr" value="' + esc(state.adsPerSpin) + '"></div>' +
+        '<div class="field"><label class="label">حد اللفات اليومي</label><input id="cLim" class="input ltr" value="' + esc(state.dailySpinLimit) + '"></div>' +
+        '<div class="row"><button type="submit" class="btn-primary">حفظ إعدادات العجلة</button><span id="cSaved" class="ok"></span></div></form>' +
+        '<form class="card" id="slotForm"><h3>إضافة خانة لعجلة الحظ</h3>' +
+        '<div class="row"><input id="sLabel" class="input grow" placeholder="مثال: 0.01 أو 50 نقطة"><button type="submit" class="btn-primary">إضافة خانة</button></div></form>' +
+        (slotsHtml || '') +
+        '<form class="card" id="contForm"><h3>إضافة مشارك في المسابقة</h3>' +
+        '<div class="row"><input id="pId" class="input ltr grow" placeholder="ID"><input id="pName" class="input grow" placeholder="الاسم"><input id="pPts" class="input ltr grow" value="10"><button type="submit" class="btn-primary">إضافة</button></div></form>' +
+        (contHtml || '<div class="card">لا يوجد مشاركون بعد.</div>');
+    }
+
+    if (state.tab === "extras") {
+      var btnHtml = (state.customButtons || []).map(function (b) {
+        return '<div class="item"><div><b>' + esc(b.label) + '</b> <span class="badge ' + (b.active === false ? "b-off" : "b-on") + '">' + (b.active === false ? "مخفي" : "ظاهر") + '</span>' +
+          '<div style="font-size:12px;color:#95a7bd" dir="ltr">' + esc(b.url) + '</div></div>' +
+          '<div class="row"><button type="button" class="btn-ghost" data-tog-btn="' + b.id + '">' + (b.active === false ? "إظهار" : "إخفاء") + '</button>' +
+          '<button type="button" class="btn-red" data-del-btn="' + b.id + '">حذف</button></div></div>';
+      }).join("");
+
+      var faqHtml = (state.faqs || []).map(function (f) {
+        return '<div class="item"><div><b>س: ' + esc(f.q) + '</b><div style="font-size:13px;color:#95a7bd;margin-top:4px">ج: ' + esc(f.a) + '</div></div>' +
+          '<button type="button" class="btn-red" data-del-faq="' + f.id + '">حذف</button></div>';
+      }).join("");
+
+      return '<form class="card" id="btnForm"><h2>إضافة زر مخصص</h2>' +
+        '<div class="field"><label class="label">نص الزر</label><input id="cbLabel" class="input" placeholder="مثال: الدعم الفني أو مجتمعنا"></div>' +
+        '<div class="field"><label class="label">الرابط</label><input id="cbUrl" class="input ltr" placeholder="https://t.me/..."></div>' +
+        '<button type="submit" class="btn-primary">إضافة زر</button></form>' +
+        (btnHtml || '') +
+        '<form class="card" id="faqForm"><h2>إضافة سؤال شائع (FAQ)</h2>' +
+        '<div class="field"><label class="label">السؤال</label><input id="fQ" class="input" placeholder="كيف يتم السحب؟"></div>' +
+        '<div class="field"><label class="label">الإجابة</label><textarea id="fA" class="input" placeholder="اكتب الإجابة الواضحة هنا..."></textarea></div>' +
+        '<button type="submit" class="btn-primary">إضافة سؤال</button></form>' +
+        (faqHtml || '<div class="card">لا توجد أسئلة شائعة بعد.</div>');
+    }
+
+    if (state.tab === "tasks") {
+      var adsOn = state.adsEnabled !== false;
+      var aList = (state.adsList || []).map(function (ad) {
+        return '<div class="item"><div><b>' + esc(ad.title) + '</b> <span class="badge ' + (ad.active === false ? "b-off" : "b-on") + '">' + (ad.active === false ? "متوقف" : "شغال") + '</span>' +
+          '<span style="color:#95a7bd">(+' + esc(ad.reward || state.taskReward) + ' ' + esc(state.currency) + ')</span>' +
+          (ad.url ? '<div style="font-size:12px;color:#95a7bd" dir="ltr">' + esc(ad.url) + '</div>' : '') + '</div>' +
+          '<div class="row"><button type="button" class="btn-ghost" data-tog-ad="' + ad.id + '">' + (ad.active === false ? "تشغيل" : "إيقاف") + '</button>' +
+          '<button type="button" class="btn-red" data-del-ad="' + ad.id + '">حذف</button></div></div>';
+      }).join("");
+
+      var tList = state.tasks.map(function (t) {
+        return '<div class="item"><div><b>' + esc(t.title) + '</b> <span class="badge ' + (t.active === false ? "b-off" : "b-on") + '">' + (t.active === false ? "متوقفة" : "شغالة") + '</span>' +
+          '<span style="color:#95a7bd">(+' + esc(t.reward) + ' ' + esc(state.currency) + ')</span>' +
+          (t.url ? '<div style="font-size:12px;color:#95a7bd" dir="ltr">' + esc(t.url) + '</div>' : '') + '</div>' +
+          '<div class="row"><button type="button" class="btn-ghost" data-tog-task="' + t.id + '">' + (t.active === false ? "تشغيل" : "إيقاف") + '</button>' +
+          '<button type="button" class="btn-red" data-del-task="' + t.id + '">حذف</button></div></div>';
+      }).join("");
+
+      return '<div class="card"><div class="row"><div class="grow"><h2>نظام الإعلانات في المهام</h2><small style="color:#95a7bd">' + (adsOn ? "الإعلانات مفعّلة للمستخدمين" : "الإعلانات متوقفة حالياً") + '</small></div>' +
+        '<button type="button" id="adsToggleBtn" class="' + (adsOn ? "btn-green" : "btn-red") + '">' + (adsOn ? "الإعلانات: تشغيل ✓" : "الإعلانات: إيقاف ✕") + '</button></div></div>' +
+        '<form class="card" id="adForm"><h3>إضافة إعلان</h3>' +
+        '<div class="field"><label class="label">عنوان الإعلان</label><input id="adTitle" class="input" placeholder="مثال: مشاهدة إعلان راعي"></div>' +
+        '<div class="field"><label class="label">رابط الإعلان (اختياري)</label><input id="adUrl" class="input ltr" placeholder="https://t.me/... أو https://..."></div>' +
+        '<div class="field"><label class="label">مكافأة الإعلان</label><input id="adReward" class="input ltr" value="' + esc(state.taskReward) + '"></div>' +
+        '<button type="submit" class="btn-primary">إضافة إعلان</button></form>' +
+        (aList || '<div class="card">لا توجد إعلانات مضافة.</div>') +
+        '<form class="card" id="taskForm"><h2>إضافة مهمة</h2>' +
+        '<div class="field"><label class="label">عنوان المهمة</label><input id="tTitle" class="input" placeholder="مثال: متابعة القناة"></div>' +
+        '<div class="field"><label class="label">رابط المهمة (اختياري)</label><input id="tUrl" class="input ltr" placeholder="https://t.me/..."></div>' +
+        '<div class="field"><label class="label">المكافأة</label><input id="tReward" class="input ltr" value="' + esc(state.taskReward) + '"></div>' +
+        '<button type="submit" class="btn-primary">إضافة مهمة</button></form>' +
+        (tList || '<div class="card">لا توجد مهام.</div>');
+    }
+
+    if (state.tab === "channels") {
+      var cList = state.channels.map(function (c) {
+        return '<div class="item"><div><b>' + esc(c.name) + '</b> <span class="badge ' + (c.active === false ? "b-off" : "b-on") + '">' + (c.active === false ? "معطلة" : "نشطة") + '</span>' +
+          '<div style="font-size:12px;color:#95a7bd" dir="ltr">' + esc(c.url) + '</div></div>' +
+          '<div class="row"><button type="button" class="btn-ghost" data-tog-ch="' + c.id + '">' + (c.active === false ? "تفعيل" : "تعطيل") + '</button>' +
+          '<button type="button" class="btn-red" data-del-ch="' + c.id + '">حذف</button></div></div>';
+      }).join("");
+      return '<form class="card" id="chForm"><h2>إضافة قناة اشتراك إجباري</h2>' +
+        '<div class="field"><label class="label">اسم القناة</label><input id="cName" class="input" placeholder="قناة البوت"></div>' +
+        '<div class="field"><label class="label">رابط القناة</label><input id="cUrl" class="input ltr" placeholder="https://t.me/..."></div>' +
+        '<button type="submit" class="btn-primary">إضافة قناة</button></form>' +
+        (cList || '<div class="card">لا توجد قنوات.</div>');
+    }
+
+    if (state.tab === "users") {
+      var uSearch = (state.userSearch || "").trim().toLowerCase();
+      var filteredUsers = state.users.filter(function (u) {
+        if (!uSearch) return true;
+        return String(u.id).toLowerCase().indexOf(uSearch) !== -1 || String(u.name || "").toLowerCase().indexOf(uSearch) !== -1;
+      });
+      var uList = filteredUsers.map(function (u) {
+        return '<div class="item"><div><b>' + esc(u.name || "مستخدم") + '</b> — <span dir="ltr">' + esc(u.id) + '</span> ' +
+          '<span class="badge ' + (u.banned ? "b-off" : "b-on") + '">' + (u.banned ? "محظور" : "نشط") + '</span>' +
+          '<div style="font-size:12px;color:#95a7bd">الرصيد: ' + esc(u.balance) + ' ' + esc(state.currency) + '</div></div>' +
+          '<div class="row"><button type="button" class="btn-green" data-add-bal="' + esc(u.id) + '">+0.01</button>' +
+          '<button type="button" class="btn-amber" data-ban-u="' + esc(u.id) + '">' + (u.banned ? "فك الحظر" : "حظر") + '</button>' +
+          '<button type="button" class="btn-red" data-del-u="' + esc(u.id) + '">حذف</button></div></div>';
+      }).join("");
+      return '<form class="card" id="userForm"><h2>إضافة / تعديل مستخدم</h2>' +
+        '<div class="field"><label class="label">Telegram ID</label><input id="uId" class="input ltr" inputmode="numeric" placeholder="123456789"></div>' +
+        '<div class="field"><label class="label">الاسم</label><input id="uName" class="input" placeholder="اسم المستخدم"></div>' +
+        '<div class="field"><label class="label">الرصيد الابتدائي</label><input id="uBal" class="input ltr" value="0"></div>' +
+        '<button type="submit" class="btn-primary">حفظ المستخدم</button></form>' +
+        '<div class="card"><div class="field"><label class="label">بحث سريع في المستخدمين (ID أو الاسم)</label>' +
+        '<input id="uSearchInput" class="input" value="' + esc(state.userSearch || "") + '" placeholder="ابحث هنا..."></div></div>' +
+        (uList || '<div class="card">لا يوجد مستخدمون مطابقون.</div>');
+    }
+
+    if (state.tab === "withdrawals") {
+      var wSearch = (state.wdSearch || "").trim().toLowerCase();
+      var filteredWd = state.withdrawals.filter(function (w) {
+        if (!wSearch) return true;
+        return String(w.userId).toLowerCase().indexOf(wSearch) !== -1 || String(w.wallet || "").toLowerCase().indexOf(wSearch) !== -1;
+      });
+      var wList = filteredWd.map(function (w) {
+        var stClass = w.status === "approved" ? "b-on" : (w.status === "rejected" ? "b-off" : "b-wait");
+        var stLabel = w.status === "approved" ? "مقبول" : (w.status === "rejected" ? "مرفوض" : "قيد الانتظار");
+        return '<div class="item"><div><b>' + esc(w.amount) + ' ' + esc(state.currency) + '</b> — <span dir="ltr">' + esc(w.userId) + '</span> ' +
+          '<span class="badge ' + stClass + '">' + stLabel + '</span>' +
+          '<div style="font-size:12px;color:#95a7bd" dir="ltr">' + esc(w.wallet) + '</div></div>' +
+          '<div class="row"><button type="button" class="btn-green" data-w-ok="' + w.id + '">قبول</button>' +
+          '<button type="button" class="btn-red" data-w-no="' + w.id + '">رفض</button></div></div>';
+      }).join("");
+      return '<form class="card" id="wdForm"><h2>تسجيل طلب سحب جديد</h2>' +
+        '<div class="field"><label class="label">Telegram ID للمستخدم</label><input id="wUid" class="input ltr" inputmode="numeric" placeholder="123456789"></div>' +
+        '<div class="field"><label class="label">المبلغ</label><input id="wAmt" class="input ltr" value="' + esc(state.minWithdraw) + '"></div>' +
+        '<div class="field"><label class="label">المحفظة / العنوان</label><input id="wWal" class="input ltr" placeholder="UQ... أو عنوان المحفظة"></div>' +
+        '<button type="submit" class="btn-primary">إضافة طلب سحب</button></form>' +
+        '<div class="card"><div class="field"><label class="label">بحث في السحوبات (ID أو المحفظة)</label>' +
+        '<input id="wSearchInput" class="input ltr" value="' + esc(state.wdSearch || "") + '" placeholder="ابحث هنا..."></div></div>' +
+        (wList || '<div class="card">لا توجد طلبات سحب مطابقة.</div>');
+    }
+
+    if (state.tab === "broadcast") {
+      var bList = state.broadcasts.map(function (b) {
+        return '<div class="item"><div><b>' + esc(b.title || "إذاعة") + '</b> <span style="font-size:12px;color:#95a7bd">' + esc(b.date) + '</span>' +
+          '<div style="font-size:13px;margin-top:4px">' + esc(b.msg) + '</div></div>' +
+          '<button type="button" class="btn-red" data-del-bc="' + b.id + '">حذف</button></div>';
+      }).join("");
+      return '<form class="card" id="bcForm"><h2>إعداد رسالة إذاعة للمستخدمين</h2>' +
+        '<div class="field"><label class="label">عنوان الإذاعة (اختياري)</label><input id="bTitle" class="input" placeholder="تحديث جديد"></div>' +
+        '<div class="field"><label class="label">نص الرسالة</label><textarea id="bMsg" class="input" placeholder="اكتب رسالتك هنا..."></textarea></div>' +
+        '<div class="row"><button type="submit" class="btn-primary">حفظ في سجل الإذاعات</button><span id="bcSaved" class="ok"></span></div></form>' +
+        (bList || '<div class="card">لا توجد رسائل إذاعة محفوظة.</div>');
+    }
+
+    if (state.tab === "admins") {
+      var aList = state.admins.map(function (a) {
+        return '<div class="item"><div><b>' + esc(a.name || "أدمن") + '</b> — <span dir="ltr">' + esc(a.id) + '</span></div>' +
+          '<button type="button" class="btn-red" data-del-adm="' + a.id + '">حذف</button></div>';
+      }).join("");
+      return '<form class="card" id="admForm"><h2>إضافة أدمن</h2>' +
+        '<div class="field"><label class="label">Telegram ID</label><input id="aId" class="input ltr" inputmode="numeric" placeholder="123456789"></div>' +
+        '<div class="field"><label class="label">الاسم</label><input id="aName" class="input" placeholder="اسم الأدمن"></div>' +
+        '<button type="submit" class="btn-primary">إضافة أدمن</button></form>' +
+        (aList || '<div class="card">لا يوجد أدمن مضافون.</div>');
+    }
+
+    if (state.tab === "logs") {
+      var lList = (state.logs || []).map(function (l) {
+        return '<div class="item"><div><b>' + esc(l.text) + '</b></div><span style="font-size:12px;color:#95a7bd" dir="ltr">' + esc(l.time) + '</span></div>';
+      }).join("");
+      return '<div class="card"><div class="row"><div class="grow"><h2>سجل العمليات</h2></div>' +
+        '<button type="button" class="btn-red" id="clearLogsBtn">مسح السجل</button></div>' +
+        (lList || '<p style="color:#95a7bd">لا توجد عمليات مسجلة بعد.</p>') + '</div>';
+    }
+
+    if (state.tab === "botlink") {
+      return '<form class="card" id="botForm"><h2>بيانات البوت وملفات config.py / config.json</h2>' +
+        '<div class="field"><label class="label">اسم اللوحة / البوت</label><input id="bApp" class="input" value="' + esc(state.appName) + '"></div>' +
+        '<div class="field"><label class="label">Bot Token</label><input id="bToken" class="input ltr" value="' + esc(state.botToken) + '" placeholder="123456:ABC-DEF..."></div>' +
+        '<div class="field"><label class="label">Owner ID</label><input id="bOwner" class="input ltr" value="' + esc(state.ownerId) + '"></div>' +
+        '<div class="field"><label class="label">اسم البوت (بدون @)</label><input id="bUser" class="input ltr" value="' + esc(state.botUser) + '"></div>' +
+        '<div class="field"><label class="label">رسالة وضع الصيانة</label><input id="bMaint" class="input" value="' + esc(state.maintenanceMsg) + '"></div>' +
+        '<div class="field"><label class="label">كلمة سر دخول المالك</label><input id="bPass" class="input ltr" value="' + esc(state.pass) + '"></div>' +
+        '<div class="row"><button type="submit" class="btn-primary">حفظ البيانات</button><span id="bSaved" class="ok"></span></div>' +
+        '<h3>معاينة config.py</h3>' +
+        '<pre id="cfgPre">' + esc(configText()) + '</pre>' +
+        '<div class="row"><button type="button" class="btn-primary" id="copyCfgBtn">نسخ config.py</button>' +
+        '<button type="button" class="btn-green" id="dlCfg">تحميل config.py</button>' +
+        '<button type="button" class="btn-ghost" id="dlCfgJson">تحميل config.json</button>' +
+        '<button type="button" class="btn-ghost" id="dlJson">تصدير backup.json</button>' +
+        '<button type="button" class="btn-red" id="resetAll">تصفير الكل</button><span id="cfgMsg" class="ok"></span></div></form>';
+    }
+
+    return '<div class="stats">' +
+      '<div class="stat"><b>' + state.users.length + '</b><span>المستخدمون</span></div>' +
+      '<div class="stat"><b>' + state.tasks.length + '</b><span>المهام</span></div>' +
+      '<div class="stat"><b>' + state.channels.length + '</b><span>القنوات</span></div>' +
+      '<div class="stat"><b>' + state.withdrawals.length + '</b><span>طلبات السحب</span></div>' +
+      '<div class="stat"><b>' + (state.contestants || []).length + '</b><span>مشاركو المسابقة</span></div>' +
+      '<div class="stat"><b>' + esc(state.minWithdraw) + ' ' + esc(state.currency) + '</b><span>حد السحب</span></div>' +
+      '</div>' +
+      '<div class="card"><div class="row"><div class="grow"><h3>حالة البوت</h3><small style="color:#95a7bd">' + (state.isLive ? "البوت مفعل وجاهز للعمل" : esc(state.maintenanceMsg)) + '</small></div>' +
+      '<button type="button" id="liveBtn" class="' + (state.isLive ? "btn-green" : "btn-red") + '">' + (state.isLive ? "● يعمل الآن" : "■ متوقف") + '</button></div></div>';
+  }
+
+  function render() {
+    var root = document.getElementById("app");
+    if (!root) return;
+    if (!state.unlocked) {
+      root.innerHTML = renderLock();
+      var mOwner = document.getElementById("mOwner");
+      var mAdmin = document.getElementById("mAdmin");
+      if (mOwner) mOwner.addEventListener("click", function () { state.lockMode = "owner"; persist(); render(); });
+      if (mAdmin) mAdmin.addEventListener("click", function () { state.lockMode = "admin"; persist(); render(); });
+      var lf = document.getElementById("lockForm");
+      if (lf) {
+        lf.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var err = document.getElementById("lockErr");
+          if (state.lockMode === "admin") {
+            var aid = (document.getElementById("admInput").value || "").trim();
+            var found = state.admins.some(function (x) { return String(x.id) === aid; });
+            if (aid && found) { state.unlocked = true; addLog("دخول الأدمن " + aid); persist(); render(); }
+            else if (err) err.textContent = "هذا الـ ID غير مضاف كأدمن";
+          } else {
+            var pw = document.getElementById("pwInput").value;
+            if (pw === state.pass) { state.unlocked = true; addLog("دخول المالك"); persist(); render(); }
+            else if (err) err.textContent = "كلمة السر غير صحيحة";
+          }
+        });
+      }
+      return;
+    }
+
+    var tabs = [
+      { id: "overview", label: "نظرة عامة" },
+      { id: "mining", label: "التعدين والحدود" },
+      { id: "contest", label: "المسابقة والعجلة" },
+      { id: "extras", label: "الأزرار و FAQ" },
+      { id: "tasks", label: "المهام" },
+      { id: "channels", label: "القنوات" },
+      { id: "users", label: "المستخدمون" },
+      { id: "withdrawals", label: "السحوبات" },
+      { id: "broadcast", label: "الإذاعة" },
+      { id: "admins", label: "الأدمن" },
+      { id: "logs", label: "سجل العمليات" },
+      { id: "botlink", label: "ربط البوت / config.py" }
+    ];
+
+    root.innerHTML = '<div class="wrap">' +
+      '<div class="topbar"><div><h1>⚙️ ' + esc(state.appName) + '</h1><small>@' + esc(state.botUser) + '</small></div>' +
+      '<button type="button" class="btn-ghost" id="lockBtn">قفل</button></div>' +
+      '<div class="nav">' + tabs.map(function (t) {
+        return '<button type="button" class="nav-btn' + (state.tab === t.id ? " active" : "") + '" data-tab="' + t.id + '">' + t.label + '</button>';
+      }).join("") + '</div>' +
+      renderTab() +
+      '</div>';
+
+    root.querySelectorAll("[data-tab]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.tab = this.getAttribute("data-tab");
+        persist();
+        render();
+      });
+    });
+
+    var lockBtn = document.getElementById("lockBtn");
+    if (lockBtn) lockBtn.addEventListener("click", function () { state.unlocked = false; persist(); render(); });
+
+    var liveBtn = document.getElementById("liveBtn");
+    if (liveBtn) liveBtn.addEventListener("click", function () {
+      state.isLive = !state.isLive;
+      addLog(state.isLive ? "تشغيل البوت" : "إيقاف البوت / وضع الصيانة");
+      persist();
+      render();
+    });
+
+    var mf = document.getElementById("miningForm");
+    if (mf) mf.addEventListener("submit", function (e) {
+      e.preventDefault();
+      state.currency = (document.getElementById("mCurr").value || "USDT").trim();
+      state.dailyRate = document.getElementById("mDaily").value;
+      state.miningHours = document.getElementById("mHours").value;
+      state.minWithdraw = document.getElementById("mMin").value;
+      state.maxDailyWithdraw = document.getElementById("mMaxW").value;
+      state.taskReward = document.getElementById("mTaskR").value;
+      state.referralPercent = document.getElementById("mRef").value;
+      state.maxReferrals = document.getElementById("mMaxR").value;
+      state.welcomeBonus = document.getElementById("mWel").value;
+      state.dailyBonusAmount = document.getElementById("mDayB").value;
+      state.dailyBonusEnabled = document.getElementById("mDayEn").value === "1";
+      addLog("تحديث إعدادات التعدين والحدود");
+      persist();
+      var ok = document.getElementById("mSaved");
+      if (ok) ok.textContent = "تم الحفظ ✓";
+    });
+
+    var contestToggleBtn = document.getElementById("contestToggleBtn");
+    if (contestToggleBtn) contestToggleBtn.addEventListener("click", function () {
+      state.contestEnabled = !(state.contestEnabled !== false);
+      addLog(state.contestEnabled ? "تشغيل المسابقة الأسبوعية" : "إيقاف المسابقة الأسبوعية");
+      persist();
+      render();
+    });
+
+    var ccf = document.getElementById("contestCfgForm");
+    if (ccf) ccf.addEventListener("submit", function (e) {
+      e.preventDefault();
+      state.contestEnabled = document.getElementById("cEn").value === "1";
+      state.adsPerSpin = document.getElementById("cAds").value;
+      state.dailySpinLimit = document.getElementById("cLim").value;
+      addLog("تحديث إعدادات المسابقة والعجلة");
+      persist();
+      var ok = document.getElementById("cSaved");
+      if (ok) ok.textContent = "تم الحفظ ✓";
+    });
+
+    var sf = document.getElementById("slotForm");
+    if (sf) sf.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var lbl = document.getElementById("sLabel").value.trim();
+      if (!lbl) return;
+      state.wheelSlots.push({ id: Date.now(), label: lbl, active: true });
+      addLog("إضافة خانة للعجلة: " + lbl);
+      persist();
+      render();
+    });
+
+    root.querySelectorAll("[data-tog-slot]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = Number(this.getAttribute("data-tog-slot"));
+        state.wheelSlots = state.wheelSlots.map(function (x) {
+          if (x.id === id) x.active = (x.active === false ? true : false);
+          return x;
+        });
+        persist();
+        render();
+      });
+    });
+
+    root.querySelectorAll("[data-del-slot]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = Number(this.getAttribute("data-del-slot"));
+        state.wheelSlots = state.wheelSlots.filter(function (x) { return x.id !== id; });
+        persist();
+        render();
+      });
+    });
+
+    var ctf = document.getElementById("contForm");
+    if (ctf) ctf.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var pid = document.getElementById("pId").value.trim();
+      var pname = document.getElementById("pName").value.trim();
+      var pts = Number(document.getElementById("pPts").value || 0);
+      if (!pid) return;
+      state.contestants.push({ id: pid, name: pname || pid, points: pts });
+      addLog("إضافة مشارك للمسابقة: " + pid);
+      persist();
+      render();
+    });
+
+    root.querySelectorAll("[data-add-pts]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var pid = this.getAttribute("data-add-pts");
+        state.contestants = state.contestants.map(function (x) {
+          if (String(x.id) === String(pid)) x.points = Number(x.points || 0) + 10;
+          return x;
+        });
+        persist();
+        render();
+      });
+    });
+
+    root.querySelectorAll("[data-del-cont]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var pid = this.getAttribute("data-del-cont");
+        state.contestants = state.contestants.filter(function (x) { return String(x.id) !== String(pid); });
+        persist();
+        render();
+      });
+    });
+
+    var btnForm = document.getElementById("btnForm");
+    if (btnForm) btnForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var lbl = document.getElementById("cbLabel").value.trim();
+      var url = document.getElementById("cbUrl").value.trim();
+      if (!lbl || !url) return;
+      state.customButtons.push({ id: Date.now(), label: lbl, url: url, active: true });
+      addLog("إضافة زر مخصص: " + lbl);
+      persist();
+      render();
+    });
+
+    root.querySelectorAll("[data-tog-btn]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = Number(this.getAttribute("data-tog-btn"));
+        state.customButtons = state.customButtons.map(function (x) {
+          if (x.id === id) x.active = (x.active === false ? true : false);
+          return x;
+        });
+        persist();
+        render();
+      });
+    });
+
+    root.querySelectorAll("[data-del-btn]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = Number(this.getAttribute("data-del-btn"));
+        state.customButtons = state.customButtons.filter(function (x) { return x.id !== id; });
+        persist();
+        render();
+      });
+    });
+
+    var faqForm = document.getElementById("faqForm");
+    if (faqForm) faqForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var q = document.getElementById("fQ").value.trim();
+      var a = document.getElementById("fA").value.trim();
+      if (!q || !a) return;
+      state.faqs.push({ id: Date.now(), q: q, a: a });
+      addLog("إضافة سؤال شائع: " + q);
+      persist();
+      render();
+    });
+
+    root.querySelectorAll("[data-del-faq]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = Number(this.getAttribute("data-del-faq"));
+        state.faqs = state.faqs.filter(function (x) { return x.id !== id; });
+        persist();
+        render();
+      });
+    });
+
+    var adsToggleBtn = document.getElementById("adsToggleBtn");
+    if (adsToggleBtn) adsToggleBtn.addEventListener("click", function () {
+      state.adsEnabled = !(state.adsEnabled !== false);
+      addLog(state.adsEnabled ? "تشغيل الإعلانات في المهام" : "إيقاف الإعلانات في المهام");
+      persist();
+      render();
+    });
+
+    var adForm = document.getElementById("adForm");
+    if (adForm) adForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var title = document.getElementById("adTitle").value.trim();
+      var url = document.getElementById("adUrl").value.trim();
+      var reward = document.getElementById("adReward").value.trim() || state.taskReward || "0.001";
+      if (!title) return;
+      state.adsList = state.adsList || [];
+      state.adsList.push({ id: Date.now(), title: title, url: url, reward: reward, active: true });
+      addLog("إضافة إعلان: " + title);
+      persist();
+      render();
+    });
+
+    root.querySelectorAll("[data-tog-ad]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = Number(this.getAttribute("data-tog-ad"));
+        state.adsList = (state.adsList || []).map(function (x) {
+          if (x.id === id) x.active = (x.active === false ? true : false);
+          return x;
+        });
+        persist();
+        render();
+      });
+    });
+
+    root.querySelectorAll("[data-del-ad]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = Number(this.getAttribute("data-del-ad"));
+        state.adsList = (state.adsList || []).filter(function (x) { return x.id !== id; });
+        persist();
+        render();
+      });
+    });
+
+    var tf = document.getElementById("taskForm");
+    if (tf) tf.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var title = document.getElementById("tTitle").value.trim();
+      var url = document.getElementById("tUrl").value.trim();
+      var reward = document.getElementById("tReward").value.trim() || state.taskReward || "0.001";
+      if (!title) return;
+      state.tasks.push({ id: Date.now(), title: title, url: url, reward: reward, active: true });
+      addLog("إضافة مهمة: " + title);
+      persist();
+      render();
+    });
+
+    root.querySelectorAll("[data-tog-task]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = Number(this.getAttribute("data-tog-task"));
+        state.tasks = state.tasks.map(function (x) {
+          if (x.id === id) x.active = (x.active === false ? true : false);
+          return x;
+        });
+        persist();
+        render();
+      });
+    });
+
+    root.querySelectorAll("[data-del-task]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = Number(this.getAttribute("data-del-task"));
+        state.tasks = state.tasks.filter(function (x) { return x.id !== id; });
+        persist();
+        render();
+      });
+    });
+
+    var cf = document.getElementById("chForm");
+    if (cf) cf.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = document.getElementById("cName").value.trim();
+      var url = document.getElementById("cUrl").value.trim();
+      if (!name || !url) return;
+      state.channels.push({ id: Date.now(), name: name, url: url, active: true });
+      addLog("إضافة قناة: " + name);
+      persist();
+      render();
+    });
+
+    root.querySelectorAll("[data-tog-ch]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = Number(this.getAttribute("data-tog-ch"));
+        state.channels = state.channels.map(function (x) {
+          if (x.id === id) x.active = (x.active === false ? true : false);
+          return x;
+        });
+        persist();
+        render();
+      });
+    });
+
+    root.querySelectorAll("[data-del-ch]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = Number(this.getAttribute("data-del-ch"));
+        state.channels = state.channels.filter(function (x) { return x.id !== id; });
+        persist();
+        render();
+      });
+    });
+
+    var uf = document.getElementById("userForm");
+    if (uf) uf.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var id = document.getElementById("uId").value.trim();
+      var name = document.getElementById("uName").value.trim();
+      var bal = Number(document.getElementById("uBal").value || 0);
+      if (!/^\d+$/.test(id)) return;
+      var existing = state.users.find(function (x) { return String(x.id) === id; });
+      if (existing) {
+        existing.name = name || existing.name;
+        existing.balance = bal;
+        addLog("تعديل مستخدم: " + id);
+      } else {
+        state.users.push({ id: id, name: name, balance: bal, banned: false });
+        addLog("إضافة مستخدم: " + id);
+      }
+      persist();
+      render();
+    });
+
+    var uSearchInput = document.getElementById("uSearchInput");
+    if (uSearchInput) uSearchInput.addEventListener("input", function () {
+      state.userSearch = this.value;
+      persist();
+      render();
+      var el = document.getElementById("uSearchInput");
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    });
+
+    root.querySelectorAll("[data-add-bal]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = this.getAttribute("data-add-bal");
+        state.users = state.users.map(function (x) {
+          if (String(x.id) === String(id)) x.balance = Number((Number(x.balance || 0) + 0.01).toFixed(4));
+          return x;
+        });
+        addLog("إضافة رصيد +0.01 للمستخدم " + id);
+        persist();
+        render();
+      });
+    });
+
+    root.querySelectorAll("[data-ban-u]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = this.getAttribute("data-ban-u");
+        state.users = state.users.map(function (x) {
+          if (String(x.id) === String(id)) {
+            x.banned = !x.banned;
+            addLog((x.banned ? "حظر " : "فك حظر ") + id);
+          }
+          return x;
+        });
+        persist();
+        render();
+      });
+    });
+
+    root.querySelectorAll("[data-del-u]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = this.getAttribute("data-del-u");
+        state.users = state.users.filter(function (x) { return String(x.id) !== String(id); });
+        addLog("حذف مستخدم " + id);
+        persist();
+        render();
+      });
+    });
+
+    var wdf = document.getElementById("wdForm");
+    if (wdf) wdf.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var uid = document.getElementById("wUid").value.trim();
+      var amt = document.getElementById("wAmt").value.trim();
+      var wal = document.getElementById("wWal").value.trim();
+      if (!uid || !amt) return;
+      state.withdrawals.push({ id: Date.now(), userId: uid, amount: amt, wallet: wal || "-", status: "pending" });
+      addLog("إضافة طلب سحب للمستخدم " + uid + " بمبلغ " + amt);
+      persist();
+      render();
+    });
+
+    var wSearchInput = document.getElementById("wSearchInput");
+    if (wSearchInput) wSearchInput.addEventListener("input", function () {
+      state.wdSearch = this.value;
+      persist();
+      render();
+      var el = document.getElementById("wSearchInput");
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    });
+
+    root.querySelectorAll("[data-w-ok]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = Number(this.getAttribute("data-w-ok"));
+        state.withdrawals = state.withdrawals.map(function (x) {
+          if (x.id === id) { x.status = "approved"; addLog("قبول طلب السحب #" + id); }
+          return x;
+        });
+        persist();
+        render();
+      });
+    });
+
+    root.querySelectorAll("[data-w-no]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = Number(this.getAttribute("data-w-no"));
+        state.withdrawals = state.withdrawals.map(function (x) {
+          if (x.id === id) { x.status = "rejected"; addLog("رفض طلب السحب #" + id); }
+          return x;
+        });
+        persist();
+        render();
+      });
+    });
+
+    var bcf = document.getElementById("bcForm");
+    if (bcf) bcf.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var title = document.getElementById("bTitle").value.trim();
+      var msg = document.getElementById("bMsg").value.trim();
+      if (!msg) return;
+      state.broadcasts.unshift({ id: Date.now(), title: title, msg: msg, date: new Date().toLocaleDateString() });
+      addLog("حفظ رسالة إذاعة: " + (title || "بدون عنوان"));
+      persist();
+      render();
+    });
+
+    root.querySelectorAll("[data-del-bc]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = Number(this.getAttribute("data-del-bc"));
+        state.broadcasts = state.broadcasts.filter(function (x) { return x.id !== id; });
+        persist();
+        render();
+      });
+    });
+
+    var af = document.getElementById("admForm");
+    if (af) af.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var id = document.getElementById("aId").value.trim();
+      var name = document.getElementById("aName").value.trim();
+      if (!/^\d+$/.test(id)) return;
+      state.admins.push({ id: id, name: name });
+      addLog("إضافة أدمن: " + id);
+      persist();
+      render();
+    });
+
+    root.querySelectorAll("[data-del-adm]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = this.getAttribute("data-del-adm");
+        state.admins = state.admins.filter(function (x) { return String(x.id) !== String(id); });
+        addLog("حذف أدمن: " + id);
+        persist();
+        render();
+      });
+    });
+
+    var clearLogsBtn = document.getElementById("clearLogsBtn");
+    if (clearLogsBtn) clearLogsBtn.addEventListener("click", function () {
+      state.logs = [];
+      persist();
+      render();
+    });
+
+    var bf = document.getElementById("botForm");
+    if (bf) bf.addEventListener("submit", function (e) {
+      e.preventDefault();
+      state.appName = (document.getElementById("bApp").value || "بوت التعدين").trim();
+      state.botToken = document.getElementById("bToken").value.trim();
+      state.ownerId = document.getElementById("bOwner").value.trim();
+      state.botUser = document.getElementById("bUser").value.trim().replace(/^@+/, "");
+      state.maintenanceMsg = document.getElementById("bMaint").value.trim();
+      var np = document.getElementById("bPass").value.trim();
+      if (np) state.pass = np;
+      addLog("تحديث بيانات البوت وربط config.py");
+      persist();
+      var ok = document.getElementById("bSaved");
+      if (ok) ok.textContent = "تم الحفظ ✓";
+      render();
+    });
+
+    var copyCfgBtn = document.getElementById("copyCfgBtn");
+    if (copyCfgBtn) copyCfgBtn.addEventListener("click", function () {
+      var txt = configText();
+      var msgEl = document.getElementById("cfgMsg");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () {
+          if (msgEl) msgEl.textContent = "تم نسخ config.py ✓";
+        }).catch(function () {
+          if (msgEl) msgEl.textContent = "انسخ الكود من المربع أعلاه";
+        });
+      } else if (msgEl) {
+        msgEl.textContent = "انسخ الكود من المربع أعلاه";
+      }
+    });
+
+    var dlCfg = document.getElementById("dlCfg");
+    if (dlCfg) dlCfg.addEventListener("click", function () {
+      var blob = new Blob([configText()], { type: "text/plain;charset=utf-8" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "config.py";
+      a.click();
+    });
+
+    var dlCfgJson = document.getElementById("dlCfgJson");
+    if (dlCfgJson) dlCfgJson.addEventListener("click", function () {
+      var blob = new Blob([configJsonText()], { type: "application/json;charset=utf-8" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "config.json";
+      a.click();
+    });
+
+    var dlJson = document.getElementById("dlJson");
+    if (dlJson) dlJson.addEventListener("click", function () {
+      var blob = new Blob([exportBackupText()], { type: "application/json;charset=utf-8" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "backup.json";
+      a.click();
+    });
+
+    var resetAll = document.getElementById("resetAll");
+    if (resetAll) resetAll.addEventListener("click", function () {
+      setItem("bot_panel_v5", "");
+      location.reload();
+    });
+  }
+
+  render();
+})();
 </script>
 </body>
-  </html>
+</html>
