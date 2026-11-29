@@ -71,6 +71,12 @@
 <body>
 <div id="app"></div>
 <script>
+window.addEventListener("error", function (ev) {
+  var el = document.getElementById("app");
+  if (el && !el.innerHTML.trim()) {
+    el.innerHTML = '<div style="padding:20px;color:#ff8585;background:#151e29;border:1px solid #2a394d;border-radius:12px;margin:16px;direction:ltr;text-align:left;font-family:monospace"><b>Runtime Error:</b><br>' + String(ev.message || ev.error || "") + (ev.lineno ? ("<br>Line: " + ev.lineno) : "") + '</div>';
+  }
+});
 (function () {
   "use strict";
   var mem = {};
@@ -86,6 +92,8 @@
     tab: "overview",
     lockMode: "owner",
     unlocked: false,
+    role: "owner",
+    activeAdmin: null,
     pass: "1234",
     isLive: true,
     maintenanceMsg: "البوت تحت الصيانة حالياً، سنعود قريباً.",
@@ -238,17 +246,22 @@
   }
 
   function renderLock() {
-    var isOwner = state.lockMode !== "admin";
+    var hasAdmins = Array.isArray(state.admins) && state.admins.length > 0;
+    var isAdminMode = hasAdmins && state.lockMode === "admin";
     return '<div class="lock-wrap"><form class="lock-card" id="lockForm">' +
       '<h1>🔒 لوحة تحكم البوت</h1>' +
-      '<p>اختر طريقة الدخول (كلمة السر الافتراضية: 1234).</p>' +
-      '<div class="mode-tabs">' +
-      '<button type="button" class="mode-btn' + (isOwner ? " on" : "") + '" id="mOwner">دخول المالك</button>' +
-      '<button type="button" class="mode-btn' + (!isOwner ? " on" : "") + '" id="mAdmin">دخول الأدمن</button>' +
-      '</div>' +
-      (isOwner
+      '<p>' + (hasAdmins
+        ? 'اللوحة للمالك، وللأدمن المضافين من قِبل المالك فقط.'
+        : 'اللوحة مخصصة للمالك (كلمة السر الافتراضية: 1234).') + '</p>' +
+      (hasAdmins
+        ? '<div class="mode-tabs">' +
+          '<button type="button" class="mode-btn' + (!isAdminMode ? " on" : "") + '" id="mOwner">دخول المالك</button>' +
+          '<button type="button" class="mode-btn' + (isAdminMode ? " on" : "") + '" id="mAdmin">دخول الأدمن (' + state.admins.length + ')</button>' +
+          '</div>'
+        : '') +
+      (!isAdminMode
         ? '<div class="field"><label class="label">كلمة السر</label><input id="pwInput" type="password" class="input ltr" placeholder="1234"></div>'
-        : '<div class="field"><label class="label">Telegram ID</label><input id="admInput" class="input ltr" inputmode="numeric" placeholder="123456789"></div>') +
+        : '<div class="field"><label class="label">Telegram ID للأدمن المضاف</label><input id="admInput" class="input ltr" inputmode="numeric" placeholder="123456789"></div>') +
       '<div id="lockErr" class="err"></div>' +
       '<button type="submit" class="btn-primary" style="width:100%">دخول اللوحة</button>' +
       '</form></div>';
@@ -505,38 +518,63 @@
         lf.addEventListener("submit", function (e) {
           e.preventDefault();
           var err = document.getElementById("lockErr");
-          if (state.lockMode === "admin") {
+          var hasAdmins = Array.isArray(state.admins) && state.admins.length > 0;
+          if (hasAdmins && state.lockMode === "admin") {
             var aid = (document.getElementById("admInput").value || "").trim();
-            var found = state.admins.some(function (x) { return String(x.id) === aid; });
-            if (aid && found) { state.unlocked = true; addLog("دخول الأدمن " + aid); persist(); render(); }
-            else if (err) err.textContent = "هذا الـ ID غير مضاف كأدمن";
+            var admObj = state.admins.find(function (x) { return String(x.id) === aid; });
+            if (aid && admObj) {
+              state.unlocked = true;
+              state.role = "admin";
+              state.activeAdmin = admObj;
+              addLog("دخول الأدمن: " + (admObj.name || aid) + " (" + aid + ")");
+              persist();
+              render();
+            } else if (err) {
+              err.textContent = "هذا الـ ID غير مضاف كأدمن من قِبل المالك";
+            }
           } else {
             var pw = document.getElementById("pwInput").value;
-            if (pw === state.pass) { state.unlocked = true; addLog("دخول المالك"); persist(); render(); }
-            else if (err) err.textContent = "كلمة السر غير صحيحة";
+            if (pw === state.pass) {
+              state.unlocked = true;
+              state.role = "owner";
+              state.activeAdmin = null;
+              addLog("دخول المالك");
+              persist();
+              render();
+            } else if (err) {
+              err.textContent = "كلمة السر غير صحيحة";
+            }
           }
         });
       }
       return;
     }
 
-    var tabs = [
-      { id: "overview", label: "نظرة عامة" },
-      { id: "mining", label: "التعدين والحدود" },
-      { id: "contest", label: "المسابقة والعجلة" },
-      { id: "extras", label: "الأزرار و FAQ" },
-      { id: "tasks", label: "المهام" },
-      { id: "channels", label: "القنوات" },
-      { id: "users", label: "المستخدمون" },
-      { id: "withdrawals", label: "السحوبات" },
-      { id: "broadcast", label: "الإذاعة" },
-      { id: "admins", label: "الأدمن" },
-      { id: "logs", label: "سجل العمليات" },
-      { id: "botlink", label: "ربط البوت / config.py" }
+    var isOwnerRole = state.role !== "admin";
+    var allTabs = [
+      { id: "overview", label: "نظرة عامة", ownerOnly: false },
+      { id: "mining", label: "التعدين والحدود", ownerOnly: false },
+      { id: "contest", label: "المسابقة والعجلة", ownerOnly: false },
+      { id: "extras", label: "الأزرار و FAQ", ownerOnly: false },
+      { id: "tasks", label: "المهام", ownerOnly: false },
+      { id: "channels", label: "القنوات", ownerOnly: false },
+      { id: "users", label: "المستخدمون", ownerOnly: false },
+      { id: "withdrawals", label: "السحوبات", ownerOnly: false },
+      { id: "broadcast", label: "الإذاعة", ownerOnly: false },
+      { id: "admins", label: "الأدمن", ownerOnly: true },
+      { id: "logs", label: "سجل العمليات", ownerOnly: false },
+      { id: "botlink", label: "ربط البوت / config.py", ownerOnly: true }
     ];
+    var tabs = allTabs.filter(function (t) { return !t.ownerOnly || isOwnerRole; });
+    if (!tabs.some(function (t) { return t.id === state.tab; })) {
+      state.tab = "overview";
+    }
+    var roleBadge = isOwnerRole
+      ? "المالك"
+      : ("أدمن: " + ((state.activeAdmin && state.activeAdmin.name) ? state.activeAdmin.name : (state.activeAdmin && state.activeAdmin.id) ? state.activeAdmin.id : ""));
 
     root.innerHTML = '<div class="wrap">' +
-      '<div class="topbar"><div><h1>⚙️ ' + esc(state.appName) + '</h1><small>@' + esc(state.botUser) + '</small></div>' +
+      '<div class="topbar"><div><h1>⚙️ ' + esc(state.appName) + '</h1><small>@' + esc(state.botUser) + ' — صلاحية: ' + esc(roleBadge) + '</small></div>' +
       '<button type="button" class="btn-ghost" id="lockBtn">قفل</button></div>' +
       '<div class="nav">' + tabs.map(function (t) {
         return '<button type="button" class="nav-btn' + (state.tab === t.id ? " active" : "") + '" data-tab="' + t.id + '">' + t.label + '</button>';
@@ -553,7 +591,7 @@
     });
 
     var lockBtn = document.getElementById("lockBtn");
-    if (lockBtn) lockBtn.addEventListener("click", function () { state.unlocked = false; persist(); render(); });
+    if (lockBtn) lockBtn.addEventListener("click", function () { state.unlocked = false; state.role = "owner"; state.activeAdmin = null; state.lockMode = "owner"; persist(); render(); });
 
     var liveBtn = document.getElementById("liveBtn");
     if (liveBtn) liveBtn.addEventListener("click", function () {
@@ -983,6 +1021,7 @@
       btn.addEventListener("click", function () {
         var id = this.getAttribute("data-del-adm");
         state.admins = state.admins.filter(function (x) { return String(x.id) !== String(id); });
+        if (state.role === "admin" && state.activeAdmin && String(state.activeAdmin.id) === String(id)) { state.unlocked = false; state.role = "owner"; state.activeAdmin = null; }
         addLog("حذف أدمن: " + id);
         persist();
         render();
