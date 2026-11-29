@@ -46,6 +46,7 @@
   .label{display:block;font-size:13px;font-weight:700;margin-bottom:6px;}
   .input{width:100%;border:1px solid var(--line);background:var(--card-2);color:var(--text);border-radius:10px;padding:10px 12px;font-size:14px;min-height:42px;}
   textarea.input{min-height:80px;resize:vertical;}
+  textarea.code-box{min-height:240px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12.5px;line-height:1.55;white-space:pre;overflow-x:auto;tab-size:2;}
   .ltr{direction:ltr;text-align:left;}
   .btn-primary{border:none;background:var(--accent);color:#fff;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:700;}
   .btn-ghost{border:1px solid var(--line);background:var(--card-2);color:var(--text);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600;}
@@ -128,6 +129,9 @@ window.addEventListener("error", function (ev) {
     customButtons: [],
     faqs: [],
     extraConfig: {},
+    codeTargetPath: "index.html",
+    codeDraft: "",
+    codeCommitMsg: "Update code from general panel",
     adsEnabled: true,
     adsList: [
       { id: 1, title: "إعلان راعي البوت", url: "https://t.me/MiningBotChannel", reward: "0.001", active: true }
@@ -144,7 +148,7 @@ window.addEventListener("error", function (ev) {
     broadcasts: [],
     logs: [],
     ghToken: "",
-    ghOwner: "smail22567-design",
+    ghOwner: "smailsmail22567-design",
     ghRepo: "Netflix-3",
     ghBranch: "main"
   };
@@ -190,6 +194,91 @@ window.addEventListener("error", function (ev) {
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function encodeUtf8Base64(str) {
+    var bytes = new TextEncoder().encode(str);
+    var bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function decodeBase64Utf8(b64) {
+    var clean = String(b64 || "").replace(/\n/g, "");
+    var bin = atob(clean);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function cleanRepoPath(p) {
+    return String(p || "").trim().replace(/^\/+/, "");
+  }
+
+  function getGhContext() {
+    var token = (state.ghToken || "").trim();
+    var owner = (state.ghOwner || "").trim();
+    var repo = (state.ghRepo || "").trim();
+    var branch = (state.ghBranch || "main").trim() || "main";
+    if (!token || !owner || !repo) {
+      throw new Error("أضف Token وبيانات المستودع أولاً في تبويب (ربط GitHub).");
+    }
+    return {
+      token: token,
+      owner: owner,
+      repo: repo,
+      branch: branch,
+      headers: {
+        "Authorization": "Bearer " + token,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+      }
+    };
+  }
+
+  async function fetchRepoFile(filePath) {
+    var gh = getGhContext();
+    var cleanPath = cleanRepoPath(filePath);
+    if (!cleanPath) throw new Error("حدد مسار الملف أولاً.");
+    var url = "https://api.github.com/repos/" + encodeURIComponent(gh.owner) + "/" + encodeURIComponent(gh.repo) + "/contents/" + cleanPath.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(gh.branch);
+    var res = await fetch(url, { headers: gh.headers });
+    if (res.status === 404) {
+      return { exists: false, sha: null, content: "" };
+    }
+    if (!res.ok) {
+      var errTxt = await res.text();
+      throw new Error("فشل جلب الملف (" + res.status + "): " + errTxt);
+    }
+    var data = await res.json();
+    return {
+      exists: true,
+      sha: data.sha || null,
+      content: data.content ? decodeBase64Utf8(data.content) : ""
+    };
+  }
+
+  async function pushRepoFile(filePath, contentStr, commitMessage) {
+    var gh = getGhContext();
+    var cleanPath = cleanRepoPath(filePath);
+    if (!cleanPath) throw new Error("حدد مسار الملف أولاً.");
+    var current = await fetchRepoFile(cleanPath);
+    var url = "https://api.github.com/repos/" + encodeURIComponent(gh.owner) + "/" + encodeURIComponent(gh.repo) + "/contents/" + cleanPath.split("/").map(encodeURIComponent).join("/");
+    var body = {
+      message: (commitMessage || ("Update " + cleanPath + " from panel")).trim(),
+      content: encodeUtf8Base64(contentStr),
+      branch: gh.branch
+    };
+    if (current.sha) body.sha = current.sha;
+    var putRes = await fetch(url, {
+      method: "PUT",
+      headers: gh.headers,
+      body: JSON.stringify(body)
+    });
+    if (!putRes.ok) {
+      var errPut = await putRes.text();
+      throw new Error("فشل تحديث الملف (" + putRes.status + "): " + errPut);
+    }
+    return cleanPath;
   }
 
   function buildConfigObj() {
@@ -261,12 +350,9 @@ window.addEventListener("error", function (ev) {
       }
 
       var jsonStr = JSON.stringify(buildConfigObj(), null, 2);
-      var bytes = new TextEncoder().encode(jsonStr);
-      var bin = "";
-      for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
       var body = {
         message: "Sync config.json from panel",
-        content: btoa(bin),
+        content: encodeUtf8Base64(jsonStr),
         branch: branch
       };
       if (sha) body.sha = sha;
@@ -357,22 +443,26 @@ window.addEventListener("error", function (ev) {
       return '<form class="card" id="ghForm"><h2>ربط اللوحة بالبوت تلقائياً عبر GitHub</h2>' +
         '<p style="color:#95a7bd;font-size:13px;line-height:1.7;margin-top:0">عند حفظ التوكن وبيانات المستودع، أي إضافة أو حذف أو تعديل داخل اللوحة يحدّث ملف <code>config.json</code> في المستودع فوراً ليقرأه البوت.</p>' +
         '<div class="field"><label class="label">GitHub Personal Access Token (صلاحية Contents Read/Write)</label><input id="ghTokenInp" type="password" class="input ltr" value="' + esc(state.ghToken || "") + '" placeholder="github_pat_... أو ghp_..."></div>' +
-        '<div class="field"><label class="label">اسم حساب المالك على GitHub</label><input id="ghOwnerInp" class="input ltr" value="' + esc(state.ghOwner || "") + '" placeholder="smail22567-design"></div>' +
+        '<div class="field"><label class="label">اسم حساب المالك على GitHub</label><input id="ghOwnerInp" class="input ltr" value="' + esc(state.ghOwner || "") + '" placeholder="smailsmail22567-design"></div>' +
         '<div class="field"><label class="label">اسم المستودع (Repository)</label><input id="ghRepoInp" class="input ltr" value="' + esc(state.ghRepo || "") + '" placeholder="Netflix-3"></div>' +
         '<div class="field"><label class="label">الفرع (Branch)</label><input id="ghBranchInp" class="input ltr" value="' + esc(state.ghBranch || "main") + '" placeholder="main"></div>' +
         '<div class="row"><button type="submit" class="btn-primary">حفظ ومزامنة الآن</button><button type="button" class="btn-green" id="forceSyncNowBtn">مزامنة فورية</button><span id="ghSaved" class="ok"></span></div></form>';
     }
 
     if (state.tab === "general") {
-      var rows = Object.keys(state.extraConfig || {}).map(function (k) {
-        return '<div class="item"><div><b>' + esc(k) + '</b>: <span dir="ltr">' + esc(JSON.stringify(state.extraConfig[k])) + '</span></div>' +
-          '<button type="button" class="btn-red" data-del-ex="' + esc(k) + '">حذف</button></div>';
-      }).join("");
-      return '<form class="card" id="genForm"><h2>تعديلات عامة (مزامنة تلقائية مع config.json)</h2>' +
-        '<div class="field"><label class="label">اسم الإعداد / المفتاح (مثال: WELCOME_MSG أو SHOW_BANNER)</label><input id="exKey" class="input ltr" placeholder="WELCOME_MSG"></div>' +
-        '<div class="field"><label class="label">القيمة (نص أو رقم أو true/false أو JSON)</label><input id="exVal" class="input ltr" placeholder="أهلاً بك في البوت"></div>' +
-        '<div class="row"><button type="submit" class="btn-primary">حفظ وتحديث في المستودع</button><span id="exSaved" class="ok"></span></div></form>' +
-        (rows || '<div class="card">لا توجد تعديلات عامة مضافة بعد.</div>');
+      return '<div class="card"><h2>تعديلات عامة — تحديث كود أو ملف في المستودع مباشرة</h2>' +
+        '<p style="color:#95a7bd;font-size:13px;line-height:1.7;margin-top:0">اختر مسار الملف الذي تريد تعديله أو تحديثه (مثلاً <code>index.html</code> أو <code>bot.py</code> أو <code>config.json</code>)، اجلب محتواه أو ضع الكود الجديد في الخانة، ثم اضغط <b>تحديث الملف في المستودع</b> ليُحدّث الكود تلقائياً من المستودع.</p>' +
+        '<div class="field"><label class="label">مسار الملف في المستودع</label>' +
+        '<input id="codePathInp" class="input ltr" value="' + esc(state.codeTargetPath || "index.html") + '" placeholder="index.html"></div>' +
+        '<div class="field"><label class="label">وصف التعديل (Commit Message)</label>' +
+        '<input id="codeMsgInp" class="input ltr" value="' + esc(state.codeCommitMsg || "Update code from general panel") + '" placeholder="Update code from general panel"></div>' +
+        '<div class="field"><label class="label">خانة الكود / التعديل المطلوب</label>' +
+        '<textarea id="codeEditorArea" class="input code-box ltr" placeholder="اضغط (جلب الكود الحالي) أو ضع الكود الجديد هنا...">' + esc(state.codeDraft || "") + '</textarea></div>' +
+        '<div class="row">' +
+        '<button type="button" class="btn-ghost" id="pullCodeBtn">جلب الكود الحالي من المستودع</button>' +
+        '<button type="button" class="btn-green" id="pushCodeBtn">تحديث الملف في المستودع الآن</button>' +
+        '<span id="codeStatusMsg" class="ok"></span>' +
+        '</div></div>';
     }
 
     if (state.tab === "mining") {
@@ -663,7 +753,7 @@ window.addEventListener("error", function (ev) {
       { id: "mining", label: "التعدين والحدود", ownerOnly: false },
       { id: "contest", label: "المسابقة والعجلة", ownerOnly: false },
       { id: "extras", label: "الأزرار و FAQ", ownerOnly: false },
-      { id: "general", label: "تعديلات عامة", ownerOnly: false },
+      { id: "general", label: "تعديلات عامة", ownerOnly: true },
       { id: "tasks", label: "المهام", ownerOnly: false },
       { id: "channels", label: "القنوات", ownerOnly: false },
       { id: "users", label: "المستخدمون", ownerOnly: false },
@@ -729,36 +819,62 @@ window.addEventListener("error", function (ev) {
       syncConfigToGitHub();
     });
 
-    var genForm = document.getElementById("genForm");
-    if (genForm) genForm.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var k = (document.getElementById("exKey").value || "").trim();
-      var raw = (document.getElementById("exVal").value || "").trim();
-      if (!k) return;
-      var parsedVal = raw;
-      if (raw === "true") parsedVal = true;
-      else if (raw === "false") parsedVal = false;
-      else if (raw !== "" && !isNaN(Number(raw))) parsedVal = Number(raw);
-      else {
-        try { parsedVal = JSON.parse(raw); } catch (_) { parsedVal = raw; }
-      }
-      state.extraConfig = state.extraConfig || {};
-      state.extraConfig[k] = parsedVal;
-      addLog("تعديل عام: " + k);
-      persist(true);
-      render();
+    var codePathInp = document.getElementById("codePathInp");
+    var codeMsgInp = document.getElementById("codeMsgInp");
+    var codeEditorArea = document.getElementById("codeEditorArea");
+    var codeStatusMsg = document.getElementById("codeStatusMsg");
+
+    if (codePathInp) codePathInp.addEventListener("input", function () {
+      state.codeTargetPath = this.value;
+      persist(false);
+    });
+    if (codeMsgInp) codeMsgInp.addEventListener("input", function () {
+      state.codeCommitMsg = this.value;
+      persist(false);
+    });
+    if (codeEditorArea) codeEditorArea.addEventListener("input", function () {
+      state.codeDraft = this.value;
+      persist(false);
     });
 
-    root.querySelectorAll("[data-del-ex]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var k = this.getAttribute("data-del-ex");
-        if (state.extraConfig && Object.prototype.hasOwnProperty.call(state.extraConfig, k)) {
-          delete state.extraConfig[k];
-          addLog("حذف تعديل عام: " + k);
-          persist(true);
-          render();
-        }
-      });
+    var pullCodeBtn = document.getElementById("pullCodeBtn");
+    if (pullCodeBtn) pullCodeBtn.addEventListener("click", async function () {
+      var target = cleanRepoPath(state.codeTargetPath || "index.html");
+      try {
+        showSyncStatus("جارٍ جلب محتوى " + target + " من GitHub...", "");
+        var res = await fetchRepoFile(target);
+        state.codeTargetPath = target;
+        state.codeDraft = res.content;
+        persist(false);
+        if (codeEditorArea) codeEditorArea.value = res.content;
+        if (codeStatusMsg) codeStatusMsg.textContent = res.exists ? ("تم جلب " + target + " ✓") : "الملف غير موجود بعد (يمكن إنشاؤه بالرفع)";
+        showSyncStatus(res.exists ? ("تم جلب " + target + " بنجاح ✓") : ("الملف " + target + " غير موجود بعد في المستودع"), "ok");
+      } catch (err) {
+        if (codeStatusMsg) codeStatusMsg.textContent = "";
+        showSyncStatus("خطأ الجلب: " + (err && err.message ? err.message : err), "err");
+      }
+    });
+
+    var pushCodeBtn = document.getElementById("pushCodeBtn");
+    if (pushCodeBtn) pushCodeBtn.addEventListener("click", async function () {
+      var target = cleanRepoPath(state.codeTargetPath || "index.html");
+      var contentVal = codeEditorArea ? codeEditorArea.value : (state.codeDraft || "");
+      var msgVal = (codeMsgInp ? codeMsgInp.value : state.codeCommitMsg) || ("Update " + target + " from general panel");
+      state.codeTargetPath = target;
+      state.codeDraft = contentVal;
+      state.codeCommitMsg = msgVal;
+      persist(false);
+      try {
+        showSyncStatus("جارٍ تحديث " + target + " في GitHub...", "");
+        await pushRepoFile(target, contentVal, msgVal);
+        addLog("تحديث ملف الكود في المستودع: " + target);
+        persist(false);
+        if (codeStatusMsg) codeStatusMsg.textContent = "تم تحديث " + target + " في المستودع ✓";
+        showSyncStatus("تم تحديث " + target + " في المستودع بنجاح ✓", "ok");
+      } catch (err) {
+        if (codeStatusMsg) codeStatusMsg.textContent = "";
+        showSyncStatus("خطأ التحديث: " + (err && err.message ? err.message : err), "err");
+      }
     });
 
     var mf = document.getElementById("miningForm");
