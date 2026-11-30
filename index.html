@@ -737,7 +737,7 @@
       <div id="sub-channels" class="subpanel card">
         <h3 class="card-title" style="margin-bottom:12px;">إضافة قناة أو مهمة</h3>
         <label>اسم القناة / المهمة: <input id="adm-task-title" type="text" placeholder="مثال: قناة التحديثات" /></label>
-        <label>رابط القناة أو المهمة: <input id="adm-task-url" type="text" placeholder="https://t.me/channel أو @channel" /></label>
+        <label>معرّف القناة (@channel) أو رابطها: <input id="adm-task-url" type="text" placeholder="https://t.me/channel أو @channel" /></label>
         <label>مكافأة المهمة العادية ($): <input id="adm-task-single-reward" type="number" step="0.0001" placeholder="0.001" /></label>
 
         <div class="switch-row">
@@ -829,7 +829,10 @@
 
     const currentTgUser = tg?.initDataUnsafe?.user;
     const isTelegramWebApp = Boolean(currentTgUser?.id);
-    const tgUserId = String(currentTgUser?.id || (location.hostname.includes('localhost') || location.protocol === 'file:' ? OWNER_ID : `guest_${Math.abs(hashStr(navigator.userAgent)).toString().slice(0, 8)}`)).trim();
+    const tgUserId = String(
+      currentTgUser?.id ||
+      (location.hostname.includes('localhost') || location.protocol === 'file:' ? OWNER_ID : `guest_${Math.abs(hashStr(navigator.userAgent)).toString().slice(0, 8)}`)
+    ).trim();
 
     function hashStr(str) {
       let h = 0;
@@ -852,6 +855,26 @@
       if (!b) return;
       b.textContent = ok ? 'JSONBin متصل' : 'محلي فقط';
       b.className = ok ? 'badge' : 'badge danger';
+    }
+
+    function createEmptyProfile() {
+      return {
+        balance: 0,
+        wheel_points: 0,
+        contest_points: 0,
+        referrals_count: 0,
+        referred_by: '',
+        mining_active: false,
+        mining_start_ts: 0,
+        last_daily_ts: 0,
+        ads_today: 0,
+        spins_today: 0,
+        day: new Date().toISOString().slice(0, 10),
+        completed_tasks: [],
+        joined_force_ids: [],
+        first_entry_verified: false,
+        history: []
+      };
     }
 
     const defaultState = {
@@ -888,57 +911,58 @@
       },
       admins: [...FIXED_ADMINS],
       users: [],
-      user: {
-        balance: 0,
-        wheel_points: 0,
-        contest_points: 0,
-        referrals_count: 0,
-        referred_by: '',
-        referral_credited: false,
-        mining_active: false,
-        mining_start_ts: 0,
-        last_daily_ts: 0,
-        ads_today: 0,
-        spins_today: 0,
-        day: new Date().toISOString().slice(0, 10),
-        completed_tasks: [],
-        joined_force_ids: [],
-        first_entry_verified: false,
-        history: []
-      },
+      profiles: {},
+      user: createEmptyProfile(),
       tasks: [
         { id: 1, title: 'اشترك في قناة التحديثات', url: 'https://t.me/telegram', reward: 0.001, required: false }
       ],
       withdrawals: []
     };
 
-    const state = JSON.parse(localStorage.getItem('tg_webapp_jsonbin_v1') || 'null') || defaultState;
-    state.cloud = { ...defaultState.cloud, ...state.cloud };
-    state.cloud.bin_id = cleanCredential(JSONBIN_DEFAULT_BIN_ID) || cleanCredential(state.cloud.bin_id);
-    state.cloud.api_key = cleanCredential(JSONBIN_DEFAULT_API_KEY) || cleanCredential(state.cloud.api_key);
-    state.settings = { ...defaultState.settings, ...state.settings };
-    state.bot_file = { ...defaultState.bot_file, ...state.bot_file };
-    state.user = { ...defaultState.user, ...state.user };
-    state.admins = Array.from(new Set([
-      ...FIXED_ADMINS,
-      ...(Array.isArray(state.admins) ? state.admins.map(x => String(x).trim()).filter(Boolean) : [])
-    ]));
-    state.users = Array.isArray(state.users) ? state.users : [];
-    state.tasks = Array.isArray(state.tasks) ? state.tasks : defaultState.tasks;
-    state.withdrawals = Array.isArray(state.withdrawals) ? state.withdrawals : [];
+    const rawSaved = JSON.parse(localStorage.getItem('tg_webapp_jsonbin_v1') || 'null') || defaultState;
+    const state = {
+      ...defaultState,
+      ...rawSaved,
+      cloud: {
+        bin_id: cleanCredential(JSONBIN_DEFAULT_BIN_ID) || cleanCredential(rawSaved.cloud?.bin_id),
+        api_key: cleanCredential(JSONBIN_DEFAULT_API_KEY) || cleanCredential(rawSaved.cloud?.api_key)
+      },
+      settings: { ...defaultState.settings, ...(rawSaved.settings || {}) },
+      bot_file: { ...defaultState.bot_file, ...(rawSaved.bot_file || {}) },
+      admins: Array.from(new Set([
+        ...FIXED_ADMINS,
+        ...(Array.isArray(rawSaved.admins) ? rawSaved.admins.map(x => String(x).trim()).filter(Boolean) : [])
+      ])),
+      users: Array.isArray(rawSaved.users) ? rawSaved.users : [],
+      profiles: (rawSaved.profiles && typeof rawSaved.profiles === 'object') ? rawSaved.profiles : {},
+      tasks: Array.isArray(rawSaved.tasks) && rawSaved.tasks.length ? rawSaved.tasks : defaultState.tasks,
+      withdrawals: Array.isArray(rawSaved.withdrawals) ? rawSaved.withdrawals : []
+    };
+
+    function loadActiveUserProfile() {
+      const existing = state.profiles[tgUserId];
+      if (!existing && rawSaved.user && String(rawSaved.last_active_user_id || '') === tgUserId) {
+        state.profiles[tgUserId] = { ...createEmptyProfile(), ...rawSaved.user };
+      }
+      state.profiles[tgUserId] = { ...createEmptyProfile(), ...(state.profiles[tgUserId] || {}) };
+      state.user = state.profiles[tgUserId];
+      state.last_active_user_id = tgUserId;
+
+      const todayStr = new Date().toISOString().slice(0, 10);
+      if (state.user.day !== todayStr) {
+        state.user.ads_today = 0;
+        state.user.spins_today = 0;
+        state.user.day = todayStr;
+      }
+    }
+
+    loadActiveUserProfile();
 
     function isCurrentUserAdmin() {
       if (!isTelegramWebApp && !location.hostname.includes('localhost') && location.protocol !== 'file:') {
         return false;
       }
       return FIXED_ADMINS.includes(tgUserId) || state.admins.some(a => String(a).trim() === tgUserId);
-    }
-
-    const todayStr = new Date().toISOString().slice(0, 10);
-    if (state.user.day !== todayStr) {
-      state.user.ads_today = 0;
-      state.user.spins_today = 0;
-      state.user.day = todayStr;
     }
 
     function buildBotFilePayload() {
@@ -964,8 +988,8 @@
         };
         state.users.unshift(rec);
       } else {
-        if (fallbackName) rec.name = fallbackName;
-        if (fallbackUsername) rec.username = String(fallbackUsername).replace(/^@+/, '');
+        if (cleanId === tgUserId && fallbackName) rec.name = fallbackName;
+        if (cleanId === tgUserId && fallbackUsername) rec.username = String(fallbackUsername).replace(/^@+/, '');
         rec.referrals = Math.max(0, Number(rec.referrals || 0));
         rec.balance = Math.max(0, Number(rec.balance || 0));
         rec.referred_by = String(rec.referred_by || '');
@@ -973,32 +997,25 @@
       return rec;
     }
 
-    function syncUserToList() {
+    function syncCurrentUserRecord() {
       const rec = ensureUserRecord(
         tgUserId,
         currentTgUser?.first_name || (isTelegramWebApp ? 'مستخدم تليجرام' : `زائر ${tgUserId}`),
         currentTgUser?.username || ''
       );
       if (rec) {
-        rec.balance = Number(state.user.balance ?? rec.balance ?? 0);
-        rec.referrals = Math.max(Number(state.user.referrals_count || 0), Number(rec.referrals || 0));
+        rec.balance = Math.max(0, Number(state.user.balance ?? rec.balance ?? 0));
+        rec.referrals = Math.max(0, Number(state.user.referrals_count ?? rec.referrals ?? 0));
+        state.user.balance = rec.balance;
         state.user.referrals_count = rec.referrals;
         if (state.user.referred_by && !rec.referred_by) {
           rec.referred_by = state.user.referred_by;
-        }
-      }
-      state.bot_file.content = buildBotFilePayload();
-    }
-
-    function pullMyRecordFromList() {
-      const rec = state.users.find(u => String(u.id).trim() === tgUserId);
-      if (rec) {
-        state.user.balance = Number(rec.balance ?? state.user.balance ?? 0);
-        state.user.referrals_count = Math.max(Number(state.user.referrals_count || 0), Number(rec.referrals || 0));
-        if (rec.referred_by && !state.user.referred_by) {
+        } else if (rec.referred_by && !state.user.referred_by) {
           state.user.referred_by = String(rec.referred_by);
         }
       }
+      state.profiles[tgUserId] = state.user;
+      state.bot_file.content = buildBotFilePayload();
     }
 
     function extractReferralId() {
@@ -1031,7 +1048,6 @@
       if (state.user.referred_by || (myRec && myRec.referred_by)) return false;
 
       state.user.referred_by = refParam;
-      state.user.referral_credited = true;
       if (myRec) myRec.referred_by = refParam;
 
       const inviter = ensureUserRecord(refParam, `مستخدم ${refParam}`, '');
@@ -1041,23 +1057,36 @@
         if (refBonus > 0) {
           inviter.balance = Number((Number(inviter.balance || 0) + refBonus).toFixed(6));
         }
+        if (refParam === tgUserId) {
+          state.user.referrals_count = inviter.referrals;
+          state.user.balance = inviter.balance;
+        }
       }
 
       addLog(`تم الانضمام عبر إحالة: ${refParam}`);
+      state.profiles[tgUserId] = state.user;
       state.bot_file.content = buildBotFilePayload();
       return true;
     }
 
-    function mergeUsersList(cloudUsers, localUsers) {
+    function mergeCloudUsers(cloudUsers, localUsers) {
       const map = new Map();
-      const listA = Array.isArray(cloudUsers) ? cloudUsers : [];
-      const listB = Array.isArray(localUsers) ? localUsers : [];
-
-      for (const item of [...listA, ...listB]) {
+      for (const item of (Array.isArray(cloudUsers) ? cloudUsers : [])) {
         if (!item || !item.id) continue;
         const id = String(item.id).trim();
-        const existing = map.get(id);
-        if (!existing) {
+        map.set(id, {
+          id,
+          name: String(item.name || 'مستخدم'),
+          username: String(item.username || '').replace(/^@+/, ''),
+          referrals: Math.max(0, Number(item.referrals || 0)),
+          balance: Math.max(0, Number(item.balance || 0)),
+          referred_by: String(item.referred_by || '')
+        });
+      }
+      for (const item of (Array.isArray(localUsers) ? localUsers : [])) {
+        if (!item || !item.id) continue;
+        const id = String(item.id).trim();
+        if (!map.has(id)) {
           map.set(id, {
             id,
             name: String(item.name || 'مستخدم'),
@@ -1066,19 +1095,8 @@
             balance: Math.max(0, Number(item.balance || 0)),
             referred_by: String(item.referred_by || '')
           });
-        } else {
-          existing.name = item.name || existing.name;
-          existing.username = String(item.username || existing.username || '').replace(/^@+/, '');
-          existing.referrals = Math.max(existing.referrals, Number(item.referrals || 0));
-          if (id === tgUserId) {
-            existing.balance = Math.max(0, Number(state.user.balance ?? item.balance ?? existing.balance));
-          } else {
-            existing.balance = Math.max(existing.balance, Number(item.balance || 0));
-          }
-          existing.referred_by = existing.referred_by || String(item.referred_by || '');
         }
       }
-
       return Array.from(map.values());
     }
 
@@ -1149,7 +1167,7 @@
     }
 
     function saveState(syncCloud = true) {
-      syncUserToList();
+      syncCurrentUserRecord();
       localStorage.setItem('tg_webapp_jsonbin_v1', JSON.stringify(state));
       if (syncCloud) {
         return pushCloudState();
@@ -1708,12 +1726,18 @@
       } else {
         state.admins = Array.from(new Set([...FIXED_ADMINS, ...state.admins]));
       }
-      state.users = mergeUsersList(cloud.users, state.users);
+      state.users = mergeCloudUsers(cloud.users, state.users);
       if (Array.isArray(cloud.tasks) && cloud.tasks.length) state.tasks = cloud.tasks;
-      if (Array.isArray(cloud.withdrawals) && cloud.withdrawals.length) state.withdrawals = cloud.withdrawals;
+      if (Array.isArray(cloud.withdrawals)) state.withdrawals = cloud.withdrawals;
 
-      pullMyRecordFromList();
-      syncUserToList();
+      const myCloudRec = state.users.find(u => String(u.id).trim() === tgUserId);
+      if (myCloudRec) {
+        state.user.balance = Number(myCloudRec.balance ?? state.user.balance ?? 0);
+        state.user.referrals_count = Number(myCloudRec.referrals ?? state.user.referrals_count ?? 0);
+        if (myCloudRec.referred_by) state.user.referred_by = String(myCloudRec.referred_by);
+      }
+
+      state.profiles[tgUserId] = state.user;
       localStorage.setItem('tg_webapp_jsonbin_v1', JSON.stringify(state));
       render();
       return true;
@@ -1759,7 +1783,12 @@
         state.withdrawals = parsed.withdrawals;
       }
 
-      pullMyRecordFromList();
+      const myRec = state.users.find(u => String(u.id).trim() === tgUserId);
+      if (myRec) {
+        state.user.balance = Number(myRec.balance || 0);
+        state.user.referrals_count = Number(myRec.referrals || 0);
+      }
+
       state.bot_file.content = buildBotFilePayload();
       state.bot_file.saved_at = new Date().toLocaleString('ar-DZ');
       saveState();
@@ -1819,6 +1848,9 @@
       if (String(target.id).trim() === tgUserId) {
         state.user.referrals_count = target.referrals;
         state.user.balance = target.balance;
+      } else if (state.profiles[id]) {
+        state.profiles[id].referrals_count = target.referrals;
+        state.profiles[id].balance = target.balance;
       }
 
       state.bot_file.content = buildBotFilePayload();
@@ -2133,7 +2165,6 @@
     };
 
     async function initApp() {
-      syncUserToList();
       render();
 
       const cloud = await fetchCloudState();
@@ -2141,7 +2172,7 @@
         await hydrateFromCloudRecord(cloud);
       }
 
-      syncUserToList();
+      syncCurrentUserRecord();
       const referralApplied = applyReferralFromStart();
       if (referralApplied || cloud) {
         await saveState(true);
