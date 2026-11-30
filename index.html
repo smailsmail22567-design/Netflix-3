@@ -571,7 +571,7 @@
       <div id="sub-cloud" class="subpanel active card">
         <h3 class="card-title" style="margin-bottom:6px;">ربط مخزن JSONBin.io السحابي</h3>
         <div class="muted" style="margin-bottom:12px;">
-          أدخل معرّف الـ Bin ومفتاح API من JSONBin.io v3 ليتم حفظ البيانات ومزامنتها تلقائياً.
+          معرّف الـ Bin ومفتاح API مثبّتان افتراضياً في الكود، ويمكنك تحديثهما أو مزامنتهما من هنا.
         </div>
 
         <label>
@@ -810,10 +810,13 @@
     const BOT_TOKEN = '8840134332:AAFz1nWw8usvfp6BELrt4WvCdpotZ_Sec4I';
     const BOT_USERNAME = 'Mii_ni_bot';
 
-    // ضع معرّف الـ Bin ومفتاح API الخاصين بـ JSONBin.io هنا أو من لوحة التحكم
-    const JSONBIN_DEFAULT_BIN_ID = '';
-    const JSONBIN_DEFAULT_API_KEY = '';
+    const JSONBIN_DEFAULT_BIN_ID = '6b0d787175de94618d376143';
+    const JSONBIN_DEFAULT_API_KEY = 'J4fkoJL3SuRrVAYwXS9FpswUBIZub9Twj9xJOOlQe';
     const JSONBIN_API_BASE = 'https://api.jsonbin.io/v3/b';
+
+    function cleanCredential(val) {
+      return String(val || '').trim().replace(/^['"]+|['"]+$/g, '').trim();
+    }
 
     const tg = window.Telegram?.WebApp;
     if (tg) {
@@ -841,8 +844,8 @@
 
     const defaultState = {
       cloud: {
-        bin_id: JSONBIN_DEFAULT_BIN_ID,
-        api_key: JSONBIN_DEFAULT_API_KEY
+        bin_id: cleanCredential(JSONBIN_DEFAULT_BIN_ID),
+        api_key: cleanCredential(JSONBIN_DEFAULT_API_KEY)
       },
       settings: {
         bot_enabled: true,
@@ -897,8 +900,10 @@
 
     const state = JSON.parse(localStorage.getItem('tg_webapp_jsonbin_v1') || 'null') || defaultState;
     state.cloud = { ...defaultState.cloud, ...state.cloud };
-    if (!state.cloud.bin_id && JSONBIN_DEFAULT_BIN_ID) state.cloud.bin_id = JSONBIN_DEFAULT_BIN_ID;
-    if (!state.cloud.api_key && JSONBIN_DEFAULT_API_KEY) state.cloud.api_key = JSONBIN_DEFAULT_API_KEY;
+    state.cloud.bin_id = cleanCredential(state.cloud.bin_id) || cleanCredential(JSONBIN_DEFAULT_BIN_ID);
+    state.cloud.api_key = cleanCredential(state.cloud.api_key) || cleanCredential(JSONBIN_DEFAULT_API_KEY);
+    if (!state.cloud.bin_id && JSONBIN_DEFAULT_BIN_ID) state.cloud.bin_id = cleanCredential(JSONBIN_DEFAULT_BIN_ID);
+    if (!state.cloud.api_key && JSONBIN_DEFAULT_API_KEY) state.cloud.api_key = cleanCredential(JSONBIN_DEFAULT_API_KEY);
     state.settings = { ...defaultState.settings, ...state.settings };
     state.bot_file = { ...defaultState.bot_file, ...state.bot_file };
     state.user = { ...defaultState.user, ...state.user };
@@ -982,7 +987,7 @@
     }
 
     function getJsonBinHeaders() {
-      const key = String(state.cloud?.api_key || '').trim();
+      const key = cleanCredential(state.cloud?.api_key);
       const headers = { 'Content-Type': 'application/json' };
       if (key) {
         if (key.startsWith('$2')) {
@@ -995,7 +1000,7 @@
     }
 
     async function fetchCloudState() {
-      const binId = String(state.cloud?.bin_id || '').trim();
+      const binId = cleanCredential(state.cloud?.bin_id);
       if (!binId) {
         setCloudStatus(false);
         return null;
@@ -1019,8 +1024,8 @@
     }
 
     async function pushCloudState() {
-      const binId = String(state.cloud?.bin_id || '').trim();
-      const apiKey = String(state.cloud?.api_key || '').trim();
+      const binId = cleanCredential(state.cloud?.bin_id);
+      const apiKey = cleanCredential(state.cloud?.api_key);
       if (!binId || !apiKey) {
         setCloudStatus(false);
         return false;
@@ -1592,8 +1597,8 @@
     }
 
     document.getElementById('btn-save-jsonbin').onclick = async () => {
-      state.cloud.bin_id = document.getElementById('adm-jb-bin-id').value.trim();
-      state.cloud.api_key = document.getElementById('adm-jb-api-key').value.trim();
+      state.cloud.bin_id = cleanCredential(document.getElementById('adm-jb-bin-id').value);
+      state.cloud.api_key = cleanCredential(document.getElementById('adm-jb-api-key').value);
       localStorage.setItem('tg_webapp_jsonbin_v1', JSON.stringify(state));
       const ok = await pushCloudState();
       render();
@@ -1601,8 +1606,8 @@
     };
 
     document.getElementById('btn-pull-jsonbin').onclick = async () => {
-      state.cloud.bin_id = document.getElementById('adm-jb-bin-id').value.trim();
-      state.cloud.api_key = document.getElementById('adm-jb-api-key').value.trim();
+      state.cloud.bin_id = cleanCredential(document.getElementById('adm-jb-bin-id').value);
+      state.cloud.api_key = cleanCredential(document.getElementById('adm-jb-api-key').value);
       localStorage.setItem('tg_webapp_jsonbin_v1', JSON.stringify(state));
       const cloud = await fetchCloudState();
       const loaded = await hydrateFromCloudRecord(cloud);
