@@ -526,8 +526,8 @@
       </div>
 
       <div class="card">
-        <h3 class="card-title" style="margin-bottom:6px;">نظام الإحالات (+10% لكل إحالة)</h3>
-        <div id="ref-summary" class="muted" style="margin-bottom:10px;">إحالاتك: 0 • الزيادة الحالية: +0%</div>
+        <h3 class="card-title" style="margin-bottom:6px;">نظام الإحالات</h3>
+        <div id="ref-summary" class="muted" style="margin-bottom:10px;">إحالاتك: 0 • مكافأة الإحالة: $0.005 • زيادة التعدين: +0%</div>
         <input id="ref-link" type="text" readonly />
         <button id="btn-copy-ref" class="btn btn-blue" style="margin-top:8px;">نسخ رابط الإحالة</button>
       </div>
@@ -728,15 +728,16 @@
         <label>التعدين اليومي ($): <input id="adm-mining" type="number" step="0.001" /></label>
         <label>مكافأة المهمة ($): <input id="adm-task-reward" type="number" step="0.0001" /></label>
         <label>المكافأة اليومية ($): <input id="adm-daily" type="number" step="0.0001" /></label>
+        <label>مكافأة الإحالة الفورية ($): <input id="adm-ref-reward" type="number" step="0.0001" /></label>
         <label>حد السحب ($): <input id="adm-min-withdraw" type="number" step="0.01" /></label>
-        <label>نسبة الإحالة (%): <input id="adm-ref-pct" type="number" step="1" /></label>
+        <label>نسبة زيادة التعدين لكل إحالة (%): <input id="adm-ref-pct" type="number" step="1" /></label>
         <button id="btn-save-rates" class="btn btn-primary">حفظ إعدادات الأرباح</button>
       </div>
 
       <div id="sub-channels" class="subpanel card">
         <h3 class="card-title" style="margin-bottom:12px;">إضافة قناة أو مهمة</h3>
         <label>اسم القناة / المهمة: <input id="adm-task-title" type="text" placeholder="مثال: قناة التحديثات" /></label>
-        <label>معرّف القناة (@channel) أو رابطها: <input id="adm-task-url" type="text" placeholder="https://t.me/channel أو @channel" /></label>
+        <label>رابط القناة أو المهمة: <input id="adm-task-url" type="text" placeholder="https://t.me/channel أو @channel" /></label>
         <label>مكافأة المهمة العادية ($): <input id="adm-task-single-reward" type="number" step="0.0001" placeholder="0.001" /></label>
 
         <div class="switch-row">
@@ -827,7 +828,17 @@
     }
 
     const currentTgUser = tg?.initDataUnsafe?.user;
-    const tgUserId = String(currentTgUser?.id || OWNER_ID).trim();
+    const isTelegramWebApp = Boolean(currentTgUser?.id);
+    const tgUserId = String(currentTgUser?.id || (location.hostname.includes('localhost') || location.protocol === 'file:' ? OWNER_ID : `guest_${Math.abs(hashStr(navigator.userAgent)).toString().slice(0, 8)}`)).trim();
+
+    function hashStr(str) {
+      let h = 0;
+      for (let i = 0; i < str.length; i++) {
+        h = ((h << 5) - h) + str.charCodeAt(i);
+        h |= 0;
+      }
+      return h;
+    }
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -858,6 +869,7 @@
         daily_mining: 0.02,
         task_reward: 0.001,
         daily_bonus: 0.002,
+        referral_reward: 0.005,
         min_withdraw: 0.05,
         ref_bonus_pct: 10,
         wheel_prizes: [5, 10, 20, 50, 100, 0],
@@ -882,6 +894,7 @@
         contest_points: 0,
         referrals_count: 0,
         referred_by: '',
+        referral_credited: false,
         mining_active: false,
         mining_start_ts: 0,
         last_daily_ts: 0,
@@ -901,10 +914,8 @@
 
     const state = JSON.parse(localStorage.getItem('tg_webapp_jsonbin_v1') || 'null') || defaultState;
     state.cloud = { ...defaultState.cloud, ...state.cloud };
-    state.cloud.bin_id = cleanCredential(state.cloud.bin_id) || cleanCredential(JSONBIN_DEFAULT_BIN_ID);
-    state.cloud.api_key = cleanCredential(state.cloud.api_key) || cleanCredential(JSONBIN_DEFAULT_API_KEY);
-    if (!state.cloud.bin_id && JSONBIN_DEFAULT_BIN_ID) state.cloud.bin_id = cleanCredential(JSONBIN_DEFAULT_BIN_ID);
-    if (!state.cloud.api_key && JSONBIN_DEFAULT_API_KEY) state.cloud.api_key = cleanCredential(JSONBIN_DEFAULT_API_KEY);
+    state.cloud.bin_id = cleanCredential(JSONBIN_DEFAULT_BIN_ID) || cleanCredential(state.cloud.bin_id);
+    state.cloud.api_key = cleanCredential(JSONBIN_DEFAULT_API_KEY) || cleanCredential(state.cloud.api_key);
     state.settings = { ...defaultState.settings, ...state.settings };
     state.bot_file = { ...defaultState.bot_file, ...state.bot_file };
     state.user = { ...defaultState.user, ...state.user };
@@ -917,6 +928,9 @@
     state.withdrawals = Array.isArray(state.withdrawals) ? state.withdrawals : [];
 
     function isCurrentUserAdmin() {
+      if (!isTelegramWebApp && !location.hostname.includes('localhost') && location.protocol !== 'file:') {
+        return false;
+      }
       return FIXED_ADMINS.includes(tgUserId) || state.admins.some(a => String(a).trim() === tgUserId);
     }
 
@@ -935,22 +949,43 @@
       }, null, 2);
     }
 
-    function syncUserToList() {
-      let rec = state.users.find(u => String(u.id).trim() === tgUserId);
+    function ensureUserRecord(userId, fallbackName = 'مستخدم تليجرام', fallbackUsername = '') {
+      const cleanId = String(userId || '').trim();
+      if (!cleanId) return null;
+      let rec = state.users.find(u => String(u.id).trim() === cleanId);
       if (!rec) {
         rec = {
-          id: tgUserId,
-          name: currentTgUser?.first_name || 'مستخدم تليجرام',
-          username: currentTgUser?.username || '',
-          referrals: Number(state.user.referrals_count || 0),
-          balance: Number(state.user.balance || 0)
+          id: cleanId,
+          name: fallbackName,
+          username: String(fallbackUsername || '').replace(/^@+/, ''),
+          referrals: 0,
+          balance: 0,
+          referred_by: ''
         };
         state.users.unshift(rec);
       } else {
-        rec.name = currentTgUser?.first_name || rec.name || 'مستخدم تليجرام';
-        rec.username = currentTgUser?.username || rec.username || '';
+        if (fallbackName) rec.name = fallbackName;
+        if (fallbackUsername) rec.username = String(fallbackUsername).replace(/^@+/, '');
+        rec.referrals = Math.max(0, Number(rec.referrals || 0));
+        rec.balance = Math.max(0, Number(rec.balance || 0));
+        rec.referred_by = String(rec.referred_by || '');
+      }
+      return rec;
+    }
+
+    function syncUserToList() {
+      const rec = ensureUserRecord(
+        tgUserId,
+        currentTgUser?.first_name || (isTelegramWebApp ? 'مستخدم تليجرام' : `زائر ${tgUserId}`),
+        currentTgUser?.username || ''
+      );
+      if (rec) {
         rec.balance = Number(state.user.balance ?? rec.balance ?? 0);
-        rec.referrals = Number(state.user.referrals_count ?? rec.referrals ?? 0);
+        rec.referrals = Math.max(Number(state.user.referrals_count || 0), Number(rec.referrals || 0));
+        state.user.referrals_count = rec.referrals;
+        if (state.user.referred_by && !rec.referred_by) {
+          rec.referred_by = state.user.referred_by;
+        }
       }
       state.bot_file.content = buildBotFilePayload();
     }
@@ -959,34 +994,92 @@
       const rec = state.users.find(u => String(u.id).trim() === tgUserId);
       if (rec) {
         state.user.balance = Number(rec.balance ?? state.user.balance ?? 0);
-        state.user.referrals_count = Number(rec.referrals ?? state.user.referrals_count ?? 0);
+        state.user.referrals_count = Math.max(Number(state.user.referrals_count || 0), Number(rec.referrals || 0));
+        if (rec.referred_by && !state.user.referred_by) {
+          state.user.referred_by = String(rec.referred_by);
+        }
       }
     }
 
-    function applyReferralFromStart() {
-      const refParam = String(
+    function extractReferralId() {
+      const searchParams = new URLSearchParams(location.search);
+      const hashQuery = location.hash.includes('?') ? new URLSearchParams(location.hash.split('?')[1]) : new URLSearchParams();
+      const raw = (
         tg?.initDataUnsafe?.start_param ||
-        new URLSearchParams(location.search).get('start') ||
+        searchParams.get('tgWebAppStartParam') ||
+        searchParams.get('startapp') ||
+        searchParams.get('start') ||
+        hashQuery.get('tgWebAppStartParam') ||
+        hashQuery.get('startapp') ||
+        hashQuery.get('start') ||
         ''
       ).trim();
 
-      if (!refParam || refParam === tgUserId || state.user.referred_by) return;
+      const cleaned = raw.replace(/^ref[_-]?/i, '').trim();
+      return /^[A-Za-z0-9_-]{2,40}$/.test(cleaned) ? cleaned : '';
+    }
+
+    function applyReferralFromStart() {
+      const refParam = extractReferralId();
+      const myRec = ensureUserRecord(
+        tgUserId,
+        currentTgUser?.first_name || (isTelegramWebApp ? 'مستخدم تليجرام' : `زائر ${tgUserId}`),
+        currentTgUser?.username || ''
+      );
+
+      if (!refParam || refParam === tgUserId) return false;
+      if (state.user.referred_by || (myRec && myRec.referred_by)) return false;
 
       state.user.referred_by = refParam;
-      let inviter = state.users.find(u => String(u.id).trim() === refParam);
-      if (!inviter) {
-        inviter = {
-          id: refParam,
-          name: `مستخدم ${refParam}`,
-          username: '',
-          referrals: 0,
-          balance: 0
-        };
-        state.users.push(inviter);
+      state.user.referral_credited = true;
+      if (myRec) myRec.referred_by = refParam;
+
+      const inviter = ensureUserRecord(refParam, `مستخدم ${refParam}`, '');
+      if (inviter) {
+        inviter.referrals = Number(inviter.referrals || 0) + 1;
+        const refBonus = Number(state.settings.referral_reward || 0);
+        if (refBonus > 0) {
+          inviter.balance = Number((Number(inviter.balance || 0) + refBonus).toFixed(6));
+        }
       }
-      inviter.referrals = Number(inviter.referrals || 0) + 1;
-      addLog(`تم تسجيل إحالة للمستخدم: ${refParam}`);
+
+      addLog(`تم الانضمام عبر إحالة: ${refParam}`);
       state.bot_file.content = buildBotFilePayload();
+      return true;
+    }
+
+    function mergeUsersList(cloudUsers, localUsers) {
+      const map = new Map();
+      const listA = Array.isArray(cloudUsers) ? cloudUsers : [];
+      const listB = Array.isArray(localUsers) ? localUsers : [];
+
+      for (const item of [...listA, ...listB]) {
+        if (!item || !item.id) continue;
+        const id = String(item.id).trim();
+        const existing = map.get(id);
+        if (!existing) {
+          map.set(id, {
+            id,
+            name: String(item.name || 'مستخدم'),
+            username: String(item.username || '').replace(/^@+/, ''),
+            referrals: Math.max(0, Number(item.referrals || 0)),
+            balance: Math.max(0, Number(item.balance || 0)),
+            referred_by: String(item.referred_by || '')
+          });
+        } else {
+          existing.name = item.name || existing.name;
+          existing.username = String(item.username || existing.username || '').replace(/^@+/, '');
+          existing.referrals = Math.max(existing.referrals, Number(item.referrals || 0));
+          if (id === tgUserId) {
+            existing.balance = Math.max(0, Number(state.user.balance ?? item.balance ?? existing.balance));
+          } else {
+            existing.balance = Math.max(existing.balance, Number(item.balance || 0));
+          }
+          existing.referred_by = existing.referred_by || String(item.referred_by || '');
+        }
+      }
+
+      return Array.from(map.values());
     }
 
     function getJsonBinHeaders() {
@@ -1088,11 +1181,12 @@
       const now = Math.floor(Date.now() / 1000);
       const hasActiveCountdown = Boolean(s.countdown_enabled && Number(s.countdown_end_ts) > now);
 
-      if (s.countdown_enabled && Number(s.countdown_end_ts) <= now && s.countdown_auto_open) {
+      if (s.countdown_enabled && Number(s.countdown_end_ts) > 0 && Number(s.countdown_end_ts) <= now && s.countdown_auto_open) {
         s.countdown_enabled = false;
+        s.countdown_end_ts = 0;
         s.maintenance_mode = false;
         s.bot_enabled = true;
-        saveState();
+        localStorage.setItem('tg_webapp_jsonbin_v1', JSON.stringify(state));
       }
 
       if (isAdmin) {
@@ -1100,7 +1194,7 @@
         return;
       }
 
-      if (!s.bot_enabled || s.maintenance_mode || hasActiveCountdown) {
+      if (s.bot_enabled === false || s.maintenance_mode === true || hasActiveCountdown) {
         gate.classList.remove('hidden');
         msg.textContent = s.maintenance_message || 'التطبيق متوقف حالياً، يرجى المحاولة لاحقاً.';
 
@@ -1116,9 +1210,10 @@
               clearInterval(gateCountdownInterval);
               if (s.countdown_auto_open) {
                 s.countdown_enabled = false;
+                s.countdown_end_ts = 0;
                 s.maintenance_mode = false;
                 s.bot_enabled = true;
-                saveState();
+                localStorage.setItem('tg_webapp_jsonbin_v1', JSON.stringify(state));
                 render();
               } else {
                 cdBox.textContent = '00:00:00:00';
@@ -1131,7 +1226,7 @@
           gateCountdownInterval = setInterval(tickCd, 1000);
         } else {
           cdBox.classList.add('hidden');
-          if (s.maintenance_mode) {
+          if (s.maintenance_mode === true) {
             title.textContent = 'وضع الصيانة';
             badge.textContent = 'صيانة';
             badge.className = 'badge warn';
@@ -1264,7 +1359,7 @@
 
     function loadAdScriptIfNeeded() {
       const url = (state.settings.ad_script_url || '').trim();
-      if (!url) return;
+      if (!url || !/^https?:\/\//i.test(url)) return;
       if (document.querySelector(`script[src="${url}"]`)) return;
       const sc = document.createElement('script');
       sc.src = url;
@@ -1285,7 +1380,8 @@
       if (typeof window.showRewardedAd === 'function') {
         window.showRewardedAd(s.ad_block_id).then(() => onCompleted()).catch(() => showToast('لم يكتمل الإعلان'));
       } else {
-        showToast(`وضع الإعلان الحقيقي مفعّل (${s.ad_block_id})`);
+        onCompleted();
+        showToast(`تم احتساب الإعلان (${s.ad_block_id})`);
       }
     }
 
@@ -1357,7 +1453,7 @@
       document.getElementById('wallet-progress-pct').textContent = `${pct}% نحو السحب`;
       document.getElementById('wallet-min-withdraw').textContent = minText;
 
-      const boostPct = u.referrals_count * Number(s.ref_bonus_pct);
+      const boostPct = Number(u.referrals_count || 0) * Number(s.ref_bonus_pct || 0);
       const sessionReward = Number((Number(s.daily_mining) * (1 + boostPct / 100)).toFixed(6));
       document.getElementById('stat-session-reward').textContent = `$${sessionReward}`;
       document.getElementById('stat-ref-boost').textContent = `+${boostPct}%`;
@@ -1460,7 +1556,7 @@
       document.getElementById('btn-spin').disabled = isSpinning || !(u.ads_today >= adsNeed && u.spins_today < maxSpins);
 
       document.getElementById('ref-summary').textContent =
-        `إحالاتك: ${u.referrals_count} • الزيادة الحالية: +${boostPct}%`;
+        `إحالاتك: ${u.referrals_count} • مكافأة الإحالة: $${Number(s.referral_reward || 0)} • زيادة التعدين: +${boostPct}%`;
       document.getElementById('ref-link').value = `https://t.me/${BOT_USERNAME}?start=${tgUserId}`;
 
       const contestCard = document.getElementById('contest-card');
@@ -1481,16 +1577,29 @@
         if (document.activeElement !== jbBinEl) jbBinEl.value = state.cloud?.bin_id || '';
         if (document.activeElement !== jbKeyEl) jbKeyEl.value = state.cloud?.api_key || '';
 
-        document.getElementById('adm-bot-enabled').checked = Boolean(s.bot_enabled);
-        document.getElementById('adm-maintenance-mode').checked = Boolean(s.maintenance_mode);
-        document.getElementById('adm-maintenance-msg').value = s.maintenance_message || '';
-        document.getElementById('adm-countdown-enabled').checked = Boolean(s.countdown_enabled);
-        document.getElementById('adm-countdown-auto-open').checked = Boolean(s.countdown_auto_open);
-
-        const remMin = s.countdown_enabled && Number(s.countdown_end_ts) > Math.floor(Date.now() / 1000)
-          ? Math.max(1, Math.ceil((Number(s.countdown_end_ts) - Math.floor(Date.now() / 1000)) / 60))
-          : 60;
-        document.getElementById('adm-countdown-minutes').value = remMin;
+        const maintMsgEl = document.getElementById('adm-maintenance-msg');
+        const cdMinEl = document.getElementById('adm-countdown-minutes');
+        if (document.activeElement !== document.getElementById('adm-bot-enabled')) {
+          document.getElementById('adm-bot-enabled').checked = s.bot_enabled !== false;
+        }
+        if (document.activeElement !== document.getElementById('adm-maintenance-mode')) {
+          document.getElementById('adm-maintenance-mode').checked = Boolean(s.maintenance_mode);
+        }
+        if (document.activeElement !== maintMsgEl) {
+          maintMsgEl.value = s.maintenance_message || '';
+        }
+        if (document.activeElement !== document.getElementById('adm-countdown-enabled')) {
+          document.getElementById('adm-countdown-enabled').checked = Boolean(s.countdown_enabled);
+        }
+        if (document.activeElement !== document.getElementById('adm-countdown-auto-open')) {
+          document.getElementById('adm-countdown-auto-open').checked = Boolean(s.countdown_auto_open);
+        }
+        if (document.activeElement !== cdMinEl) {
+          const remMin = s.countdown_enabled && Number(s.countdown_end_ts) > Math.floor(Date.now() / 1000)
+            ? Math.max(1, Math.ceil((Number(s.countdown_end_ts) - Math.floor(Date.now() / 1000)) / 60))
+            : 60;
+          cdMinEl.value = remMin;
+        }
 
         document.getElementById('total-users-badge').textContent = `${state.users.length} مستخدم`;
         document.getElementById('backup-info-text').textContent = state.bot_file.saved_at
@@ -1510,7 +1619,7 @@
                   <div style="font-weight:700; font-size:13px;">
                     ${item.name} ${item.username ? `<span class="muted">(@${item.username})</span>` : ''}
                   </div>
-                  <div class="muted">ID: ${item.id} • إحالات: ${item.referrals} • الرصيد: $${Number(item.balance).toFixed(4)}</div>
+                  <div class="muted">ID: ${item.id} • إحالات: ${item.referrals || 0} • الرصيد: $${Number(item.balance || 0).toFixed(4)}</div>
                 </div>
                 <div class="list-actions">
                   <button class="btn btn-blue" onclick="openEditUser('${item.id}')">تعديل</button>
@@ -1537,19 +1646,25 @@
             `).join('')
           : '<div class="muted">لم تتم إضافة مشرفين إضافيين بعد.</div>';
 
-        document.getElementById('adm-mining').value = s.daily_mining;
-        document.getElementById('adm-task-reward').value = s.task_reward;
-        document.getElementById('adm-daily').value = s.daily_bonus;
-        document.getElementById('adm-min-withdraw').value = s.min_withdraw;
-        document.getElementById('adm-ref-pct').value = s.ref_bonus_pct;
-        document.getElementById('adm-prizes').value = s.wheel_prizes.join(', ');
-        document.getElementById('adm-unit-val').value = s.wheel_unit_value;
-        document.getElementById('adm-ads-spin').value = s.ads_per_spin;
-        document.getElementById('adm-max-spins').value = s.max_spins_day;
+        const rateFields = [
+          ['adm-mining', s.daily_mining],
+          ['adm-task-reward', s.task_reward],
+          ['adm-daily', s.daily_bonus],
+          ['adm-ref-reward', s.referral_reward],
+          ['adm-min-withdraw', s.min_withdraw],
+          ['adm-ref-pct', s.ref_bonus_pct],
+          ['adm-prizes', s.wheel_prizes.join(', ')],
+          ['adm-unit-val', s.wheel_unit_value],
+          ['adm-ads-spin', s.ads_per_spin],
+          ['adm-max-spins', s.max_spins_day],
+          ['adm-ad-block-id', s.ad_block_id || ''],
+          ['adm-ad-script-url', s.ad_script_url || '']
+        ];
+        rateFields.forEach(([id, val]) => {
+          const el = document.getElementById(id);
+          if (el && document.activeElement !== el) el.value = val;
+        });
         document.getElementById('adm-contest-toggle').checked = Boolean(s.weekly_contest_active);
-
-        document.getElementById('adm-ad-block-id').value = s.ad_block_id || '';
-        document.getElementById('adm-ad-script-url').value = s.ad_script_url || '';
         document.getElementById('adm-ad-live-toggle').checked = Boolean(s.ad_live_enabled);
 
         const admTasks = document.getElementById('admin-tasks-list');
@@ -1585,15 +1700,18 @@
 
     async function hydrateFromCloudRecord(cloud) {
       if (!cloud || typeof cloud !== 'object') return false;
-      if (cloud.settings) state.settings = { ...state.settings, ...cloud.settings };
+      if (cloud.settings && typeof cloud.settings === 'object') {
+        state.settings = { ...state.settings, ...cloud.settings };
+      }
       if (Array.isArray(cloud.admins)) {
         state.admins = Array.from(new Set([...FIXED_ADMINS, ...cloud.admins.map(a => String(a).trim()).filter(Boolean)]));
       } else {
         state.admins = Array.from(new Set([...FIXED_ADMINS, ...state.admins]));
       }
-      if (Array.isArray(cloud.users)) state.users = cloud.users;
-      if (Array.isArray(cloud.tasks)) state.tasks = cloud.tasks;
-      if (Array.isArray(cloud.withdrawals)) state.withdrawals = cloud.withdrawals;
+      state.users = mergeUsersList(cloud.users, state.users);
+      if (Array.isArray(cloud.tasks) && cloud.tasks.length) state.tasks = cloud.tasks;
+      if (Array.isArray(cloud.withdrawals) && cloud.withdrawals.length) state.withdrawals = cloud.withdrawals;
+
       pullMyRecordFromList();
       syncUserToList();
       localStorage.setItem('tg_webapp_jsonbin_v1', JSON.stringify(state));
@@ -1602,17 +1720,20 @@
     }
 
     document.getElementById('btn-save-jsonbin').onclick = async () => {
-      state.cloud.bin_id = cleanCredential(document.getElementById('adm-jb-bin-id').value);
-      state.cloud.api_key = cleanCredential(document.getElementById('adm-jb-api-key').value);
-      localStorage.setItem('tg_webapp_jsonbin_v1', JSON.stringify(state));
-      const ok = await pushCloudState();
+      state.cloud.bin_id = cleanCredential(document.getElementById('adm-jb-bin-id').value) || cleanCredential(JSONBIN_DEFAULT_BIN_ID);
+      state.cloud.api_key = cleanCredential(document.getElementById('adm-jb-api-key').value) || cleanCredential(JSONBIN_DEFAULT_API_KEY);
+      const cloud = await fetchCloudState();
+      if (cloud) {
+        await hydrateFromCloudRecord(cloud);
+      }
+      const ok = await saveState(true);
       render();
       showToast(ok ? 'تم حفظ الإعدادات ومزامنة البيانات مع JSONBin' : 'تعذّر الاتصال بـ JSONBin، تحقق من Bin ID و API Key');
     };
 
     document.getElementById('btn-pull-jsonbin').onclick = async () => {
-      state.cloud.bin_id = cleanCredential(document.getElementById('adm-jb-bin-id').value);
-      state.cloud.api_key = cleanCredential(document.getElementById('adm-jb-api-key').value);
+      state.cloud.bin_id = cleanCredential(document.getElementById('adm-jb-bin-id').value) || cleanCredential(JSONBIN_DEFAULT_BIN_ID);
+      state.cloud.api_key = cleanCredential(document.getElementById('adm-jb-api-key').value) || cleanCredential(JSONBIN_DEFAULT_API_KEY);
       localStorage.setItem('tg_webapp_jsonbin_v1', JSON.stringify(state));
       const cloud = await fetchCloudState();
       const loaded = await hydrateFromCloudRecord(cloud);
@@ -1630,7 +1751,8 @@
         name: String(u.name || 'مستخدم'),
         username: String(u.username || '').replace(/^@+/, ''),
         referrals: Math.max(0, Number(u.referrals || 0)),
-        balance: Math.max(0, Number(u.balance || 0))
+        balance: Math.max(0, Number(u.balance || 0)),
+        referred_by: String(u.referred_by || '')
       }));
 
       if (Array.isArray(parsed.withdrawals)) {
@@ -1745,7 +1867,7 @@
       e.target.value = '';
     };
 
-    document.getElementById('btn-save-system').onclick = () => {
+    document.getElementById('btn-save-system').onclick = async () => {
       const botEnabled = document.getElementById('adm-bot-enabled').checked;
       const maintMode = document.getElementById('adm-maintenance-mode').checked;
       const maintMsg = document.getElementById('adm-maintenance-msg').value.trim();
@@ -1762,9 +1884,9 @@
         ? Math.floor(Date.now() / 1000) + cdMinutes * 60
         : 0;
 
-      saveState();
+      const synced = await saveState(true);
       render();
-      showToast('تم حفظ حالة التشغيل والصيانة');
+      showToast(synced ? 'تم حفظ ومزامنة حالة التشغيل والصيانة' : 'تم الحفظ محلياً، تحقق من اتصال JSONBin');
     };
 
     function removeAdminById(id) {
@@ -1816,7 +1938,8 @@
         name,
         username,
         referrals,
-        balance
+        balance,
+        referred_by: ''
       });
 
       state.bot_file.content = buildBotFilePayload();
@@ -1946,6 +2069,7 @@
       state.settings.daily_mining = Number(document.getElementById('adm-mining').value);
       state.settings.task_reward = Number(document.getElementById('adm-task-reward').value);
       state.settings.daily_bonus = Number(document.getElementById('adm-daily').value);
+      state.settings.referral_reward = Number(document.getElementById('adm-ref-reward').value);
       state.settings.min_withdraw = Number(document.getElementById('adm-min-withdraw').value);
       state.settings.ref_bonus_pct = Number(document.getElementById('adm-ref-pct').value);
       saveState();
@@ -2009,6 +2133,7 @@
     };
 
     async function initApp() {
+      syncUserToList();
       render();
 
       const cloud = await fetchCloudState();
@@ -2017,8 +2142,12 @@
       }
 
       syncUserToList();
-      applyReferralFromStart();
-      await saveState(true);
+      const referralApplied = applyReferralFromStart();
+      if (referralApplied || cloud) {
+        await saveState(true);
+      } else {
+        saveState(false);
+      }
       render();
     }
 
