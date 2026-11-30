@@ -557,14 +557,37 @@
 
     <section id="tab-admin" class="tab">
       <div class="subtabs">
+        <button class="subtab-btn active" data-sub="sub-cloud">السحابة (JSONBin)</button>
         <button class="subtab-btn" data-sub="sub-system">التشغيل والصيانة</button>
-        <button class="subtab-btn active" data-sub="sub-users">المستخدمون والملف</button>
+        <button class="subtab-btn" data-sub="sub-users">المستخدمون والملف</button>
         <button class="subtab-btn" data-sub="sub-admins">المشرفون</button>
         <button class="subtab-btn" data-sub="sub-rates">الأرباح</button>
         <button class="subtab-btn" data-sub="sub-channels">القنوات والمهام</button>
         <button class="subtab-btn" data-sub="sub-wheel-contest">العجلة والمسابقة</button>
         <button class="subtab-btn" data-sub="sub-ads">الإعلانات</button>
         <button class="subtab-btn" data-sub="sub-withdraws">السحوبات</button>
+      </div>
+
+      <div id="sub-cloud" class="subpanel active card">
+        <h3 class="card-title" style="margin-bottom:6px;">ربط مخزن JSONBin.io السحابي</h3>
+        <div class="muted" style="margin-bottom:12px;">
+          أدخل معرّف الـ Bin ومفتاح API من JSONBin.io v3 ليتم حفظ البيانات ومزامنتها تلقائياً.
+        </div>
+
+        <label>
+          Bin ID
+          <input id="adm-jb-bin-id" type="text" placeholder="مثال: 674a1b2c3d4e5f6a7b8c9d0e" />
+        </label>
+
+        <label>
+          API Key (X-Master-Key أو X-Access-Key)
+          <input id="adm-jb-api-key" type="text" placeholder="مثال: $2a$10$..." />
+        </label>
+
+        <div class="btn-row">
+          <button id="btn-save-jsonbin" class="btn btn-primary">حفظ ومزامنة الآن</button>
+          <button id="btn-pull-jsonbin" class="btn btn-blue">سحب البيانات من السحابة</button>
+        </div>
       </div>
 
       <div id="sub-system" class="subpanel card">
@@ -603,7 +626,7 @@
         <button id="btn-save-system" class="btn btn-primary">حفظ حالة التشغيل والصيانة</button>
       </div>
 
-      <div id="sub-users" class="subpanel active">
+      <div id="sub-users" class="subpanel">
         <div class="card">
           <div class="card-head">
             <h3 class="card-title">إجمالي المستخدمين</h3>
@@ -786,7 +809,11 @@
     const OWNER_ID = '7300916931';
     const BOT_TOKEN = '8840134332:AAFz1nWw8usvfp6BELrt4WvCdpotZ_Sec4I';
     const BOT_USERNAME = 'Mii_ni_bot';
-    const DB_URL = 'https://mini-963f1-default-rtdb.europe-west1.firebasedatabase.app';
+
+    // ضع معرّف الـ Bin ومفتاح API الخاصين بـ JSONBin.io هنا أو من لوحة التحكم
+    const JSONBIN_DEFAULT_BIN_ID = '';
+    const JSONBIN_DEFAULT_API_KEY = '';
+    const JSONBIN_API_BASE = 'https://api.jsonbin.io/v3/b';
 
     const tg = window.Telegram?.WebApp;
     if (tg) {
@@ -808,11 +835,15 @@
     function setCloudStatus(ok) {
       const b = document.getElementById('cloud-badge');
       if (!b) return;
-      b.textContent = ok ? 'السحابة متصلة' : 'محلي فقط';
+      b.textContent = ok ? 'JSONBin متصل' : 'محلي فقط';
       b.className = ok ? 'badge' : 'badge danger';
     }
 
     const defaultState = {
+      cloud: {
+        bin_id: JSONBIN_DEFAULT_BIN_ID,
+        api_key: JSONBIN_DEFAULT_API_KEY
+      },
       settings: {
         bot_enabled: true,
         maintenance_mode: false,
@@ -864,7 +895,10 @@
       withdrawals: []
     };
 
-    const state = JSON.parse(localStorage.getItem('tg_webapp_only_v2') || 'null') || defaultState;
+    const state = JSON.parse(localStorage.getItem('tg_webapp_jsonbin_v1') || 'null') || defaultState;
+    state.cloud = { ...defaultState.cloud, ...state.cloud };
+    if (!state.cloud.bin_id && JSONBIN_DEFAULT_BIN_ID) state.cloud.bin_id = JSONBIN_DEFAULT_BIN_ID;
+    if (!state.cloud.api_key && JSONBIN_DEFAULT_API_KEY) state.cloud.api_key = JSONBIN_DEFAULT_API_KEY;
     state.settings = { ...defaultState.settings, ...state.settings };
     state.bot_file = { ...defaultState.bot_file, ...state.bot_file };
     state.user = { ...defaultState.user, ...state.user };
@@ -947,30 +981,62 @@
       state.bot_file.content = buildBotFilePayload();
     }
 
+    function getJsonBinHeaders() {
+      const key = String(state.cloud?.api_key || '').trim();
+      const headers = { 'Content-Type': 'application/json' };
+      if (key) {
+        if (key.startsWith('$2')) {
+          headers['X-Master-Key'] = key;
+        } else {
+          headers['X-Access-Key'] = key;
+        }
+      }
+      return headers;
+    }
+
     async function fetchCloudState() {
-      if (!DB_URL) return null;
+      const binId = String(state.cloud?.bin_id || '').trim();
+      if (!binId) {
+        setCloudStatus(false);
+        return null;
+      }
       try {
-        const res = await fetch(`${DB_URL.replace(/\/+$/, '')}/app_state.json`);
-        if (!res.ok) return null;
-        return await res.json();
+        const res = await fetch(`${JSONBIN_API_BASE}/${encodeURIComponent(binId)}/latest`, {
+          method: 'GET',
+          headers: getJsonBinHeaders()
+        });
+        if (!res.ok) {
+          setCloudStatus(false);
+          return null;
+        }
+        const json = await res.json();
+        setCloudStatus(true);
+        return json?.record || null;
       } catch {
+        setCloudStatus(false);
         return null;
       }
     }
 
     async function pushCloudState() {
-      if (!DB_URL) return false;
+      const binId = String(state.cloud?.bin_id || '').trim();
+      const apiKey = String(state.cloud?.api_key || '').trim();
+      if (!binId || !apiKey) {
+        setCloudStatus(false);
+        return false;
+      }
       try {
         const payload = {
+          updated_at: new Date().toISOString(),
           settings: state.settings,
           admins: state.admins,
           users: state.users,
           tasks: state.tasks,
           withdrawals: state.withdrawals
         };
-        const res = await fetch(`${DB_URL.replace(/\/+$/, '')}/app_state.json`, {
+        const res = await fetch(`${JSONBIN_API_BASE}/${encodeURIComponent(binId)}`, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: getJsonBinHeaders(),
           body: JSON.stringify(payload)
         });
         setCloudStatus(res.ok);
@@ -983,10 +1049,11 @@
 
     function saveState(syncCloud = true) {
       syncUserToList();
-      localStorage.setItem('tg_webapp_only_v2', JSON.stringify(state));
+      localStorage.setItem('tg_webapp_jsonbin_v1', JSON.stringify(state));
       if (syncCloud) {
-        pushCloudState();
+        return pushCloudState();
       }
+      return Promise.resolve(false);
     }
 
     function formatDHMS(sec) {
@@ -1401,6 +1468,11 @@
         : '<div class="muted">لا توجد عمليات بعد.</div>';
 
       if (isAdmin) {
+        const jbBinEl = document.getElementById('adm-jb-bin-id');
+        const jbKeyEl = document.getElementById('adm-jb-api-key');
+        if (document.activeElement !== jbBinEl) jbBinEl.value = state.cloud?.bin_id || '';
+        if (document.activeElement !== jbKeyEl) jbKeyEl.value = state.cloud?.api_key || '';
+
         document.getElementById('adm-bot-enabled').checked = Boolean(s.bot_enabled);
         document.getElementById('adm-maintenance-mode').checked = Boolean(s.maintenance_mode);
         document.getElementById('adm-maintenance-msg').value = s.maintenance_message || '';
@@ -1502,6 +1574,40 @@
           : '<div class="muted">لا توجد طلبات سحب حالياً.</div>';
       }
     }
+
+    async function hydrateFromCloudRecord(cloud) {
+      if (!cloud || typeof cloud !== 'object') return false;
+      if (cloud.settings) state.settings = { ...state.settings, ...cloud.settings };
+      if (Array.isArray(cloud.admins)) {
+        state.admins = Array.from(new Set([OWNER_ID, ...cloud.admins.map(a => String(a).trim()).filter(Boolean)]));
+      }
+      if (Array.isArray(cloud.users)) state.users = cloud.users;
+      if (Array.isArray(cloud.tasks)) state.tasks = cloud.tasks;
+      if (Array.isArray(cloud.withdrawals)) state.withdrawals = cloud.withdrawals;
+      pullMyRecordFromList();
+      syncUserToList();
+      localStorage.setItem('tg_webapp_jsonbin_v1', JSON.stringify(state));
+      render();
+      return true;
+    }
+
+    document.getElementById('btn-save-jsonbin').onclick = async () => {
+      state.cloud.bin_id = document.getElementById('adm-jb-bin-id').value.trim();
+      state.cloud.api_key = document.getElementById('adm-jb-api-key').value.trim();
+      localStorage.setItem('tg_webapp_jsonbin_v1', JSON.stringify(state));
+      const ok = await pushCloudState();
+      render();
+      showToast(ok ? 'تم حفظ الإعدادات ومزامنة البيانات مع JSONBin' : 'تعذّر الاتصال بـ JSONBin، تحقق من Bin ID و API Key');
+    };
+
+    document.getElementById('btn-pull-jsonbin').onclick = async () => {
+      state.cloud.bin_id = document.getElementById('adm-jb-bin-id').value.trim();
+      state.cloud.api_key = document.getElementById('adm-jb-api-key').value.trim();
+      localStorage.setItem('tg_webapp_jsonbin_v1', JSON.stringify(state));
+      const cloud = await fetchCloudState();
+      const loaded = await hydrateFromCloudRecord(cloud);
+      showToast(loaded ? 'تم سحب وتحديث البيانات من JSONBin' : 'تعذّر قراءة البيانات من JSONBin');
+    };
 
     function applyImportedData(parsed) {
       const importedUsers = Array.isArray(parsed) ? parsed : parsed.users;
@@ -1896,20 +2002,13 @@
       render();
 
       const cloud = await fetchCloudState();
-      if (cloud && typeof cloud === 'object') {
-        if (cloud.settings) state.settings = { ...state.settings, ...cloud.settings };
-        if (Array.isArray(cloud.admins)) {
-          state.admins = Array.from(new Set([OWNER_ID, ...cloud.admins.map(a => String(a).trim()).filter(Boolean)]));
-        }
-        if (Array.isArray(cloud.users)) state.users = cloud.users;
-        if (Array.isArray(cloud.tasks)) state.tasks = cloud.tasks;
-        if (Array.isArray(cloud.withdrawals)) state.withdrawals = cloud.withdrawals;
+      if (cloud) {
+        await hydrateFromCloudRecord(cloud);
       }
 
-      pullMyRecordFromList();
       syncUserToList();
       applyReferralFromStart();
-      saveState(true);
+      await saveState(true);
       render();
     }
 
