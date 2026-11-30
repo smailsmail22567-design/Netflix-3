@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -369,7 +368,6 @@
 <body>
   <div id="toast" class="toast"></div>
 
-  <!-- شاشة الإيقاف / الصيانة / العد التنازلي للمستخدمين العاديين -->
   <div id="system-gate" class="overlay-screen hidden">
     <div id="system-gate-card" class="overlay-card center">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -382,7 +380,6 @@
     </div>
   </div>
 
-  <!-- بوابة الاشتراك الإجباري عند الدخول الأول فقط -->
   <div id="force-join-gate" class="overlay-screen hidden">
     <div class="overlay-card">
       <div class="card-head">
@@ -408,7 +405,6 @@
       <span id="role-badge" class="badge">مستخدم</span>
     </header>
 
-    <!-- 1. الرئيسية -->
     <section id="tab-home" class="tab active">
       <div class="card wallet-hero">
         <div class="muted">الرصيد المتاح</div>
@@ -455,7 +451,6 @@
       </div>
     </section>
 
-    <!-- 2. المهام -->
     <section id="tab-tasks" class="tab">
       <div class="card">
         <div class="card-head">
@@ -467,7 +462,6 @@
       </div>
     </section>
 
-    <!-- 3. عجلة الحظ -->
     <section id="tab-wheel" class="tab">
       <div class="card center">
         <h3 class="card-title" style="margin-bottom:4px;">عجلة الحظ</h3>
@@ -506,7 +500,6 @@
       </div>
     </section>
 
-    <!-- 4. المحفظة -->
     <section id="tab-wallet" class="tab">
       <div class="card wallet-hero">
         <div class="muted">رصيد المحفظة المتاح</div>
@@ -558,7 +551,6 @@
       </div>
     </section>
 
-    <!-- 5. لوحة التحكم -->
     <section id="tab-admin" class="tab">
       <div class="subtabs">
         <button class="subtab-btn" data-sub="sub-system">التشغيل والصيانة</button>
@@ -789,6 +781,9 @@
   <script>
     const OWNER_ID = '7300916931';
     const BOT_TOKEN = '8840134332:AAFz1nWw8usvfp6BELrt4WvCdpotZ_Sec4I';
+    const BOT_USERNAME = 'Mii_ni_bot';
+    const DB_URL = 'https://mini-963ff-default-rtdb.europe-west1.firebasedatabase.app';[span_2](start_span)[span_2](end_span)[span_3](start_span)[span_3](end_span)
+
     const tg = window.Telegram?.WebApp;
     if (tg) {
       tg.expand();
@@ -797,7 +792,7 @@
     }
 
     const currentTgUser = tg?.initDataUnsafe?.user;
-    const tgUserId = String(currentTgUser?.id || OWNER_ID);
+    const tgUserId = String(currentTgUser?.id || OWNER_ID).trim();
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -840,6 +835,7 @@
         wheel_points: 0,
         contest_points: 0,
         referrals_count: 0,
+        referred_by: '',
         mining_active: false,
         mining_start_ts: 0,
         last_daily_ts: 0,
@@ -861,20 +857,21 @@
     state.settings = { ...defaultState.settings, ...state.settings };
     state.bot_file = { ...defaultState.bot_file, ...state.bot_file };
     state.user = { ...defaultState.user, ...state.user };
-    state.admins = Array.isArray(state.admins) ? state.admins : [OWNER_ID];
+    state.admins = Array.isArray(state.admins) ? state.admins.map(x => String(x).trim()).filter(Boolean) : [OWNER_ID];
     if (!state.admins.includes(OWNER_ID)) state.admins.unshift(OWNER_ID);
     state.users = Array.isArray(state.users) ? state.users : [];
     state.tasks = Array.isArray(state.tasks) ? state.tasks : defaultState.tasks;
     state.withdrawals = Array.isArray(state.withdrawals) ? state.withdrawals : [];
 
-    if (!state.users.some(u => String(u.id) === tgUserId)) {
-      state.users.unshift({
-        id: tgUserId,
-        name: currentTgUser?.first_name || 'مستخدم تليجرام',
-        username: currentTgUser?.username || '',
-        referrals: state.user.referrals_count || 0,
-        balance: state.user.balance || 0
-      });
+    function isCurrentUserAdmin() {
+      return tgUserId === OWNER_ID || state.admins.some(a => String(a).trim() === tgUserId);
+    }
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    if (state.user.day !== todayStr) {
+      state.user.ads_today = 0;
+      state.user.spins_today = 0;
+      state.user.day = todayStr;
     }
 
     function buildBotFilePayload() {
@@ -885,21 +882,90 @@
       }, null, 2);
     }
 
-    if (!state.bot_file.content) {
+    function syncUserToList() {
+      let rec = state.users.find(u => String(u.id).trim() === tgUserId);
+      if (!rec) {
+        rec = {
+          id: tgUserId,
+          name: currentTgUser?.first_name || 'مستخدم تليجرام',
+          username: currentTgUser?.username || '',
+          referrals: Number(state.user.referrals_count || 0),
+          balance: Number(state.user.balance || 0)
+        };
+        state.users.unshift(rec);
+      } else {
+        rec.name = currentTgUser?.first_name || rec.name || 'مستخدم تليجرام';
+        rec.username = currentTgUser?.username || rec.username || '';
+        state.user.balance = Number(rec.balance ?? state.user.balance ?? 0);
+        state.user.referrals_count = Number(rec.referrals ?? state.user.referrals_count ?? 0);
+      }
       state.bot_file.content = buildBotFilePayload();
     }
 
-    const isAdmin = tgUserId === OWNER_ID || state.admins.includes(tgUserId);
+    function applyReferralFromStart() {
+      const refParam = String(
+        tg?.initDataUnsafe?.start_param ||
+        new URLSearchParams(location.search).get('start') ||
+        ''
+      ).trim();
 
-    const todayStr = new Date().toISOString().slice(0, 10);
-    if (state.user.day !== todayStr) {
-      state.user.ads_today = 0;
-      state.user.spins_today = 0;
-      state.user.day = todayStr;
+      if (!refParam || refParam === tgUserId || state.user.referred_by) return;
+
+      state.user.referred_by = refParam;
+      let inviter = state.users.find(u => String(u.id).trim() === refParam);
+      if (!inviter) {
+        inviter = {
+          id: refParam,
+          name: `مستخدم ${refParam}`,
+          username: '',
+          referrals: 0,
+          balance: 0
+        };
+        state.users.push(inviter);
+      }
+      inviter.referrals = Number(inviter.referrals || 0) + 1;
+      addLog(`تم تسجيل إحالة للمستخدم: ${refParam}`);
+      state.bot_file.content = buildBotFilePayload();
     }
 
-    function saveState() {
+    async function fetchCloudState() {
+      if (!DB_URL) return null;
+      try {
+        const res = await fetch(`${DB_URL.replace(/\/+$/, '')}/app_state.json`);
+        if (!res.ok) return null;
+        return await res.json();
+      } catch {
+        return null;
+      }
+    }
+
+    async function pushCloudState() {
+      if (!DB_URL) return false;
+      try {
+        const payload = {
+          settings: state.settings,
+          admins: state.admins,
+          users: state.users,
+          tasks: state.tasks,
+          withdrawals: state.withdrawals
+        };
+        const res = await fetch(`${DB_URL.replace(/\/+$/, '')}/app_state.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        return res.ok;
+      } catch {
+        return false;
+      }
+    }
+
+    async function saveState(syncCloud = true) {
+      syncUserToList();
       localStorage.setItem('tg_webapp_only_v1', JSON.stringify(state));
+      if (syncCloud) {
+        await pushCloudState();
+      }
     }
 
     function formatDHMS(sec) {
@@ -915,6 +981,7 @@
 
     function syncSystemGate() {
       clearInterval(gateCountdownInterval);
+      const isAdmin = isCurrentUserAdmin();
       const s = state.settings;
       const gate = document.getElementById('system-gate');
       const cdBox = document.getElementById('gate-countdown');
@@ -996,19 +1063,61 @@
       else window.open(target, '_blank');
     }
 
+    function extractChatId(rawUrlOrHandle) {
+      const clean = String(rawUrlOrHandle || '').trim();
+      if (!clean) return '';
+      if (clean.startsWith('@')) return clean;
+      const match = clean.match(/https?:\/\/t\.me\/([A-Za-z0-9_]+)/i);
+      if (match && match[1] && !match[1].startsWith('+')) {
+        return `@${match[1]}`;
+      }
+      return '';
+    }
+
+    async function isMemberOfChannel(chatId, userId) {
+      if (!chatId || !BOT_TOKEN) return false;
+      try {
+        const endpoint = `https://api.telegram.org/bot${BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(chatId)}&user_id=${encodeURIComponent(userId)}`;
+        const res = await fetch(endpoint);
+        const data = await res.json();
+        if (!data.ok || !data.result) return false;
+        return ['creator', 'administrator', 'member', 'restricted'].includes(data.result.status);
+      } catch {
+        return false;
+      }
+    }
+
     async function verifyFirstEntryChannels() {
       const requiredChannels = state.tasks.filter(t => t.required);
-      requiredChannels.forEach(ch => {
+      if (!requiredChannels.length) {
+        state.user.first_entry_verified = true;
+        await saveState();
+        return true;
+      }
+
+      for (const ch of requiredChannels) {
+        const chatId = extractChatId(ch.url);
+        if (!chatId) {
+          showToast(`تعذّر فحص القناة (${ch.title})، تأكد من أنها قناة عامة برابط @username`);
+          return false;
+        }
+        const joined = await isMemberOfChannel(chatId, tgUserId);
+        if (!joined) {
+          showToast(`لم يتم رصد اشتراكك في (${ch.title})، اشترك ثم أعد التحقق`);
+          return false;
+        }
         if (!state.user.joined_force_ids.includes(ch.id)) {
           state.user.joined_force_ids.push(ch.id);
         }
-      });
+      }
+
       state.user.first_entry_verified = true;
-      saveState();
+      await saveState();
       return true;
     }
 
     function syncFirstEntryGate() {
+      const isAdmin = isCurrentUserAdmin();
       const requiredChannels = state.tasks.filter(t => t.required);
       const hasUnjoined = requiredChannels.some(ch => !state.user.joined_force_ids.includes(ch.id));
       const gate = document.getElementById('force-join-gate');
@@ -1084,7 +1193,7 @@
       }
     }
 
-    function convertWheelPointsToBalance() {
+    async function convertWheelPointsToBalance() {
       const pts = Number(state.user.wheel_points || 0);
       if (pts <= 0) return;
       const unitVal = Number(state.settings.wheel_unit_value || 0.0001);
@@ -1093,7 +1202,7 @@
       state.user.balance = Number((state.user.balance + cash).toFixed(6));
       state.user.wheel_points = 0;
       addLog(`تحويل ${pts} نقطة إلى $${cash}`);
-      saveState();
+      await saveState();
       render();
       showToast(`تم تحويل ${pts} نقطة إلى $${cash}`);
     }
@@ -1121,6 +1230,7 @@
       syncSystemGate();
       syncFirstEntryGate();
 
+      const isAdmin = isCurrentUserAdmin();
       const s = state.settings;
       const u = state.user;
 
@@ -1128,6 +1238,13 @@
       badge.textContent = isAdmin ? 'مشرف' : 'مستخدم';
       badge.className = isAdmin ? 'badge admin' : 'badge';
       document.getElementById('nav-admin').classList.toggle('hidden', !isAdmin);
+
+      if (!isAdmin && document.getElementById('tab-admin').classList.contains('active')) {
+        document.getElementById('tab-admin').classList.remove('active');
+        document.getElementById('tab-home').classList.add('active');
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.querySelector('.nav-btn[data-tab="tab-home"]')?.classList.add('active');
+      }
 
       const formattedBalance = `$${Number(u.balance).toFixed(4)}`;
       const minW = Math.max(0.0001, Number(s.min_withdraw));
@@ -1159,11 +1276,11 @@
         document.getElementById('mining-timer').textContent = '24:00:00';
         miningBtn.textContent = 'بدء جلسة التعدين';
         miningBtn.disabled = false;
-        miningBtn.onclick = () => {
+        miningBtn.onclick = async () => {
           u.mining_active = true;
           u.mining_start_ts = Math.floor(Date.now() / 1000);
           addLog('بدء جلسة تعدين 24 ساعة');
-          saveState();
+          await saveState();
           render();
           showToast('بدأت جلسة التعدين');
         };
@@ -1178,12 +1295,12 @@
             miningBadge.textContent = 'مكتمل';
             miningBtn.textContent = `استلام الأرباح (+$${sessionReward})`;
             miningBtn.disabled = false;
-            miningBtn.onclick = () => {
+            miningBtn.onclick = async () => {
               u.balance = Number((u.balance + sessionReward).toFixed(6));
               u.mining_active = false;
               u.mining_start_ts = 0;
               addLog(`استلام أرباح التعدين +$${sessionReward}`);
-              saveState();
+              await saveState();
               render();
               showToast(`تمت إضافة $${sessionReward} إلى رصيدك`);
             };
@@ -1216,12 +1333,12 @@
           </button>
         `;
         if (!done) {
-          row.querySelector('button').onclick = () => {
+          row.querySelector('button').onclick = async () => {
             openExternal(task.url);
             u.completed_tasks.push(task.id);
             u.balance = Number((u.balance + Number(task.reward)).toFixed(6));
             addLog(`مهمة: ${task.title} (+$${task.reward})`);
-            saveState();
+            await saveState();
             render();
             showToast(`تمت إضافة $${task.reward}`);
           };
@@ -1248,8 +1365,7 @@
 
       document.getElementById('ref-summary').textContent =
         `إحالاتك: ${u.referrals_count} • الزيادة الحالية: +${boostPct}%`;
-      const botName = tg?.initDataUnsafe?.receiver?.username || 'YourBotUsername';
-      document.getElementById('ref-link').value = `https://t.me/${botName}?start=${tgUserId}`;
+      document.getElementById('ref-link').value = `https://t.me/${BOT_USERNAME}?start=${tgUserId}`;
 
       const contestCard = document.getElementById('contest-card');
       contestCard.classList.toggle('hidden', !s.weekly_contest_active);
@@ -1278,7 +1394,7 @@
         document.getElementById('total-users-badge').textContent = `${state.users.length} مستخدم`;
         document.getElementById('backup-info-text').textContent = state.bot_file.saved_at
           ? `آخر حفظ (${state.bot_file.file_name}): ${state.bot_file.saved_at} — عدّل ثم اضغط «تحديث».`
-          : 'احفظ بيانات المستخدمين في ملف قبل التعديل، ثم اضغط «تحديث».';
+          : 'احفظ بيانات المستخدمين في ملف قبل التعديل، ثم اضغط تحديث لتطبيق التعديلات.';
 
         const editorEl = document.getElementById('bot-file-editor');
         if (document.activeElement !== editorEl) {
@@ -1349,10 +1465,10 @@
               <button class="btn btn-danger">حذف</button>
             </div>
           `;
-          item.querySelector('button').onclick = () => {
+          item.querySelector('button').onclick = async () => {
             state.tasks = state.tasks.filter(x => x.id !== t.id);
             state.user.joined_force_ids = state.user.joined_force_ids.filter(id => id !== t.id);
-            saveState();
+            await saveState();
             render();
             showToast('تم الحذف');
           };
@@ -1366,14 +1482,14 @@
       }
     }
 
-    function applyImportedData(parsed) {
+    async function applyImportedData(parsed) {
       const importedUsers = Array.isArray(parsed) ? parsed : parsed.users;
       if (!Array.isArray(importedUsers)) {
         return showToast('تنسيق ملف البيانات غير صحيح');
       }
 
       state.users = importedUsers.map(u => ({
-        id: String(u.id || Date.now() + Math.random()),
+        id: String(u.id || Date.now() + Math.random()).trim(),
         name: String(u.name || 'مستخدم'),
         username: String(u.username || '').replace(/^@+/, ''),
         referrals: Math.max(0, Number(u.referrals || 0)),
@@ -1384,7 +1500,7 @@
         state.withdrawals = parsed.withdrawals;
       }
 
-      const currentInList = state.users.find(u => String(u.id) === tgUserId);
+      const currentInList = state.users.find(u => String(u.id).trim() === tgUserId);
       if (currentInList) {
         state.user.balance = currentInList.balance;
         state.user.referrals_count = currentInList.referrals;
@@ -1392,39 +1508,39 @@
 
       state.bot_file.content = buildBotFilePayload();
       state.bot_file.saved_at = new Date().toLocaleString('ar-DZ');
-      saveState();
+      await saveState();
       render();
       showToast('تم تحديث وتطبيق بيانات المستخدمين');
     }
 
-    document.getElementById('btn-save-bot-file').onclick = () => {
+    document.getElementById('btn-save-bot-file').onclick = async () => {
       state.bot_file.content = buildBotFilePayload();
       state.bot_file.saved_at = new Date().toLocaleString('ar-DZ');
       document.getElementById('bot-file-editor').value = state.bot_file.content;
-      saveState();
+      await saveState();
       render();
       showToast('تم حفظ البيانات في الملف');
     };
 
-    document.getElementById('btn-update-bot-data').onclick = () => {
+    document.getElementById('btn-update-bot-data').onclick = async () => {
       const rawText = document.getElementById('bot-file-editor').value.trim();
       if (!rawText) {
         state.bot_file.content = buildBotFilePayload();
         state.bot_file.saved_at = new Date().toLocaleString('ar-DZ');
-        saveState();
+        await saveState();
         render();
         return showToast('تم تحديث ملف البيانات');
       }
       try {
         const parsed = JSON.parse(rawText);
-        applyImportedData(parsed);
+        await applyImportedData(parsed);
       } catch {
         showToast('خطأ في صياغة JSON داخل المحرر');
       }
     };
 
     function openEditUser(id) {
-      const target = state.users.find(u => String(u.id) === String(id));
+      const target = state.users.find(u => String(u.id).trim() === String(id).trim());
       if (!target) return;
       document.getElementById('edit-user-card').classList.remove('hidden');
       document.getElementById('usr-edit-id').value = target.id;
@@ -1437,16 +1553,16 @@
       document.getElementById('edit-user-card').classList.add('hidden');
     };
 
-    document.getElementById('btn-save-user-edit').onclick = () => {
-      const id = document.getElementById('usr-edit-id').value;
-      const target = state.users.find(u => String(u.id) === String(id));
+    document.getElementById('btn-save-user-edit').onclick = async () => {
+      const id = String(document.getElementById('usr-edit-id').value).trim();
+      const target = state.users.find(u => String(u.id).trim() === id);
       if (!target) return;
 
       target.name = document.getElementById('usr-edit-name').value.trim() || target.name;
       target.referrals = Math.max(0, Number(document.getElementById('usr-edit-refs').value || 0));
       target.balance = Math.max(0, Number(document.getElementById('usr-edit-balance').value || 0));
 
-      if (String(target.id) === tgUserId) {
+      if (String(target.id).trim() === tgUserId) {
         state.user.referrals_count = target.referrals;
         state.user.balance = target.balance;
       }
@@ -1454,12 +1570,12 @@
       state.bot_file.content = buildBotFilePayload();
       state.bot_file.saved_at = new Date().toLocaleString('ar-DZ');
       document.getElementById('edit-user-card').classList.add('hidden');
-      saveState();
+      await saveState();
       render();
       showToast('تم حفظ وتحديث تعديل المستخدم');
     };
 
-    document.getElementById('btn-export-users').onclick = () => {
+    document.getElementById('btn-export-users').onclick = async () => {
       const content = buildBotFilePayload();
       state.bot_file.content = content;
       state.bot_file.saved_at = new Date().toLocaleString('ar-DZ');
@@ -1472,7 +1588,7 @@
       a.click();
       URL.revokeObjectURL(url);
 
-      saveState();
+      await saveState();
       render();
       showToast('تم حفظ وتنزيل ملف users_data.json');
     };
@@ -1481,14 +1597,14 @@
       document.getElementById('import-users-file').click();
     };
 
-    document.getElementById('import-users-file').onchange = (e) => {
+    document.getElementById('import-users-file').onchange = async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
           const parsed = JSON.parse(String(reader.result || '{}'));
-          applyImportedData(parsed);
+          await applyImportedData(parsed);
         } catch {
           showToast('تعذّر قراءة ملف JSON، تحقق من صياغته');
         }
@@ -1497,7 +1613,7 @@
       e.target.value = '';
     };
 
-    document.getElementById('btn-save-system').onclick = () => {
+    document.getElementById('btn-save-system').onclick = async () => {
       const botEnabled = document.getElementById('adm-bot-enabled').checked;
       const maintMode = document.getElementById('adm-maintenance-mode').checked;
       const maintMsg = document.getElementById('adm-maintenance-msg').value.trim();
@@ -1514,22 +1630,25 @@
         ? Math.floor(Date.now() / 1000) + cdMinutes * 60
         : 0;
 
-      saveState();
+      await saveState();
       render();
       showToast('تم حفظ حالة التشغيل والصيانة');
     };
 
-    function removeAdminById(id) {
-      state.admins = state.admins.filter(a => String(a) !== String(id));
-      saveState();
+    async function removeAdminById(id) {
+      const cleanId = String(id).trim();
+      if (cleanId === OWNER_ID) return;
+      state.admins = state.admins.filter(a => String(a).trim() !== cleanId);
+      await saveState();
       render();
       showToast('تمت إزالة المشرف');
     }
 
-    function removeUserById(id) {
-      state.users = state.users.filter(u => String(u.id) !== String(id));
+    async function removeUserById(id) {
+      const cleanId = String(id).trim();
+      state.users = state.users.filter(u => String(u.id).trim() !== cleanId);
       state.bot_file.content = buildBotFilePayload();
-      saveState();
+      await saveState();
       render();
       showToast('تم حذف المستخدم');
     }
@@ -1552,7 +1671,7 @@
       };
     });
 
-    document.getElementById('btn-add-user').onclick = () => {
+    document.getElementById('btn-add-user').onclick = async () => {
       const name = document.getElementById('usr-add-name').value.trim();
       const username = document.getElementById('usr-add-username').value.trim().replace(/^@+/, '');
       const referrals = Math.max(0, Number(document.getElementById('usr-add-refs').value || 0));
@@ -1574,30 +1693,32 @@
       document.getElementById('usr-add-refs').value = '0';
       document.getElementById('usr-add-balance').value = '0';
 
-      saveState();
+      await saveState();
       render();
       showToast('تمت إضافة المستخدم بنجاح');
     };
 
-    document.getElementById('btn-add-admin').onclick = () => {
-      const newId = document.getElementById('adm-new-id').value.trim();
+    document.getElementById('btn-add-admin').onclick = async () => {
+      const newId = String(document.getElementById('adm-new-id').value || '').trim();
       if (!newId) return showToast('أدخل معرّف Telegram ID');
-      if (state.admins.includes(newId)) return showToast('هذا المعرّف مضاف كمشرف بالفعل');
+      if (state.admins.some(a => String(a).trim() === newId)) return showToast('هذا المعرّف مضاف كمشرف بالفعل');
 
       state.admins.push(newId);
       document.getElementById('adm-new-id').value = '';
-      saveState();
+      await saveState();
       render();
       showToast(`تمت إضافة المشرف (${newId})`);
     };
 
     document.getElementById('btn-verify-gate').onclick = async () => {
-      await verifyFirstEntryChannels();
-      render();
-      showToast('تم التحقق من الاشتراك الإجباري');
+      const ok = await verifyFirstEntryChannels();
+      if (ok) {
+        render();
+        showToast('تم التحقق من الاشتراك الإجباري');
+      }
     };
 
-    document.getElementById('btn-daily').onclick = () => {
+    document.getElementById('btn-daily').onclick = async () => {
       const now = Math.floor(Date.now() / 1000);
       if (now - Number(state.user.last_daily_ts || 0) < 86400) {
         return showToast('لقد استلمت المكافأة اليومية بالفعل');
@@ -1606,7 +1727,7 @@
       state.user.balance = Number((state.user.balance + bonus).toFixed(6));
       state.user.last_daily_ts = now;
       addLog(`مكافأة دخول يومية +$${bonus}`);
-      saveState();
+      await saveState();
       render();
       showToast(`تمت إضافة $${bonus}`);
     };
@@ -1616,9 +1737,9 @@
       if (state.user.spins_today >= maxSpins) {
         return showToast(`وصلت للحد الأقصى (${maxSpins} لفات يومياً)`);
       }
-      playAdFlow(() => {
+      playAdFlow(async () => {
         state.user.ads_today += 1;
-        saveState();
+        await saveState();
         render();
         showToast('تم تسجيل مشاهدة الإعلان');
       });
@@ -1647,7 +1768,7 @@
       const disc = document.getElementById('wheel-disc');
       disc.style.transform = `rotate(${currentWheelDeg}deg)`;
 
-      setTimeout(() => {
+      setTimeout(async () => {
         state.user.wheel_points += pts;
         if (state.settings.weekly_contest_active) {
           state.user.contest_points += pts;
@@ -1657,7 +1778,7 @@
         addLog(`عجلة الحظ: +${pts} نقطة`);
         document.getElementById('wheel-result').textContent = `النتيجة: ${pts} نقطة أضيفت لنقاط العجلة`;
         isSpinning = false;
-        saveState();
+        await saveState();
         render();
         showToast(pts > 0 ? `ربحت ${pts} نقطة` : 'حظ أوفر (0 نقطة)');
       }, 3250);
@@ -1672,7 +1793,7 @@
       showToast('تم نسخ رابط الإحالة');
     };
 
-    document.getElementById('btn-withdraw').onclick = () => {
+    document.getElementById('btn-withdraw').onclick = async () => {
       const wallet = document.getElementById('withdraw-wallet').value.trim();
       const minW = Number(state.settings.min_withdraw);
       if (!wallet) return showToast('أدخل عنوان المحفظة أولاً');
@@ -1684,23 +1805,23 @@
       state.bot_file.content = buildBotFilePayload();
       addLog(`طلب سحب $${amount}`);
       document.getElementById('withdraw-wallet').value = '';
-      saveState();
+      await saveState();
       render();
       showToast(`تم تسجيل طلب السحب بقيمة $${amount}`);
     };
 
-    document.getElementById('btn-save-rates').onclick = () => {
+    document.getElementById('btn-save-rates').onclick = async () => {
       state.settings.daily_mining = Number(document.getElementById('adm-mining').value);
       state.settings.task_reward = Number(document.getElementById('adm-task-reward').value);
       state.settings.daily_bonus = Number(document.getElementById('adm-daily').value);
       state.settings.min_withdraw = Number(document.getElementById('adm-min-withdraw').value);
       state.settings.ref_bonus_pct = Number(document.getElementById('adm-ref-pct').value);
-      saveState();
+      await saveState();
       render();
       showToast('تم حفظ إعدادات الأرباح');
     };
 
-    document.getElementById('btn-add-task').onclick = () => {
+    document.getElementById('btn-add-task').onclick = async () => {
       const title = document.getElementById('adm-task-title').value.trim();
       const url = document.getElementById('adm-task-url').value.trim();
       const customReward = Number(document.getElementById('adm-task-single-reward').value);
@@ -1723,12 +1844,12 @@
       document.getElementById('adm-task-url').value = '';
       document.getElementById('adm-task-single-reward').value = '';
       document.getElementById('adm-task-force').checked = false;
-      saveState();
+      await saveState();
       render();
       showToast(required ? 'تمت إضافة قناة اشتراك إجباري للدخول الأول' : 'تمت إضافة المهمة العادية');
     };
 
-    document.getElementById('btn-save-wheel-contest').onclick = () => {
+    document.getElementById('btn-save-wheel-contest').onclick = async () => {
       const parsed = document.getElementById('adm-prizes').value
         .split(',').map(x => Number(x.trim())).filter(x => !Number.isNaN(x));
       if (parsed.length) state.settings.wheel_prizes = parsed;
@@ -1737,16 +1858,16 @@
       state.settings.ads_per_spin = Math.max(1, Number(document.getElementById('adm-ads-spin').value || 3));
       state.settings.max_spins_day = Math.max(1, Number(document.getElementById('adm-max-spins').value || 5));
       state.settings.weekly_contest_active = document.getElementById('adm-contest-toggle').checked;
-      saveState();
+      await saveState();
       render();
       showToast('تم حفظ إعدادات العجلة والمسابقة');
     };
 
-    document.getElementById('btn-save-ads').onclick = () => {
+    document.getElementById('btn-save-ads').onclick = async () => {
       state.settings.ad_block_id = document.getElementById('adm-ad-block-id').value.trim();
       state.settings.ad_script_url = document.getElementById('adm-ad-script-url').value.trim();
       state.settings.ad_live_enabled = document.getElementById('adm-ad-live-toggle').checked;
-      saveState();
+      await saveState();
       render();
       showToast('تم حفظ إعدادات الإعلانات');
     };
@@ -1755,7 +1876,25 @@
       playAdFlow(() => showToast('اختبار الإعلان ناجح'));
     };
 
-    render();
+    async function initApp() {
+      const cloud = await fetchCloudState();
+      if (cloud && typeof cloud === 'object') {
+        if (cloud.settings) state.settings = { ...state.settings, ...cloud.settings };
+        if (Array.isArray(cloud.admins)) {
+          state.admins = Array.from(new Set([OWNER_ID, ...cloud.admins.map(a => String(a).trim()).filter(Boolean)]));
+        }
+        if (Array.isArray(cloud.users)) state.users = cloud.users;
+        if (Array.isArray(cloud.tasks)) state.tasks = cloud.tasks;
+        if (Array.isArray(cloud.withdrawals)) state.withdrawals = cloud.withdrawals;
+      }
+
+      syncUserToList();
+      applyReferralFromStart();
+      await saveState();
+      render();
+    }
+
+    initApp();
   </script>
 </body>
 </html>
