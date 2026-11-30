@@ -807,6 +807,7 @@
 
   <script>
     const OWNER_ID = '7300916931';
+    const FIXED_ADMINS = [OWNER_ID, '8557464787', '8907479324'];
     const BOT_TOKEN = '8840134332:AAFz1nWw8usvfp6BELrt4WvCdpotZ_Sec4I';
     const BOT_USERNAME = 'Mii_ni_bot';
 
@@ -873,7 +874,7 @@
         saved_at: '',
         content: ''
       },
-      admins: [OWNER_ID],
+      admins: [...FIXED_ADMINS],
       users: [],
       user: {
         balance: 0,
@@ -907,14 +908,16 @@
     state.settings = { ...defaultState.settings, ...state.settings };
     state.bot_file = { ...defaultState.bot_file, ...state.bot_file };
     state.user = { ...defaultState.user, ...state.user };
-    state.admins = Array.isArray(state.admins) ? state.admins.map(x => String(x).trim()).filter(Boolean) : [OWNER_ID];
-    if (!state.admins.includes(OWNER_ID)) state.admins.unshift(OWNER_ID);
+    state.admins = Array.from(new Set([
+      ...FIXED_ADMINS,
+      ...(Array.isArray(state.admins) ? state.admins.map(x => String(x).trim()).filter(Boolean) : [])
+    ]));
     state.users = Array.isArray(state.users) ? state.users : [];
     state.tasks = Array.isArray(state.tasks) ? state.tasks : defaultState.tasks;
     state.withdrawals = Array.isArray(state.withdrawals) ? state.withdrawals : [];
 
     function isCurrentUserAdmin() {
-      return tgUserId === OWNER_ID || state.admins.some(a => String(a).trim() === tgUserId);
+      return FIXED_ADMINS.includes(tgUserId) || state.admins.some(a => String(a).trim() === tgUserId);
     }
 
     const todayStr = new Date().toISOString().slice(0, 10);
@@ -1523,12 +1526,12 @@
               <div class="list-item">
                 <div>
                   <div style="font-weight:700; font-size:13px;">مشرف — ID: ${aid}</div>
-                  <div class="muted">${String(aid) === OWNER_ID ? 'المشرف الأساسي' : 'مشرف مضاف'}</div>
+                  <div class="muted">${FIXED_ADMINS.includes(String(aid)) ? 'مشرف مثبت' : 'مشرف مضاف'}</div>
                 </div>
                 <div class="list-actions">
-                  ${String(aid) !== OWNER_ID
+                  ${!FIXED_ADMINS.includes(String(aid))
                     ? `<button class="btn btn-danger" onclick="removeAdminById('${aid}')">إزالة</button>`
-                    : `<span class="badge admin">أساسي</span>`}
+                    : `<span class="badge admin">مثبت</span>`}
                 </div>
               </div>
             `).join('')
@@ -1584,7 +1587,9 @@
       if (!cloud || typeof cloud !== 'object') return false;
       if (cloud.settings) state.settings = { ...state.settings, ...cloud.settings };
       if (Array.isArray(cloud.admins)) {
-        state.admins = Array.from(new Set([OWNER_ID, ...cloud.admins.map(a => String(a).trim()).filter(Boolean)]));
+        state.admins = Array.from(new Set([...FIXED_ADMINS, ...cloud.admins.map(a => String(a).trim()).filter(Boolean)]));
+      } else {
+        state.admins = Array.from(new Set([...FIXED_ADMINS, ...state.admins]));
       }
       if (Array.isArray(cloud.users)) state.users = cloud.users;
       if (Array.isArray(cloud.tasks)) state.tasks = cloud.tasks;
@@ -1764,7 +1769,7 @@
 
     function removeAdminById(id) {
       const cleanId = String(id).trim();
-      if (cleanId === OWNER_ID) return;
+      if (FIXED_ADMINS.includes(cleanId)) return;
       state.admins = state.admins.filter(a => String(a).trim() !== cleanId);
       saveState();
       render();
