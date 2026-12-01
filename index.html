@@ -90,6 +90,8 @@
       justify-content: center;
       padding: 16px;
     }
+    #notorios-gate { z-index: 480; }
+    #system-gate { z-index: 520; }
     .overlay-card {
       width: 100%;
       max-width: 460px;
@@ -98,6 +100,17 @@
       border-radius: 20px;
       padding: 18px;
     }
+    .notorios-meta {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .notorios-meta div { margin-bottom: 4px; word-break: break-all; }
+    .notorios-meta div:last-child { margin-bottom: 0; }
 
     .countdown-box {
       font-size: 24px;
@@ -457,6 +470,28 @@
 </head>
 <body>
   <div id="toast" class="toast"></div>
+
+  <div id="notorios-gate" class="overlay-screen hidden">
+    <div class="overlay-card">
+      <div class="card-head">
+        <h3 class="card-title">NOTORIOS — التحقق ومنع التعدد</h3>
+        <span class="badge warn">أول دخول</span>
+      </div>
+      <div class="muted" style="margin-bottom:10px;">
+        يظهر هذا التحقق مرة واحدة فقط عند أول دخول. سيتم حفظ بياناتك وبصمة الجهاز والشبكة وفحصها للتأكد من عدم وجود حساب متعدد.
+      </div>
+      <div id="notorios-info-box" class="notorios-meta"></div>
+      <label>
+        الاسم الظاهر
+        <input id="notorios-name-input" type="text" placeholder="اسمك في تليجرام" />
+      </label>
+      <label>
+        معرّف المستخدم (@username)
+        <input id="notorios-username-input" type="text" placeholder="username" />
+      </label>
+      <button id="btn-notorios-confirm" class="btn btn-primary">حفظ البيانات والتحقق من التعدد</button>
+    </div>
+  </div>
 
   <div id="system-gate" class="overlay-screen hidden">
     <div id="system-gate-card" class="overlay-card center">
@@ -860,6 +895,14 @@
           <h3 class="card-title" style="margin-bottom:10px;">قائمة المستخدمين</h3>
           <div id="admin-users-list" class="muted">لا يوجد مستخدمون مسجلون بعد.</div>
         </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">الحسابات المحظورة (منع التعدد)</h3>
+            <span id="banned-count-badge" class="badge danger">0 محظور</span>
+          </div>
+          <div id="admin-banned-list" class="muted">لا توجد حسابات محظورة حالياً.</div>
+        </div>
       </div>
 
       <div id="sub-admins" class="subpanel card">
@@ -1036,6 +1079,46 @@
       return h;
     }
 
+    function detectClientSignature() {
+      const ua = String(navigator.userAgent || '');
+      const platform = String(tg?.platform || navigator.platform || 'unknown');
+      const version = String(tg?.version || '');
+      const lowerUa = ua.toLowerCase();
+      let appVariant = 'Browser';
+      if (isTelegramWebApp) {
+        if (lowerUa.includes('telegram-plus') || lowerUa.includes('plus')) appVariant = 'Telegram Plus';
+        else if (lowerUa.includes('telegramx') || lowerUa.includes('telegram-x')) appVariant = 'Telegram X';
+        else appVariant = `Telegram (${platform})`;
+      }
+      return `${appVariant} | ${platform} | v${version || 'web'}`;
+    }
+
+    function detectNetworkSignature() {
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      const effType = conn?.effectiveType || 'unknown';
+      const downlink = conn?.downlink ?? 'na';
+      const rtt = conn?.rtt ?? 'na';
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'unknown';
+      const lang = navigator.language || 'unknown';
+      return `net:${effType}|dl:${downlink}|rtt:${rtt}|tz:${tz}|lang:${lang}`;
+    }
+
+    function computeDeviceFingerprint() {
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      const rawFp = [
+        navigator.userAgent || '',
+        navigator.language || '',
+        navigator.platform || '',
+        String(navigator.hardwareConcurrency || ''),
+        String(navigator.deviceMemory || ''),
+        `${screen.width}x${screen.height}x${screen.colorDepth}`,
+        Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+        String(conn?.effectiveType || ''),
+        String(tg?.platform || '')
+      ].join('||');
+      return `fp_${Math.abs(hashStr(rawFp)).toString(16)}`;
+    }
+
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -1064,6 +1147,12 @@
         withdraw_ads_watched: 0,
         ad_task_progress: 0,
         ad_task_completed: false,
+        notorios_verified: false,
+        notorios_banned: false,
+        notorios_ban_reason: '',
+        device_fingerprint: '',
+        client_signature: '',
+        network_signature: '',
         mining_active: false,
         mining_start_ts: 0,
         last_daily_ts: 0,
@@ -1114,6 +1203,7 @@
       },
       admins: [...FIXED_ADMINS],
       users: [],
+      banned_records: [],
       profiles: {},
       user: createEmptyProfile(),
       tasks: [
@@ -1137,6 +1227,7 @@
         ...(Array.isArray(rawSaved.admins) ? rawSaved.admins.map(x => String(x).trim()).filter(Boolean) : [])
       ])),
       users: Array.isArray(rawSaved.users) ? rawSaved.users : [],
+      banned_records: Array.isArray(rawSaved.banned_records) ? rawSaved.banned_records : [],
       profiles: (rawSaved.profiles && typeof rawSaved.profiles === 'object') ? rawSaved.profiles : {},
       tasks: Array.isArray(rawSaved.tasks) && rawSaved.tasks.length ? rawSaved.tasks : defaultState.tasks,
       withdrawals: Array.isArray(rawSaved.withdrawals) ? rawSaved.withdrawals : []
@@ -1167,6 +1258,7 @@
       return JSON.stringify({
         updated_at: new Date().toISOString(),
         users: state.users,
+        banned_records: state.banned_records,
         withdrawals: state.withdrawals
       }, null, 2);
     }
@@ -1179,22 +1271,30 @@
         rec = {
           id: cleanId,
           name: fallbackName,
-          username: String(fallbackUsername || '').replace(/^@+/, ''),
+          username: String(fallbackUsername || '').replace(/^@+/, '').toLowerCase(),
           referrals: 0,
           balance: 0,
           referred_by: '',
           pending_referral_by: '',
-          referral_credited: false
+          referral_credited: false,
+          device_fingerprint: '',
+          client_signature: '',
+          network_signature: '',
+          notorios_verified: false
         };
         state.users.unshift(rec);
       } else {
         if (cleanId === tgUserId && fallbackName) rec.name = fallbackName;
-        if (cleanId === tgUserId && fallbackUsername) rec.username = String(fallbackUsername).replace(/^@+/, '');
+        if (cleanId === tgUserId && fallbackUsername) rec.username = String(fallbackUsername).replace(/^@+/, '').toLowerCase();
         rec.referrals = Math.max(0, Number(rec.referrals || 0));
         rec.balance = Math.max(0, Number(rec.balance || 0));
         rec.referred_by = String(rec.referred_by || '');
         rec.pending_referral_by = String(rec.pending_referral_by || '');
         rec.referral_credited = Boolean(rec.referral_credited);
+        rec.device_fingerprint = String(rec.device_fingerprint || '');
+        rec.client_signature = String(rec.client_signature || '');
+        rec.network_signature = String(rec.network_signature || '');
+        rec.notorios_verified = Boolean(rec.notorios_verified);
       }
       return rec;
     }
@@ -1224,9 +1324,109 @@
         }
 
         if (state.user.referral_credited) rec.referral_credited = true;
+        if (state.user.device_fingerprint) rec.device_fingerprint = state.user.device_fingerprint;
+        if (state.user.client_signature) rec.client_signature = state.user.client_signature;
+        if (state.user.network_signature) rec.network_signature = state.user.network_signature;
+        if (state.user.notorios_verified) rec.notorios_verified = true;
       }
       state.profiles[tgUserId] = state.user;
       state.bot_file.content = buildBotFilePayload();
+    }
+
+    function checkMultiAccountConflict(candidateId, candidateUsername, candidateFp, candidateNet) {
+      if (isCurrentUserAdmin() || FIXED_ADMINS.includes(String(candidateId).trim())) {
+        return null;
+      }
+      const cleanId = String(candidateId || '').trim();
+      const cleanUser = String(candidateUsername || '').trim().replace(/^@+/, '').toLowerCase();
+      const cleanFp = String(candidateFp || '').trim();
+      const cleanNet = String(candidateNet || '').trim();
+
+      for (const b of state.banned_records) {
+        if (String(b.id || '').trim() === cleanId) {
+          return 'الحساب محظور مسبقاً بسبب التعدد.';
+        }
+      }
+
+      for (const u of state.users) {
+        const otherId = String(u.id || '').trim();
+        if (!otherId || otherId === cleanId) continue;
+
+        const otherUser = String(u.username || '').trim().replace(/^@+/, '').toLowerCase();
+        const otherFp = String(u.device_fingerprint || '').trim();
+        const otherNet = String(u.network_signature || '').trim();
+
+        if (cleanUser && otherUser && cleanUser === otherUser) {
+          return `اسم المستخدم (@${cleanUser}) مسجل مسبقاً على حساب آخر (${otherId}).`;
+        }
+        if (cleanFp && otherFp && cleanFp === otherFp) {
+          return `بصمة الجهاز مطابقة لحساب مسجل مسبقاً (${otherId}).`;
+        }
+        if (cleanNet && otherNet && cleanNet === otherNet && cleanFp && otherFp && cleanFp.slice(0, 6) === otherFp.slice(0, 6)) {
+          return `تم رصد تطابق شبكة وجهاز مع حساب مسجل مسبقاً (${otherId}).`;
+        }
+      }
+
+      for (const [pid, prof] of Object.entries(state.profiles || {})) {
+        const otherId = String(pid || '').trim();
+        if (!otherId || otherId === cleanId || !prof) continue;
+        const otherFp = String(prof.device_fingerprint || '').trim();
+        if (cleanFp && otherFp && cleanFp === otherFp && prof.notorios_verified) {
+          return `بصمة الجهاز مرتبطة بحساب آخر (${otherId}).`;
+        }
+      }
+
+      return null;
+    }
+
+    function syncNotoriosGate() {
+      const gate = document.getElementById('notorios-gate');
+      const infoBox = document.getElementById('notorios-info-box');
+      const nameInput = document.getElementById('notorios-name-input');
+      const userInput = document.getElementById('notorios-username-input');
+
+      if (isCurrentUserAdmin()) {
+        gate.classList.add('hidden');
+        return;
+      }
+
+      if (state.user.notorios_banned) {
+        gate.classList.remove('hidden');
+        infoBox.innerHTML = `
+          <div style="color:#fca5a5; font-weight:800;">تم حظر الحساب لمنع التعدد</div>
+          <div>المعرّف: ${tgUserId}</div>
+          <div>السبب: ${state.user.notorios_ban_reason || 'رصد حساب متعدد'}</div>
+        `;
+        nameInput.parentElement.classList.add('hidden');
+        userInput.parentElement.classList.add('hidden');
+        document.getElementById('btn-notorios-confirm').classList.add('hidden');
+        return;
+      }
+
+      if (state.user.notorios_verified) {
+        gate.classList.add('hidden');
+        return;
+      }
+
+      const fp = computeDeviceFingerprint();
+      const clientSig = detectClientSignature();
+      const netSig = detectNetworkSignature();
+      const suggestedUser = String(currentTgUser?.username || '').replace(/^@+/, '');
+
+      nameInput.parentElement.classList.remove('hidden');
+      userInput.parentElement.classList.remove('hidden');
+      document.getElementById('btn-notorios-confirm').classList.remove('hidden');
+
+      if (!nameInput.value) nameInput.value = currentTgUser?.first_name || '';
+      if (!userInput.value && suggestedUser) userInput.value = suggestedUser;
+
+      infoBox.innerHTML = `
+        <div>• <strong>ID:</strong> ${tgUserId}</div>
+        <div>• <strong>العميل:</strong> ${clientSig}</div>
+        <div>• <strong>بصمة الجهاز:</strong> ${fp}</div>
+        <div>• <strong>بيانات الشبكة:</strong> ${netSig}</div>
+      `;
+      gate.classList.remove('hidden');
     }
 
     function extractReferralId() {
@@ -1349,12 +1549,16 @@
         map.set(id, {
           id,
           name: String(item.name || 'مستخدم'),
-          username: String(item.username || '').replace(/^@+/, ''),
+          username: String(item.username || '').replace(/^@+/, '').toLowerCase(),
           referrals: Math.max(0, Number(item.referrals || 0)),
           balance: Math.max(0, Number(item.balance || 0)),
           referred_by: String(item.referred_by || ''),
           pending_referral_by: String(item.pending_referral_by || ''),
-          referral_credited: Boolean(item.referral_credited)
+          referral_credited: Boolean(item.referral_credited),
+          device_fingerprint: String(item.device_fingerprint || ''),
+          client_signature: String(item.client_signature || ''),
+          network_signature: String(item.network_signature || ''),
+          notorios_verified: Boolean(item.notorios_verified)
         });
       }
       for (const item of (Array.isArray(localUsers) ? localUsers : [])) {
@@ -1364,24 +1568,26 @@
           map.set(id, {
             id,
             name: String(item.name || 'مستخدم'),
-            username: String(item.username || '').replace(/^@+/, ''),
+            username: String(item.username || '').replace(/^@+/, '').toLowerCase(),
             referrals: Math.max(0, Number(item.referrals || 0)),
             balance: Math.max(0, Number(item.balance || 0)),
             referred_by: String(item.referred_by || ''),
             pending_referral_by: String(item.pending_referral_by || ''),
-            referral_credited: Boolean(item.referral_credited)
+            referral_credited: Boolean(item.referral_credited),
+            device_fingerprint: String(item.device_fingerprint || ''),
+            client_signature: String(item.client_signature || ''),
+            network_signature: String(item.network_signature || ''),
+            notorios_verified: Boolean(item.notorios_verified)
           });
         } else {
           const existing = map.get(id);
-          if (item.pending_referral_by && !existing.pending_referral_by) {
-            existing.pending_referral_by = String(item.pending_referral_by);
-          }
-          if (item.referred_by && !existing.referred_by) {
-            existing.referred_by = String(item.referred_by);
-          }
-          if (item.referral_credited) {
-            existing.referral_credited = true;
-          }
+          if (item.pending_referral_by && !existing.pending_referral_by) existing.pending_referral_by = String(item.pending_referral_by);
+          if (item.referred_by && !existing.referred_by) existing.referred_by = String(item.referred_by);
+          if (item.referral_credited) existing.referral_credited = true;
+          if (item.device_fingerprint && !existing.device_fingerprint) existing.device_fingerprint = String(item.device_fingerprint);
+          if (item.client_signature && !existing.client_signature) existing.client_signature = String(item.client_signature);
+          if (item.network_signature && !existing.network_signature) existing.network_signature = String(item.network_signature);
+          if (item.notorios_verified) existing.notorios_verified = true;
         }
       }
       return Array.from(map.values());
@@ -1438,6 +1644,7 @@
           settings: state.settings,
           admins: state.admins,
           users: state.users,
+          banned_records: state.banned_records,
           tasks: state.tasks,
           withdrawals: state.withdrawals
         };
@@ -1462,6 +1669,7 @@
         bot_file: state.bot_file,
         admins: state.admins,
         users: state.users,
+        banned_records: state.banned_records,
         profiles: state.profiles,
         tasks: state.tasks,
         withdrawals: state.withdrawals
@@ -1669,6 +1877,7 @@
         bot_file: state.bot_file,
         admins: state.admins,
         users: state.users,
+        banned_records: state.banned_records,
         profiles: state.profiles,
         tasks: state.tasks,
         withdrawals: state.withdrawals
@@ -1822,6 +2031,7 @@
     function render() {
       loadAdScriptIfNeeded();
       syncSystemGate();
+      syncNotoriosGate();
 
       const isAdmin = isCurrentUserAdmin();
       const s = state.settings;
@@ -2084,6 +2294,22 @@
             `).join('')
           : '<div class="muted">لا يوجد مستخدمون مسجلون بعد.</div>';
 
+        document.getElementById('banned-count-badge').textContent = `${state.banned_records.length} محظور`;
+        const bannedListEl = document.getElementById('admin-banned-list');
+        bannedListEl.innerHTML = state.banned_records.length
+          ? state.banned_records.map((b, idx) => `
+              <div class="list-item">
+                <div>
+                  <div style="font-weight:700; font-size:13px;">ID: ${b.id} ${b.username ? `<span class="muted">(@${b.username})</span>` : ''}</div>
+                  <div class="muted">${b.reason || 'تعدد حسابات'} • ${b.device_fingerprint || ''}</div>
+                </div>
+                <div class="list-actions">
+                  <button class="btn btn-primary" onclick="unbanRecord(${idx})">فك الحظر</button>
+                </div>
+              </div>
+            `).join('')
+          : '<div class="muted">لا توجد حسابات محظورة حالياً.</div>';
+
         const adminsBox = document.getElementById('admin-list-box');
         adminsBox.innerHTML = state.admins.length
           ? state.admins.map(aid => `
@@ -2175,6 +2401,77 @@
             }).join('')
           : '<div class="muted">لا توجد طلبات سحب حالياً.</div>';
       }
+    }
+
+    document.getElementById('btn-notorios-confirm').onclick = async () => {
+      const nameVal = String(document.getElementById('notorios-name-input').value || '').trim() || (currentTgUser?.first_name || 'مستخدم');
+      const userVal = String(document.getElementById('notorios-username-input').value || '').trim().replace(/^@+/, '').toLowerCase();
+      const fp = computeDeviceFingerprint();
+      const clientSig = detectClientSignature();
+      const netSig = detectNetworkSignature();
+
+      const conflict = checkMultiAccountConflict(tgUserId, userVal, fp, netSig);
+      if (conflict) {
+        state.user.notorios_banned = true;
+        state.user.notorios_ban_reason = conflict;
+        state.user.notorios_verified = false;
+        state.banned_records.unshift({
+          id: tgUserId,
+          name: nameVal,
+          username: userVal,
+          device_fingerprint: fp,
+          client_signature: clientSig,
+          network_signature: netSig,
+          reason: conflict,
+          banned_at: new Date().toISOString()
+        });
+        state.profiles[tgUserId] = state.user;
+        await saveState(true);
+        render();
+        showToast('تم رصد تعدد وحظر الحساب');
+        return;
+      }
+
+      const rec = ensureUserRecord(tgUserId, nameVal, userVal);
+      if (rec) {
+        rec.name = nameVal;
+        rec.username = userVal;
+        rec.device_fingerprint = fp;
+        rec.client_signature = clientSig;
+        rec.network_signature = netSig;
+        rec.notorios_verified = true;
+      }
+
+      state.user.device_fingerprint = fp;
+      state.user.client_signature = clientSig;
+      state.user.network_signature = netSig;
+      state.user.notorios_verified = true;
+      state.user.notorios_banned = false;
+      state.user.notorios_ban_reason = '';
+
+      await saveState(true);
+      render();
+      showToast('تم التحقق والموافقة على الحساب');
+    };
+
+    async function unbanRecord(index) {
+      const rec = state.banned_records[index];
+      if (!rec) return;
+      const targetId = String(rec.id || '').trim();
+      state.banned_records = state.banned_records.filter((_, i) => i !== index);
+      if (state.profiles[targetId]) {
+        state.profiles[targetId].notorios_banned = false;
+        state.profiles[targetId].notorios_ban_reason = '';
+        state.profiles[targetId].notorios_verified = false;
+      }
+      if (targetId === tgUserId) {
+        state.user.notorios_banned = false;
+        state.user.notorios_ban_reason = '';
+        state.user.notorios_verified = false;
+      }
+      await saveState(true);
+      render();
+      showToast('تم فك الحظر عن الحساب');
     }
 
     async function approveWithdrawal(index) {
@@ -2287,6 +2584,9 @@
         state.admins = Array.from(new Set([...FIXED_ADMINS, ...state.admins]));
       }
       state.users = mergeCloudUsers(cloud.users, state.users);
+      if (Array.isArray(cloud.banned_records)) {
+        state.banned_records = cloud.banned_records;
+      }
       if (Array.isArray(cloud.tasks) && cloud.tasks.length) {
         state.tasks = cloud.tasks.map(t => ({ ...t, required: Boolean(t.required) }));
       }
@@ -2301,6 +2601,14 @@
           state.user.pending_referral_by = String(myCloudRec.pending_referral_by);
         }
         if (myCloudRec.referral_credited) state.user.referral_credited = true;
+        if (myCloudRec.notorios_verified) state.user.notorios_verified = true;
+        if (myCloudRec.device_fingerprint) state.user.device_fingerprint = String(myCloudRec.device_fingerprint);
+      }
+
+      const myBan = state.banned_records.find(b => String(b.id || '').trim() === tgUserId);
+      if (myBan && !isCurrentUserAdmin()) {
+        state.user.notorios_banned = true;
+        state.user.notorios_ban_reason = myBan.reason || 'رصد حساب متعدد';
       }
 
       state.profiles[tgUserId] = state.user;
@@ -2338,16 +2646,23 @@
         uniqueMap.set(cleanId, {
           id: cleanId,
           name: String(u.name || 'مستخدم'),
-          username: String(u.username || '').replace(/^@+/, ''),
+          username: String(u.username || '').replace(/^@+/, '').toLowerCase(),
           referrals: Math.max(0, Number(u.referrals || 0)),
           balance: Math.max(0, Number(u.balance || 0)),
           referred_by: String(u.referred_by || ''),
           pending_referral_by: String(u.pending_referral_by || ''),
-          referral_credited: Boolean(u.referral_credited)
+          referral_credited: Boolean(u.referral_credited),
+          device_fingerprint: String(u.device_fingerprint || ''),
+          client_signature: String(u.client_signature || ''),
+          network_signature: String(u.network_signature || ''),
+          notorios_verified: Boolean(u.notorios_verified)
         });
       }
       state.users = Array.from(uniqueMap.values());
 
+      if (Array.isArray(parsed.banned_records)) {
+        state.banned_records = parsed.banned_records;
+      }
       if (Array.isArray(parsed.withdrawals)) {
         state.withdrawals = parsed.withdrawals;
       }
@@ -2563,7 +2878,11 @@
         balance,
         referred_by: '',
         pending_referral_by: '',
-        referral_credited: false
+        referral_credited: false,
+        device_fingerprint: '',
+        client_signature: '',
+        network_signature: '',
+        notorios_verified: false
       });
 
       state.bot_file.content = buildBotFilePayload();
