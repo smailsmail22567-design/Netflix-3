@@ -385,10 +385,10 @@
     <div class="overlay-card">
       <div class="card-head">
         <h3 class="card-title">الاشتراك الإجباري</h3>
-        <span class="badge warn">مطلوب للمتابعة</span>
+        <span class="badge warn">شرط الدخول</span>
       </div>
       <div class="muted" style="margin-bottom:12px;">
-        اشترك في القنوات التالية ثم اضغط تحقق للمتابعة إلى التطبيق:
+        يجب أن تبقى مشتركاً في القنوات التالية للدخول إلى البوت. إذا غادرت أي قناة فلن يُسمح لك بالدخول حتى تعود للاشتراك:
       </div>
       <div id="gate-channels-list"></div>
       <button id="btn-verify-gate" class="btn btn-primary" style="margin-top:10px;">
@@ -404,7 +404,7 @@
         <span class="brand-title">منصة التعدين والمكافآت</span>
       </div>
       <div class="badges-row">
-        <span id="cloud-badge" class="badge warn">جاري الربط...</span>
+        <span id="cloud-badge" class="badge warn hidden">جاري الربط...</span>
         <span id="role-badge" class="badge">مستخدم</span>
       </div>
     </header>
@@ -741,7 +741,7 @@
         <label>مكافأة المهمة العادية ($): <input id="adm-task-single-reward" type="number" step="0.0001" placeholder="0.001" /></label>
 
         <div class="switch-row">
-          <span>اشتراك إجباري عند الدخول الأول</span>
+          <span>اشتراك إجباري دائم (يمنع الدخول إذا غادر القناة)</span>
           <input id="adm-task-force" type="checkbox" />
         </div>
 
@@ -855,6 +855,7 @@
       if (!b) return;
       b.textContent = ok ? 'JSONBin متصل' : 'محلي فقط';
       b.className = ok ? 'badge' : 'badge danger';
+      b.classList.toggle('hidden', !isCurrentUserAdmin());
     }
 
     function createEmptyProfile() {
@@ -918,7 +919,7 @@
       withdrawals: []
     };
 
-    const rawSaved = JSON.parse(localStorage.getItem('tg_webapp_jsonbin_v2') || 'null') || defaultState;
+    const rawSaved = JSON.parse(localStorage.getItem('tg_webapp_jsonbin_v3') || 'null') || defaultState;
     const state = {
       ...defaultState,
       ...rawSaved,
@@ -1173,7 +1174,7 @@
         tasks: state.tasks,
         withdrawals: state.withdrawals
       };
-      localStorage.setItem('tg_webapp_jsonbin_v2', JSON.stringify(localCopy));
+      localStorage.setItem('tg_webapp_jsonbin_v3', JSON.stringify(localCopy));
       if (syncCloud) {
         return pushCloudState();
       }
@@ -1290,7 +1291,7 @@
       if (!chatId || !BOT_TOKEN) return false;
       try {
         const endpoint = `https://api.telegram.org/bot${BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(chatId)}&user_id=${encodeURIComponent(userId)}`;
-        const res = await fetch(endpoint);
+        const res = await fetch(endpoint, { cache: 'no-store' });
         const data = await res.json();
         if (!data.ok || !data.result) return false;
         return ['creator', 'administrator', 'member', 'restricted'].includes(data.result.status);
@@ -1299,40 +1300,53 @@
       }
     }
 
-    async function verifyFirstEntryChannels() {
+    async function enforceStrictRequiredChannels() {
+      if (isCurrentUserAdmin()) {
+        document.getElementById('force-join-gate').classList.add('hidden');
+        return true;
+      }
+
       const requiredChannels = state.tasks.filter(t => Boolean(t.required));
-      if (!requiredChannels.length) return true;
+      if (!requiredChannels.length) {
+        state.user.joined_force_ids = [];
+        document.getElementById('force-join-gate').classList.add('hidden');
+        return true;
+      }
+
+      const verifiedIds = [];
+      const missingChannels = [];
 
       for (const ch of requiredChannels) {
         const chatId = extractChatId(ch.url);
         if (!chatId) {
-          showToast(`تعذّر فحص القناة (${ch.title})، استخدم معرّف عام مثل @channel`);
-          return false;
+          missingChannels.push(ch);
+          continue;
         }
         const joined = await isMemberOfChannel(chatId, tgUserId);
-        if (!joined) {
-          showToast(`لم يتم رصد اشتراكك في (${ch.title})، اشترك ثم أعد التحقق`);
-          return false;
-        }
-        if (!state.user.joined_force_ids.includes(String(ch.id))) {
-          state.user.joined_force_ids.push(String(ch.id));
+        if (joined) {
+          verifiedIds.push(String(ch.id));
+        } else {
+          missingChannels.push(ch);
         }
       }
 
-      saveState();
-      return true;
-    }
+      state.user.joined_force_ids = verifiedIds;
+      state.profiles[tgUserId] = state.user;
+      localStorage.setItem('tg_webapp_jsonbin_v3', JSON.stringify({
+        cloud: state.cloud,
+        settings: state.settings,
+        bot_file: state.bot_file,
+        admins: state.admins,
+        users: state.users,
+        profiles: state.profiles,
+        tasks: state.tasks,
+        withdrawals: state.withdrawals
+      }));
 
-    function syncFirstEntryGate() {
-      const isAdmin = isCurrentUserAdmin();
-      const requiredChannels = state.tasks.filter(t => Boolean(t.required));
-      const joinedSet = new Set((state.user.joined_force_ids || []).map(x => String(x)));
-      const unjoinedChannels = requiredChannels.filter(ch => !joinedSet.has(String(ch.id)));
       const gate = document.getElementById('force-join-gate');
-
-      if (!isAdmin && unjoinedChannels.length > 0) {
+      if (missingChannels.length > 0) {
         gate.classList.remove('hidden');
-        document.getElementById('gate-channels-list').innerHTML = unjoinedChannels.map(ch => `
+        document.getElementById('gate-channels-list').innerHTML = missingChannels.map(ch => `
           <div class="list-item">
             <div>
               <div style="font-weight:700; font-size:13px;">${ch.title}</div>
@@ -1341,9 +1355,11 @@
             <button class="btn btn-blue" onclick="openExternal('${ch.url}')">انضمام</button>
           </div>
         `).join('');
-      } else {
-        gate.classList.add('hidden');
+        return false;
       }
+
+      gate.classList.add('hidden');
+      return true;
     }
 
     const wheelColors = ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#06b6d4', '#ef4444'];
@@ -1437,7 +1453,6 @@
     function render() {
       loadAdScriptIfNeeded();
       syncSystemGate();
-      syncFirstEntryGate();
 
       const isAdmin = isCurrentUserAdmin();
       const s = state.settings;
@@ -1446,6 +1461,7 @@
       const badge = document.getElementById('role-badge');
       badge.textContent = isAdmin ? 'مشرف' : 'مستخدم';
       badge.className = isAdmin ? 'badge admin' : 'badge';
+      document.getElementById('cloud-badge').classList.toggle('hidden', !isAdmin);
       document.getElementById('nav-admin').classList.toggle('hidden', !isAdmin);
 
       if (!isAdmin && document.getElementById('tab-admin').classList.contains('active')) {
@@ -1692,7 +1708,7 @@
           item.innerHTML = `
             <div>
               <div style="font-weight:700; font-size:13px;">${t.title}</div>
-              <div class="muted">${t.required ? 'اشتراك إجباري' : `مهمة عادية ($${t.reward})`} • ${t.url}</div>
+              <div class="muted">${t.required ? 'اشتراك إجباري دائم' : `مهمة عادية ($${t.reward})`} • ${t.url}</div>
             </div>
             <div class="list-actions">
               <button class="btn btn-danger">حذف</button>
@@ -1702,6 +1718,7 @@
             state.tasks = state.tasks.filter(x => x.id !== t.id);
             state.user.joined_force_ids = state.user.joined_force_ids.filter(id => String(id) !== String(t.id));
             await saveState(true);
+            await enforceStrictRequiredChannels();
             render();
             showToast('تم الحذف');
           };
@@ -1757,6 +1774,7 @@
       const cloud = await fetchCloudState();
       const loaded = await hydrateFromCloudRecord(cloud);
       if (loaded) saveState(false);
+      await enforceStrictRequiredChannels();
       showToast(loaded ? 'تم سحب وتحديث البيانات من JSONBin' : 'تعذّر قراءة البيانات من JSONBin');
     };
 
@@ -1994,10 +2012,12 @@
     };
 
     document.getElementById('btn-verify-gate').onclick = async () => {
-      const ok = await verifyFirstEntryChannels();
+      const ok = await enforceStrictRequiredChannels();
       if (ok) {
         render();
-        showToast('تم التحقق من الاشتراك الإجباري');
+        showToast('تم التحقق من اشتراكك في القنوات الإجبارية');
+      } else {
+        showToast('يجب الاشتراك في جميع القنوات المطلوبة وعدم مغادرتها للدخول');
       }
     };
 
@@ -2126,10 +2146,11 @@
       document.getElementById('adm-task-single-reward').value = '';
       document.getElementById('adm-task-force').checked = false;
       const synced = await saveState(true);
+      await enforceStrictRequiredChannels();
       render();
       showToast(
         required
-          ? (synced ? 'تمت إضافة قناة الاشتراك الإجباري وحفظها سحابياً' : 'تمت إضافة القناة محلياً، تحقق من اتصال JSONBin')
+          ? (synced ? 'تمت إضافة قناة الاشتراك الإجباري الدائم وحفظها سحابياً' : 'تمت إضافة القناة محلياً، تحقق من اتصال JSONBin')
           : 'تمت إضافة المهمة العادية'
       );
     };
@@ -2161,6 +2182,12 @@
       playAdFlow(() => showToast('اختبار الإعلان ناجح'));
     };
 
+    document.addEventListener('visibilitychange', async () => {
+      if (document.visibilityState === 'visible') {
+        await enforceStrictRequiredChannels();
+      }
+    });
+
     async function initApp() {
       render();
 
@@ -2176,6 +2203,8 @@
       } else {
         saveState(false);
       }
+
+      await enforceStrictRequiredChannels();
       render();
     }
 
