@@ -258,6 +258,14 @@
     }
     .points-box .btn { width: auto; padding: 9px 14px; font-size: 12px; }
 
+    .ad-gate-box {
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(59, 130, 246, 0.09);
+      border: 1px solid rgba(59, 130, 246, 0.28);
+      margin-bottom: 12px;
+    }
+
     input[type="text"], input[type="number"], textarea.file-editor {
       width: 100%;
       padding: 11px 12px;
@@ -537,6 +545,17 @@
     </section>
 
     <section id="tab-tasks" class="tab">
+      <div id="ad-task-card" class="card hidden">
+        <div class="card-head">
+          <h3 id="ad-task-title" class="card-title">مهمة مشاهدة الإعلانات</h3>
+          <span id="ad-task-progress-badge" class="badge warn">0 / 3</span>
+        </div>
+        <div id="ad-task-desc" class="muted" style="margin-bottom:10px;">
+          شاهد العدد المطلوب من الإعلانات لإتمام المهمة والحصول على المكافأة.
+        </div>
+        <button id="btn-watch-ad-task" class="btn btn-gold">مشاهدة إعلان للمهمة (+1)</button>
+      </div>
+
       <div class="card">
         <div class="card-head">
           <h3 class="card-title">مهام القنوات والروابط</h3>
@@ -608,16 +627,35 @@
 
       <div class="card">
         <h3 class="card-title" style="margin-bottom:6px;">نظام الإحالات</h3>
-        <div id="ref-summary" class="muted" style="margin-bottom:10px;">إحالاتك: 0 • مكافأة الإحالة: $0.005 • زيادة التعدين: +0%</div>
+        <div id="ref-summary" class="muted" style="margin-bottom:6px;">إحالاتك: 0 • مكافأة الإحالة: $0.005 • زيادة التعدين: +0%</div>
+        <div id="ref-rule-text" class="muted hidden" style="margin-bottom:8px; color:#cbd5e1;">
+          شرط احتساب الإحالة: يجب أن يشاهد المدعو 5 إعلانات حتى تُحتسب الإحالة وتُضاف للداعي.
+        </div>
+        <div id="ref-ads-status" class="muted hidden" style="margin-bottom:10px; color:#fbbf24;"></div>
         <input id="ref-link" type="text" readonly />
         <button id="btn-copy-ref" class="btn btn-blue" style="margin-top:8px;">نسخ رابط الإحالة</button>
       </div>
 
       <div class="card">
         <h3 class="card-title" style="margin-bottom:8px;">طلب سحب الرصيد</h3>
+        <div class="muted" style="margin-bottom:10px;">
+          طرق السحب المتاحة: <strong>عنوان عملة GRAM</strong> أو <strong>Binance ID</strong>.
+        </div>
+
+        <div id="withdraw-ads-gate" class="ad-gate-box hidden">
+          <div class="card-head" style="margin-bottom:6px;">
+            <span style="font-weight:800; font-size:13px;">شرط السحب (10 إعلانات)</span>
+            <span id="withdraw-ads-badge" class="badge warn">0 / 10</span>
+          </div>
+          <div class="muted" style="margin-bottom:8px;">
+            يجب مشاهدة 10 إعلانات لتفعيل إرسال طلب السحب.
+          </div>
+          <button id="btn-watch-withdraw-ad" class="btn btn-blue">مشاهدة إعلان للسحب (+1)</button>
+        </div>
+
         <label>
-          عنوان المحفظة أو الحساب
-          <input id="withdraw-wallet" type="text" placeholder="مثال: عنوان المحفظة أو المعرّف" />
+          عنوان عملة GRAM أو Binance ID
+          <input id="withdraw-wallet" type="text" placeholder="مثال: UQ... (عنوان GRAM) أو 123456789 (Binance ID)" />
         </label>
         <button id="btn-withdraw" class="btn btn-primary">إرسال طلب السحب</button>
       </div>
@@ -853,6 +891,28 @@
       </div>
 
       <div id="sub-channels" class="subpanel card">
+        <h3 class="card-title" style="margin-bottom:12px;">مهمة مشاهدة الإعلانات (تظهر عند تشغيل الإعلانات)</h3>
+
+        <div class="switch-row">
+          <span>تفعيل مهمة مشاهدة الإعلانات في قسم المهام</span>
+          <input id="adm-ad-task-enabled" type="checkbox" />
+        </div>
+
+        <div class="btn-row" style="margin-top:0;">
+          <label style="margin-bottom:0;">
+            عدد الإعلانات المطلوبة للمهمة:
+            <input id="adm-ad-task-count" type="number" min="1" step="1" value="3" />
+          </label>
+          <label style="margin-bottom:0;">
+            مكافأة مهمة الإعلانات ($):
+            <input id="adm-ad-task-reward" type="number" min="0" step="0.0001" value="0.002" />
+          </label>
+        </div>
+
+        <button id="btn-save-ad-task" class="btn btn-primary" style="margin-top:8px; margin-bottom:18px;">حفظ مهمة الإعلانات</button>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin-bottom:14px;" />
+
         <h3 class="card-title" style="margin-bottom:12px;">إضافة قناة أو مهمة</h3>
         <label>اسم القناة / المهمة: <input id="adm-task-title" type="text" placeholder="مثال: قناة التحديثات" /></label>
         <label>معرّف القناة (@channel) أو رابطها: <input id="adm-task-url" type="text" placeholder="https://t.me/channel أو @channel" /></label>
@@ -885,7 +945,7 @@
       <div id="sub-ads" class="subpanel card">
         <h3 class="card-title" style="margin-bottom:6px;">ربط شبكة الإعلانات</h3>
         <div class="muted" style="margin-bottom:12px;">
-          يمكنك إبقاء الوضع التجريبي الآن وتسجيل معرّف الإعلان لاحقاً.
+          عند تفعيل وضع الإعلان الحقيقي تُفعّل ميزات الإعلانات: مهمة الإعلانات في المهام، شرط 5 إعلانات لاحتساب الإحالة، وشرط 10 إعلانات للسحب.
         </div>
 
         <label>
@@ -946,6 +1006,9 @@
     const JSONBIN_DEFAULT_API_KEY = '$2a$10$vOqJKFpimQf7J4fkoJL3SuRrVAYwXS9FpswuBlZub9Twj9xJOOlQe';
     const JSONBIN_API_BASE = 'https://api.jsonbin.io/v3/b';
 
+    const REFERRAL_REQUIRED_ADS = 5;
+    const WITHDRAW_REQUIRED_ADS = 10;
+
     function cleanCredential(val) {
       return String(val || '').trim().replace(/^['"]+|['"]+$/g, '').trim();
     }
@@ -995,6 +1058,12 @@
         contest_points: 0,
         referrals_count: 0,
         referred_by: '',
+        pending_referral_by: '',
+        referral_credited: false,
+        ref_ads_watched: 0,
+        withdraw_ads_watched: 0,
+        ad_task_progress: 0,
+        ad_task_completed: false,
         mining_active: false,
         mining_start_ts: 0,
         last_daily_ts: 0,
@@ -1033,6 +1102,9 @@
         ad_block_id: '',
         ad_script_url: '',
         ad_live_enabled: false,
+        ad_task_enabled: true,
+        ad_task_ads_required: 3,
+        ad_task_reward: 0.002,
         payout_channel: ''
       },
       bot_file: {
@@ -1110,7 +1182,9 @@
           username: String(fallbackUsername || '').replace(/^@+/, ''),
           referrals: 0,
           balance: 0,
-          referred_by: ''
+          referred_by: '',
+          pending_referral_by: '',
+          referral_credited: false
         };
         state.users.unshift(rec);
       } else {
@@ -1119,6 +1193,8 @@
         rec.referrals = Math.max(0, Number(rec.referrals || 0));
         rec.balance = Math.max(0, Number(rec.balance || 0));
         rec.referred_by = String(rec.referred_by || '');
+        rec.pending_referral_by = String(rec.pending_referral_by || '');
+        rec.referral_credited = Boolean(rec.referral_credited);
       }
       return rec;
     }
@@ -1134,11 +1210,20 @@
         rec.referrals = Math.max(0, Number(state.user.referrals_count ?? rec.referrals ?? 0));
         state.user.balance = rec.balance;
         state.user.referrals_count = rec.referrals;
+
         if (state.user.referred_by && !rec.referred_by) {
           rec.referred_by = state.user.referred_by;
         } else if (rec.referred_by && !state.user.referred_by) {
           state.user.referred_by = String(rec.referred_by);
         }
+
+        if (state.user.pending_referral_by && !rec.pending_referral_by) {
+          rec.pending_referral_by = state.user.pending_referral_by;
+        } else if (rec.pending_referral_by && !state.user.pending_referral_by) {
+          state.user.pending_referral_by = String(rec.pending_referral_by);
+        }
+
+        if (state.user.referral_credited) rec.referral_credited = true;
       }
       state.profiles[tgUserId] = state.user;
       state.bot_file.content = buildBotFilePayload();
@@ -1162,46 +1247,95 @@
       return /^[A-Za-z0-9_-]{2,40}$/.test(cleaned) ? cleaned : '';
     }
 
-    function isExistingBotUser(userId) {
-      const cleanId = String(userId || '').trim();
-      if (!cleanId) return false;
-      const inUsers = state.users.some(u => String(u.id).trim() === cleanId);
-      const inProfiles = Boolean(state.profiles && Object.prototype.hasOwnProperty.call(state.profiles, cleanId));
-      return inUsers || inProfiles;
-    }
+    function creditReferralToInviter(inviterId) {
+      const cleanInviterId = String(inviterId || '').trim();
+      if (!cleanInviterId || cleanInviterId === tgUserId) return false;
+      if (state.user.referral_credited || state.user.referred_by) return false;
 
-    function applyReferralFromStart() {
-      const refParam = extractReferralId();
-      if (!refParam || refParam === tgUserId) return false;
-
-      const alreadyKnown = isExistingBotUser(tgUserId);
-      const myRec = ensureUserRecord(
-        tgUserId,
-        currentTgUser?.first_name || (isTelegramWebApp ? 'مستخدم تليجرام' : `زائر ${tgUserId}`),
-        currentTgUser?.username || ''
-      );
-
-      if (alreadyKnown || state.user.referred_by || (myRec && myRec.referred_by)) {
-        return false;
-      }
-
-      state.user.referred_by = refParam;
-      if (myRec) myRec.referred_by = refParam;
-
-      const inviter = ensureUserRecord(refParam, `مستخدم ${refParam}`, '');
+      const inviter = ensureUserRecord(cleanInviterId, `مستخدم ${cleanInviterId}`, '');
       if (inviter) {
         inviter.referrals = Number(inviter.referrals || 0) + 1;
         const refBonus = Number(state.settings.referral_reward || 0);
         if (refBonus > 0) {
           inviter.balance = Number((Number(inviter.balance || 0) + refBonus).toFixed(6));
         }
-        if (refParam === tgUserId) {
+        if (state.profiles[cleanInviterId]) {
+          state.profiles[cleanInviterId].referrals_count = inviter.referrals;
+          state.profiles[cleanInviterId].balance = inviter.balance;
+          state.profiles[cleanInviterId].history = state.profiles[cleanInviterId].history || [];
+          state.profiles[cleanInviterId].history.unshift({
+            label: `إحالة مكتملة من ${tgUserId}${refBonus > 0 ? ` (+$${refBonus})` : ''}`,
+            time: new Date().toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit' })
+          });
+          state.profiles[cleanInviterId].history = state.profiles[cleanInviterId].history.slice(0, 12);
+        }
+        if (cleanInviterId === tgUserId) {
           state.user.referrals_count = inviter.referrals;
           state.user.balance = inviter.balance;
         }
       }
 
-      addLog(`تم الانضمام عبر إحالة: ${refParam}`);
+      state.user.referred_by = cleanInviterId;
+      state.user.pending_referral_by = '';
+      state.user.referral_credited = true;
+
+      const myRec = ensureUserRecord(tgUserId);
+      if (myRec) {
+        myRec.referred_by = cleanInviterId;
+        myRec.pending_referral_by = '';
+        myRec.referral_credited = true;
+      }
+
+      addLog(`تم احتساب إحالتك للداعي: ${cleanInviterId}`);
+      return true;
+    }
+
+    function evaluateReferralQualification() {
+      const inviterId = String(state.user.pending_referral_by || '').trim();
+      if (!inviterId || inviterId === tgUserId || state.user.referral_credited || state.user.referred_by) {
+        return false;
+      }
+
+      if (!state.settings.ad_live_enabled) {
+        return creditReferralToInviter(inviterId);
+      }
+
+      const watched = Number(state.user.ref_ads_watched || 0);
+      if (watched >= REFERRAL_REQUIRED_ADS) {
+        return creditReferralToInviter(inviterId);
+      }
+      return false;
+    }
+
+    function applyReferralFromStart() {
+      const refParam = extractReferralId();
+      if (!refParam || refParam === tgUserId) return false;
+
+      const myRec = ensureUserRecord(
+        tgUserId,
+        currentTgUser?.first_name || (isTelegramWebApp ? 'مستخدم تليجرام' : `زائر ${tgUserId}`),
+        currentTgUser?.username || ''
+      );
+
+      if (state.user.referred_by || (myRec && myRec.referred_by) || state.user.referral_credited || (myRec && myRec.referral_credited)) {
+        return false;
+      }
+
+      const existingPending = String(state.user.pending_referral_by || (myRec && myRec.pending_referral_by) || '').trim();
+      const chosenInviter = existingPending || refParam;
+
+      ensureUserRecord(chosenInviter, `مستخدم ${chosenInviter}`, '');
+
+      state.user.pending_referral_by = chosenInviter;
+      if (myRec) myRec.pending_referral_by = chosenInviter;
+
+      if (!state.settings.ad_live_enabled) {
+        return creditReferralToInviter(chosenInviter);
+      }
+
+      if (!existingPending) {
+        addLog(`إحالة معلّقة (${chosenInviter}) — شاهد ${REFERRAL_REQUIRED_ADS} إعلانات لاحتسابها`);
+      }
       state.profiles[tgUserId] = state.user;
       state.bot_file.content = buildBotFilePayload();
       return true;
@@ -1218,7 +1352,9 @@
           username: String(item.username || '').replace(/^@+/, ''),
           referrals: Math.max(0, Number(item.referrals || 0)),
           balance: Math.max(0, Number(item.balance || 0)),
-          referred_by: String(item.referred_by || '')
+          referred_by: String(item.referred_by || ''),
+          pending_referral_by: String(item.pending_referral_by || ''),
+          referral_credited: Boolean(item.referral_credited)
         });
       }
       for (const item of (Array.isArray(localUsers) ? localUsers : [])) {
@@ -1231,8 +1367,21 @@
             username: String(item.username || '').replace(/^@+/, ''),
             referrals: Math.max(0, Number(item.referrals || 0)),
             balance: Math.max(0, Number(item.balance || 0)),
-            referred_by: String(item.referred_by || '')
+            referred_by: String(item.referred_by || ''),
+            pending_referral_by: String(item.pending_referral_by || ''),
+            referral_credited: Boolean(item.referral_credited)
           });
+        } else {
+          const existing = map.get(id);
+          if (item.pending_referral_by && !existing.pending_referral_by) {
+            existing.pending_referral_by = String(item.pending_referral_by);
+          }
+          if (item.referred_by && !existing.referred_by) {
+            existing.referred_by = String(item.referred_by);
+          }
+          if (item.referral_credited) {
+            existing.referral_credited = true;
+          }
         }
       }
       return Array.from(map.values());
@@ -1444,7 +1593,7 @@
       const proofText = [
         '✅ *إثبات دفع جديد (دليل الدفع)*',
         `• *المبلغ:* $${Number(withdrawalItem.amount || 0).toFixed(4)}`,
-        `• *المحفظة / الحساب:* \`${withdrawalItem.wallet || '-'}\``,
+        `• *GRAM / Binance ID:* \`${withdrawalItem.wallet || '-'}\``,
         `• *المستخدم:* ${withdrawalItem.user_name || 'مستخدم'} (\`${withdrawalItem.user_id || '-'}\`)`,
         `• *الحالة:* مقبول ومُرسل`
       ].join('\n');
@@ -1599,6 +1748,45 @@
       }
     }
 
+    async function recordLiveAdView(context = 'general') {
+      const u = state.user;
+      if (state.settings.ad_live_enabled) {
+        if (context === 'referral' && u.pending_referral_by && !u.referral_credited) {
+          u.ref_ads_watched = Number(u.ref_ads_watched || 0) + 1;
+        }
+        if (context === 'withdraw') {
+          u.withdraw_ads_watched = Number(u.withdraw_ads_watched || 0) + 1;
+        }
+        if (context === 'task' && state.settings.ad_task_enabled && !u.ad_task_completed) {
+          const reqAds = Math.max(1, Number(state.settings.ad_task_ads_required || 3));
+          u.ad_task_progress = Math.min(reqAds, Number(u.ad_task_progress || 0) + 1);
+          if (u.ad_task_progress >= reqAds) {
+            const reward = Number(state.settings.ad_task_reward || 0);
+            u.ad_task_completed = true;
+            u.balance = Number((Number(u.balance || 0) + reward).toFixed(6));
+            addLog(`إتمام مهمة مشاهدة الإعلانات (+$${reward})`);
+            showToast(`اكتملت مهمة الإعلانات وتمت إضافة $${reward}`);
+          }
+        }
+      }
+
+      const referralCompleted = evaluateReferralQualification();
+      if (referralCompleted) {
+        showToast('تم إكمال 5 إعلانات واحتساب الإحالة بنجاح!');
+      }
+
+      await saveState(true);
+      render();
+    }
+
+    function isValidGramOrBinanceId(value) {
+      const clean = String(value || '').trim();
+      if (!clean) return false;
+      const isBinanceId = /^\d{6,20}$/.test(clean);
+      const isGramAddress = /^(EQ|UQ|kQ|0Q)[A-Za-z0-9_-]{40,60}$/.test(clean) || /^GRAM:[A-Za-z0-9_-]{10,80}$/i.test(clean);
+      return isBinanceId || isGramAddress;
+    }
+
     function convertWheelPointsToBalance() {
       const pts = Number(state.user.wheel_points || 0);
       if (pts <= 0) return;
@@ -1638,6 +1826,7 @@
       const isAdmin = isCurrentUserAdmin();
       const s = state.settings;
       const u = state.user;
+      const adsLive = Boolean(s.ad_live_enabled);
 
       const badge = document.getElementById('role-badge');
       badge.textContent = isAdmin ? 'مشرف' : 'مستخدم';
@@ -1720,6 +1909,26 @@
         miningInterval = setInterval(tick, 1000);
       }
 
+      const adTaskCard = document.getElementById('ad-task-card');
+      const showAdTask = adsLive && Boolean(s.ad_task_enabled);
+      adTaskCard.classList.toggle('hidden', !showAdTask);
+      if (showAdTask) {
+        const reqAds = Math.max(1, Number(s.ad_task_ads_required || 3));
+        const curProg = Math.min(reqAds, Number(u.ad_task_progress || 0));
+        const reward = Number(s.ad_task_reward || 0);
+        const done = Boolean(u.ad_task_completed);
+
+        document.getElementById('ad-task-title').textContent = `مهمة مشاهدة الإعلانات (+$${reward})`;
+        document.getElementById('ad-task-progress-badge').textContent = done ? 'مكتملة' : `${curProg} / ${reqAds}`;
+        document.getElementById('ad-task-desc').textContent = done
+          ? `لقد أكملت مشاهدة ${reqAds} إعلانات وحصلت على $${reward}.`
+          : `شاهد ${reqAds} إعلانات لإتمام المهمة والحصول على مكافأة $${reward}.`;
+
+        const watchTaskBtn = document.getElementById('btn-watch-ad-task');
+        watchTaskBtn.disabled = done;
+        watchTaskBtn.textContent = done ? 'تم إكمال المهمة' : `مشاهدة إعلان للمهمة (${curProg} / ${reqAds})`;
+      }
+
       const normalTasks = state.tasks.filter(t => !t.required);
       document.getElementById('tasks-count-badge').textContent = `${normalTasks.length} مهام`;
       const tasksList = document.getElementById('tasks-list');
@@ -1771,7 +1980,35 @@
 
       document.getElementById('ref-summary').textContent =
         `إحالاتك: ${u.referrals_count} • مكافأة الإحالة: $${Number(s.referral_reward || 0)} • زيادة التعدين: +${boostPct}%`;
+
+      const refRuleEl = document.getElementById('ref-rule-text');
+      refRuleEl.classList.toggle('hidden', !adsLive);
+      if (adsLive) {
+        refRuleEl.textContent = `شرط احتساب الإحالة: يجب أن يشاهد المدعو ${REFERRAL_REQUIRED_ADS} إعلانات حتى تُحتسب الإحالة وتُضاف للداعي.`;
+      }
+
+      const refAdsStatusEl = document.getElementById('ref-ads-status');
+      if (adsLive && u.pending_referral_by && !u.referral_credited) {
+        const refWatched = Math.min(REFERRAL_REQUIRED_ADS, Number(u.ref_ads_watched || 0));
+        refAdsStatusEl.classList.remove('hidden');
+        refAdsStatusEl.textContent = `تم الدخول عبر إحالة (${u.pending_referral_by}) — شاهد ${refWatched} / ${REFERRAL_REQUIRED_ADS} إعلانات لاحتساب الإحالة للداعي.`;
+      } else {
+        refAdsStatusEl.classList.add('hidden');
+      }
+
       document.getElementById('ref-link').value = `https://t.me/${BOT_USERNAME}?start=${tgUserId}`;
+
+      const withdrawGateEl = document.getElementById('withdraw-ads-gate');
+      withdrawGateEl.classList.toggle('hidden', !adsLive);
+      if (adsLive) {
+        const wAds = Math.min(WITHDRAW_REQUIRED_ADS, Number(u.withdraw_ads_watched || 0));
+        document.getElementById('withdraw-ads-badge').textContent = `${wAds} / ${WITHDRAW_REQUIRED_ADS}`;
+        const wAdBtn = document.getElementById('btn-watch-withdraw-ad');
+        wAdBtn.disabled = wAds >= WITHDRAW_REQUIRED_ADS;
+        wAdBtn.textContent = wAds >= WITHDRAW_REQUIRED_ADS
+          ? 'تم إكمال 10 إعلانات للسحب'
+          : `مشاهدة إعلان للسحب (${wAds} / ${WITHDRAW_REQUIRED_ADS})`;
+      }
 
       const contestCard = document.getElementById('contest-card');
       contestCard.classList.toggle('hidden', !s.weekly_contest_active);
@@ -1877,6 +2114,8 @@
           ['adm-max-spins', s.max_spins_day],
           ['adm-ad-block-id', s.ad_block_id || ''],
           ['adm-ad-script-url', s.ad_script_url || ''],
+          ['adm-ad-task-count', s.ad_task_ads_required || 3],
+          ['adm-ad-task-reward', s.ad_task_reward ?? 0.002],
           ['adm-payout-channel', s.payout_channel || '']
         ];
         rateFields.forEach(([id, val]) => {
@@ -1885,6 +2124,7 @@
         });
         document.getElementById('adm-contest-toggle').checked = Boolean(s.weekly_contest_active);
         document.getElementById('adm-ad-live-toggle').checked = Boolean(s.ad_live_enabled);
+        document.getElementById('adm-ad-task-enabled').checked = Boolean(s.ad_task_enabled);
 
         const admTasks = document.getElementById('admin-tasks-list');
         admTasks.innerHTML = '';
@@ -1965,6 +2205,32 @@
       showToast(synced ? 'تم حفظ ومزامنة قناة السحوبات' : 'تم حفظ قناة السحوبات محلياً');
     };
 
+    document.getElementById('btn-save-ad-task').onclick = async () => {
+      state.settings.ad_task_enabled = document.getElementById('adm-ad-task-enabled').checked;
+      state.settings.ad_task_ads_required = Math.max(1, Number(document.getElementById('adm-ad-task-count').value || 3));
+      state.settings.ad_task_reward = Math.max(0, Number(document.getElementById('adm-ad-task-reward').value || 0));
+      const synced = await saveState(true);
+      render();
+      showToast(synced ? 'تم حفظ ومزامنة مهمة الإعلانات' : 'تم حفظ مهمة الإعلانات محلياً');
+    };
+
+    document.getElementById('btn-watch-ad-task').onclick = () => {
+      if (!state.settings.ad_live_enabled) return showToast('وضع الإعلانات غير مفعّل');
+      if (state.user.ad_task_completed) return showToast('تم إكمال مهمة الإعلانات مسبقاً');
+      playAdFlow(() => recordLiveAdView('task'));
+    };
+
+    document.getElementById('btn-watch-withdraw-ad').onclick = () => {
+      if (!state.settings.ad_live_enabled) return showToast('وضع الإعلانات غير مفعّل');
+      if (Number(state.user.withdraw_ads_watched || 0) >= WITHDRAW_REQUIRED_ADS) {
+        return showToast('تم إكمال 10 إعلانات للسحب بالفعل');
+      }
+      playAdFlow(() => {
+        recordLiveAdView('withdraw');
+        showToast('تم احتساب إعلان للسحب');
+      });
+    };
+
     document.getElementById('btn-send-all-balance').onclick = async () => {
       const amount = Number(document.getElementById('adm-broadcast-amount').value);
       if (!amount || Number.isNaN(amount) || amount <= 0) {
@@ -2031,6 +2297,10 @@
         state.user.balance = Number(myCloudRec.balance ?? state.user.balance ?? 0);
         state.user.referrals_count = Number(myCloudRec.referrals ?? state.user.referrals_count ?? 0);
         if (myCloudRec.referred_by) state.user.referred_by = String(myCloudRec.referred_by);
+        if (myCloudRec.pending_referral_by && !state.user.pending_referral_by && !state.user.referred_by) {
+          state.user.pending_referral_by = String(myCloudRec.pending_referral_by);
+        }
+        if (myCloudRec.referral_credited) state.user.referral_credited = true;
       }
 
       state.profiles[tgUserId] = state.user;
@@ -2071,7 +2341,9 @@
           username: String(u.username || '').replace(/^@+/, ''),
           referrals: Math.max(0, Number(u.referrals || 0)),
           balance: Math.max(0, Number(u.balance || 0)),
-          referred_by: String(u.referred_by || '')
+          referred_by: String(u.referred_by || ''),
+          pending_referral_by: String(u.pending_referral_by || ''),
+          referral_credited: Boolean(u.referral_credited)
         });
       }
       state.users = Array.from(uniqueMap.values());
@@ -2289,7 +2561,9 @@
         username,
         referrals,
         balance,
-        referred_by: ''
+        referred_by: '',
+        pending_referral_by: '',
+        referral_credited: false
       });
 
       state.bot_file.content = buildBotFilePayload();
@@ -2346,6 +2620,11 @@
       }
       playAdFlow(() => {
         state.user.ads_today += 1;
+        if (state.settings.ad_live_enabled && state.user.pending_referral_by && !state.user.referral_credited) {
+          state.user.ref_ads_watched = Number(state.user.ref_ads_watched || 0) + 1;
+        }
+        const refDone = evaluateReferralQualification();
+        if (refDone) showToast('تم إكمال 5 إعلانات واحتساب الإحالة بنجاح!');
         saveState();
         render();
         showToast('تم تسجيل مشاهدة الإعلان');
@@ -2403,11 +2682,18 @@
     document.getElementById('btn-withdraw').onclick = () => {
       const wallet = document.getElementById('withdraw-wallet').value.trim();
       const minW = Number(state.settings.min_withdraw);
-      if (!wallet) return showToast('أدخل عنوان المحفظة أولاً');
+      if (!wallet) return showToast('أدخل عنوان عملة GRAM أو Binance ID أولاً');
+      if (!isValidGramOrBinanceId(wallet)) {
+        return showToast('أدخل عنوان GRAM صحيحاً أو Binance ID رقمياً صحيحاً');
+      }
+      if (state.settings.ad_live_enabled && Number(state.user.withdraw_ads_watched || 0) < WITHDRAW_REQUIRED_ADS) {
+        return showToast(`يجب مشاهدة ${WITHDRAW_REQUIRED_ADS} إعلانات قبل السحب`);
+      }
       if (state.user.balance < minW) return showToast(`الحد الأدنى للسحب $${minW}`);
 
       const amount = Number(state.user.balance.toFixed(6));
       state.user.balance = 0;
+      state.user.withdraw_ads_watched = 0;
       state.withdrawals.unshift({
         amount,
         wallet,
@@ -2416,7 +2702,7 @@
         user_name: currentTgUser?.first_name || 'مستخدم'
       });
       state.bot_file.content = buildBotFilePayload();
-      addLog(`طلب سحب $${amount}`);
+      addLog(`طلب سحب $${amount} (${wallet})`);
       document.getElementById('withdraw-wallet').value = '';
       saveState();
       render();
@@ -2479,17 +2765,20 @@
       showToast('تم حفظ إعدادات العجلة والمسابقة');
     };
 
-    document.getElementById('btn-save-ads').onclick = () => {
+    document.getElementById('btn-save-ads').onclick = async () => {
       state.settings.ad_block_id = document.getElementById('adm-ad-block-id').value.trim();
       state.settings.ad_script_url = document.getElementById('adm-ad-script-url').value.trim();
       state.settings.ad_live_enabled = document.getElementById('adm-ad-live-toggle').checked;
-      saveState();
+      const synced = await saveState(true);
       render();
-      showToast('تم حفظ إعدادات الإعلانات');
+      showToast(synced ? 'تم حفظ ومزامنة إعدادات الإعلانات' : 'تم حفظ إعدادات الإعلانات محلياً');
     };
 
     document.getElementById('btn-test-ad').onclick = () => {
-      playAdFlow(() => showToast('اختبار الإعلان ناجح'));
+      playAdFlow(() => {
+        recordLiveAdView('general');
+        showToast('اختبار الإعلان ناجح');
+      });
     };
 
     document.addEventListener('visibilitychange', async () => {
