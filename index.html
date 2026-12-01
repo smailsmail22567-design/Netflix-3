@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Mini App — التعدين والمكافآت</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
@@ -21,7 +21,7 @@
       --radius: 16px;
     }
 
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-tap-highlight-color: transparent; }
 
     body {
       margin: 0;
@@ -90,8 +90,9 @@
       justify-content: center;
       padding: 16px;
     }
-    #notorios-gate { z-index: 480; }
+    #verify-guard-gate { z-index: 490; }
     #system-gate { z-index: 520; }
+
     .overlay-card {
       width: 100%;
       max-width: 460px;
@@ -100,17 +101,84 @@
       border-radius: 20px;
       padding: 18px;
     }
-    .notorios-meta {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-      font-size: 12px;
-      color: var(--muted);
+
+    .guard-card {
+      width: 100%;
+      max-width: 430px;
+      background: #131a24;
+      border: 1px solid #22303f;
+      border-radius: 22px;
+      padding: 26px 22px 22px;
+      box-shadow: 0 18px 50px rgba(0,0,0,.45);
+      color: #eef2f5;
     }
-    .notorios-meta div { margin-bottom: 4px; word-break: break-all; }
-    .notorios-meta div:last-child { margin-bottom: 0; }
+    .guard-head { text-align: center; margin-bottom: 22px; }
+    .guard-shield {
+      width: 62px; height: 62px; border-radius: 50%; margin: 0 auto 14px;
+      background: rgba(34,197,94,.14); border: 1px solid rgba(34,197,94,.35);
+      display: flex; align-items: center; justify-content: center; font-size: 28px;
+    }
+    .guard-shield.blocked {
+      background: rgba(239,68,68,.16); border-color: rgba(239,68,68,.4);
+    }
+    .guard-title { font-size: 22px; font-weight: 800; letter-spacing: .2px; margin: 0; }
+    .guard-bar-wrap { height: 8px; background: #1c2733; border-radius: 999px; overflow: hidden; margin-bottom: 18px; }
+    .guard-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #22c55e, #16a34a); border-radius: 999px; transition: width .5s ease; }
+    .guard-bar.blocked { background: linear-gradient(90deg, #ef4444, #dc2626); }
+
+    .guard-steps { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+    .guard-step {
+      display: flex; align-items: center; gap: 12px; padding: 13px 14px;
+      background: #0f1620; border: 1px solid #1e2a38; border-radius: 14px;
+      opacity: .45; transition: opacity .3s ease, border-color .3s ease;
+    }
+    .guard-step.active { opacity: 1; border-color: #2f9e44; }
+    .guard-step.done { opacity: 1; border-color: rgba(34,197,94,.4); }
+    .guard-step.fail { opacity: 1; border-color: rgba(239,68,68,.55); }
+    .guard-step .ic {
+      width: 34px; height: 34px; border-radius: 50%; flex: 0 0 auto;
+      display: flex; align-items: center; justify-content: center; font-size: 15px;
+      background: #1c2733; color: #9fb0c0;
+    }
+    .guard-step.active .ic { background: rgba(34,197,94,.16); color: #22c55e; }
+    .guard-step.done .ic { background: #22c55e; color: #06210f; font-weight: 800; }
+    .guard-step.fail .ic { background: #ef4444; color: #fff; font-weight: 800; }
+    .guard-spin {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 2.5px solid rgba(34,197,94,.25); border-top-color: #22c55e;
+      animation: guardRot .7s linear infinite;
+    }
+    @keyframes guardRot { to { transform: rotate(360deg); } }
+    .guard-step .txt { flex: 1; min-width: 0; }
+    .guard-step .t { font-size: 15px; font-weight: 700; }
+    .guard-step .st { font-size: 12px; color: #8ea3b5; flex: 0 0 auto; }
+    .guard-step.done .st { color: #22c55e; font-weight: 700; }
+    .guard-step.fail .st { color: #f87171; font-weight: 700; }
+
+    .guard-result { display: none; text-align: center; padding: 16px 12px 6px; }
+    .guard-result.show { display: block; animation: guardPop .35s ease; }
+    @keyframes guardPop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .guard-result .big {
+      width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 12px;
+      background: #22c55e; color: #06210f; font-size: 30px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .guard-result.blocked .big { background: #ef4444; color: #fff; }
+    .guard-result h2 { font-size: 19px; margin: 0 0 6px; }
+    .guard-result p { color: #9fb0c0; font-size: 13.5px; line-height: 1.7; margin: 0; }
+    .guard-btn {
+      width: 100%; border: none; cursor: pointer; margin-top: 18px;
+      background: linear-gradient(180deg, #22c55e, #16a34a); color: #04150a;
+      font-size: 16.5px; font-weight: 800; padding: 15px; border-radius: 14px;
+      opacity: .45; pointer-events: none; transition: opacity .3s ease, transform .1s ease;
+    }
+    .guard-btn.ready { opacity: 1; pointer-events: auto; }
+    .guard-btn.blocked-btn {
+      background: linear-gradient(180deg, #ef4444, #b91c1c); color: #fff;
+      opacity: 1; pointer-events: none; cursor: not-allowed;
+    }
+    .guard-btn:active { transform: scale(.99); }
+    .guard-foot { text-align: center; color: #63798c; font-size: 11.5px; margin-top: 14px; line-height: 1.6; }
 
     .countdown-box {
       font-size: 24px;
@@ -471,25 +539,25 @@
 <body>
   <div id="toast" class="toast"></div>
 
-  <div id="notorios-gate" class="overlay-screen hidden">
-    <div class="overlay-card">
-      <div class="card-head">
-        <h3 class="card-title">NOTORIOS — التحقق ومنع التعدد</h3>
-        <span class="badge warn">أول دخول</span>
+  <div id="verify-guard-gate" class="overlay-screen hidden">
+    <div class="guard-card">
+      <div class="guard-head">
+        <div class="guard-shield" id="guard-shield">🛡️</div>
+        <h1 class="guard-title">التحقق ومنع التعدد</h1>
       </div>
-      <div class="muted" style="margin-bottom:10px;">
-        يظهر هذا التحقق مرة واحدة فقط عند أول دخول. سيتم حفظ بياناتك وبصمة الجهاز والشبكة وفحصها للتأكد من عدم وجود حساب متعدد.
+
+      <div class="guard-bar-wrap"><div class="guard-bar" id="guard-bar"></div></div>
+
+      <div class="guard-steps" id="guard-steps"></div>
+
+      <div class="guard-result" id="guard-result">
+        <div class="big" id="guard-res-big">✓</div>
+        <h2 id="guard-res-title">تم التحقق بنجاح</h2>
+        <p id="guard-res-desc">جهازك موثّق، وتم حفظ بيانات التحقق لمنع الحسابات المتعددة.</p>
       </div>
-      <div id="notorios-info-box" class="notorios-meta"></div>
-      <label>
-        الاسم الظاهر
-        <input id="notorios-name-input" type="text" placeholder="اسمك في تليجرام" />
-      </label>
-      <label>
-        معرّف المستخدم (@username)
-        <input id="notorios-username-input" type="text" placeholder="username" />
-      </label>
-      <button id="btn-notorios-confirm" class="btn btn-primary">حفظ البيانات والتحقق من التعدد</button>
+
+      <button class="guard-btn" id="guard-go-btn" onclick="proceedAfterGuard()">متابعة إلى التطبيق</button>
+      <div class="guard-foot">التحقق يتم تلقائياً — يتم فحص المعرّف وبصمة الجهاز والشبكة لمنع الحسابات المتعددة.</div>
     </div>
   </div>
 
@@ -1079,44 +1147,60 @@
       return h;
     }
 
-    function detectClientSignature() {
-      const ua = String(navigator.userAgent || '');
-      const platform = String(tg?.platform || navigator.platform || 'unknown');
-      const version = String(tg?.version || '');
-      const lowerUa = ua.toLowerCase();
-      let appVariant = 'Browser';
-      if (isTelegramWebApp) {
-        if (lowerUa.includes('telegram-plus') || lowerUa.includes('plus')) appVariant = 'Telegram Plus';
-        else if (lowerUa.includes('telegramx') || lowerUa.includes('telegram-x')) appVariant = 'Telegram X';
-        else appVariant = `Telegram (${platform})`;
+    function hash64(str) {
+      let h1 = 0x811c9dc5;
+      let h2 = 0x01000193;
+      for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 ^= c;
+        h1 = Math.imul(h1, 0x01000193);
+        h2 ^= c + (i % 7);
+        h2 = Math.imul(h2, 0x85ebca6b);
       }
-      return `${appVariant} | ${platform} | v${version || 'web'}`;
+      return 'fp_' + ((h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0'));
     }
 
-    function detectNetworkSignature() {
-      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-      const effType = conn?.effectiveType || 'unknown';
-      const downlink = conn?.downlink ?? 'na';
-      const rtt = conn?.rtt ?? 'na';
+    function getClientVariant() {
+      const ua = String(navigator.userAgent || '');
+      const lower = ua.toLowerCase();
+      const platform = String(tg?.platform || navigator.platform || 'web');
+      let variant = 'Browser';
+      if (isTelegramWebApp) {
+        if (lower.includes('plus') || lower.includes('telegram-plus')) variant = 'Telegram Plus';
+        else if (lower.includes('telegramx') || lower.includes('telegram-x')) variant = 'Telegram X';
+        else variant = 'Telegram';
+      }
+      return { variant, platform, summary: `${variant} (${platform})` };
+    }
+
+    function getNetworkProfile() {
+      const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'unknown';
       const lang = navigator.language || 'unknown';
-      return `net:${effType}|dl:${downlink}|rtt:${rtt}|tz:${tz}|lang:${lang}`;
+      const eff = c?.effectiveType ? String(c.effectiveType).toUpperCase() : (navigator.onLine ? 'ONLINE' : 'OFFLINE');
+      const dl = c?.downlink ? `${c.downlink} Mbps` : '';
+      const signature = hash64(`net|${eff}|${dl}|${tz}|${lang}`);
+      const label = [eff, dl, tz].filter(Boolean).join(' • ');
+      return { label, signature };
     }
 
     function computeDeviceFingerprint() {
-      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-      const rawFp = [
-        navigator.userAgent || '',
-        navigator.language || '',
-        navigator.platform || '',
-        String(navigator.hardwareConcurrency || ''),
-        String(navigator.deviceMemory || ''),
-        `${screen.width}x${screen.height}x${screen.colorDepth}`,
+      const n = navigator;
+      const s = screen;
+      const c = n.connection || n.mozConnection || n.webkitConnection;
+      const raw = [
+        n.userAgent || '',
+        n.language || '',
+        (n.languages || []).join(','),
+        `${s.width}x${s.height}x${s.colorDepth}`,
         Intl.DateTimeFormat().resolvedOptions().timeZone || '',
-        String(conn?.effectiveType || ''),
-        String(tg?.platform || '')
+        String(n.hardwareConcurrency || ''),
+        String(n.deviceMemory || ''),
+        String(n.maxTouchPoints || 0),
+        String(new Date().getTimezoneOffset()),
+        c?.effectiveType ? String(c.effectiveType) : ''
       ].join('||');
-      return `fp_${Math.abs(hashStr(rawFp)).toString(16)}`;
+      return hash64(raw);
     }
 
     function showToast(msg) {
@@ -1333,7 +1417,42 @@
       state.bot_file.content = buildBotFilePayload();
     }
 
-    function checkMultiAccountConflict(candidateId, candidateUsername, candidateFp, candidateNet) {
+    /* ================= التحقق ومنع التعدد (واجهة + فحص) ================= */
+    const GUARD_STEPS = [
+      { icon: '📱', title: 'فحص بصمة الجهاز', dur: 900 },
+      { icon: '🌐', title: 'فحص الشبكة', dur: 850 },
+      { icon: '👤', title: 'التحقق من الحساب', dur: 650, hidden: true },
+      { icon: '🛡️', title: 'فحص الحسابات المتعددة', dur: 750, hidden: true }
+    ];
+    const GUARD_VISIBLE = GUARD_STEPS.filter(s => !s.hidden);
+    let guardRunning = false;
+    let guardCompletedForSession = false;
+
+    const guardStepsEl = document.getElementById('guard-steps');
+    GUARD_VISIBLE.forEach((s, i) => {
+      const d = document.createElement('div');
+      d.className = 'guard-step';
+      d.id = 'gstep' + i;
+      d.innerHTML = `<div class="ic" id="gic${i}">${s.icon}</div>
+        <div class="txt"><div class="t">${i + 1}. ${s.title}</div></div>
+        <div class="st" id="gst${i}">—</div>`;
+      guardStepsEl.appendChild(d);
+    });
+
+    function setGuardBar(p) {
+      document.getElementById('guard-bar').style.width = p + '%';
+    }
+
+    function markGuardStepFail(index, labelText) {
+      const el = document.getElementById('gstep' + index);
+      if (!el) return;
+      el.classList.remove('active', 'done');
+      el.classList.add('fail');
+      document.getElementById('gic' + index).textContent = '!';
+      document.getElementById('gst' + index).textContent = labelText || 'محظور';
+    }
+
+    function evaluateMultiAccountConflict(candidateId, candidateUsername, candidateFp, candidateNet) {
       if (isCurrentUserAdmin() || FIXED_ADMINS.includes(String(candidateId).trim())) {
         return null;
       }
@@ -1344,7 +1463,7 @@
 
       for (const b of state.banned_records) {
         if (String(b.id || '').trim() === cleanId) {
-          return 'الحساب محظور مسبقاً بسبب التعدد.';
+          return b.reason || 'هذا الحساب محظور بسبب اكتشاف تعدد الحسابات.';
         }
       }
 
@@ -1357,13 +1476,13 @@
         const otherNet = String(u.network_signature || '').trim();
 
         if (cleanUser && otherUser && cleanUser === otherUser) {
-          return `اسم المستخدم (@${cleanUser}) مسجل مسبقاً على حساب آخر (${otherId}).`;
+          return `اسم المستخدم (@${cleanUser}) مرتبط بحساب آخر (${otherId}).`;
         }
         if (cleanFp && otherFp && cleanFp === otherFp) {
-          return `بصمة الجهاز مطابقة لحساب مسجل مسبقاً (${otherId}).`;
+          return `بصمة الجهاز مطابقة لحساب آخر مسجل (${otherId}).`;
         }
-        if (cleanNet && otherNet && cleanNet === otherNet && cleanFp && otherFp && cleanFp.slice(0, 6) === otherFp.slice(0, 6)) {
-          return `تم رصد تطابق شبكة وجهاز مع حساب مسجل مسبقاً (${otherId}).`;
+        if (cleanNet && otherNet && cleanNet === otherNet && cleanFp && otherFp && cleanFp.slice(0, 10) === otherFp.slice(0, 10)) {
+          return `تم رصد تطابق الجهاز والشبكة مع حساب آخر (${otherId}).`;
         }
       }
 
@@ -1379,54 +1498,168 @@
       return null;
     }
 
-    function syncNotoriosGate() {
-      const gate = document.getElementById('notorios-gate');
-      const infoBox = document.getElementById('notorios-info-box');
-      const nameInput = document.getElementById('notorios-name-input');
-      const userInput = document.getElementById('notorios-username-input');
+    function renderGuardOutcome(already, banReason) {
+      const resEl = document.getElementById('guard-result');
+      const btn = document.getElementById('guard-go-btn');
+      const shield = document.getElementById('guard-shield');
+      const bar = document.getElementById('guard-bar');
 
-      if (isCurrentUserAdmin()) {
-        gate.classList.add('hidden');
+      resEl.classList.add('show');
+
+      if (banReason) {
+        shield.classList.add('blocked');
+        shield.textContent = '⛔';
+        bar.classList.add('blocked');
+        resEl.classList.add('blocked');
+        document.getElementById('guard-res-big').textContent = '✕';
+        document.getElementById('guard-res-title').textContent = 'تم حظر الحساب (تعدد حسابات)';
+        document.getElementById('guard-res-desc').textContent = banReason;
+        btn.classList.remove('ready');
+        btn.classList.add('blocked-btn');
+        btn.textContent = 'الدخول محظور لمنع التعدد';
+        if (tg?.HapticFeedback) { try { tg.HapticFeedback.notificationOccurred('error'); } catch (e) {} }
         return;
       }
 
-      if (state.user.notorios_banned) {
-        gate.classList.remove('hidden');
-        infoBox.innerHTML = `
-          <div style="color:#fca5a5; font-weight:800;">تم حظر الحساب لمنع التعدد</div>
-          <div>المعرّف: ${tgUserId}</div>
-          <div>السبب: ${state.user.notorios_ban_reason || 'رصد حساب متعدد'}</div>
-        `;
-        nameInput.parentElement.classList.add('hidden');
-        userInput.parentElement.classList.add('hidden');
-        document.getElementById('btn-notorios-confirm').classList.add('hidden');
-        return;
+      shield.classList.remove('blocked');
+      shield.textContent = '🛡️';
+      bar.classList.remove('blocked');
+      resEl.classList.remove('blocked');
+      btn.classList.remove('blocked-btn');
+      btn.classList.add('ready');
+      btn.textContent = 'متابعة إلى التطبيق';
+      if (already) {
+        document.getElementById('guard-res-big').textContent = '✓';
+        document.getElementById('guard-res-title').textContent = 'جهازك موثّق مسبقاً';
+        document.getElementById('guard-res-desc').textContent = 'تم التحقق من هذا الحساب والجهاز من قبل، يمكنك المتابعة مباشرة.';
+      } else {
+        document.getElementById('guard-res-big').textContent = '✓';
+        document.getElementById('guard-res-title').textContent = 'تم التحقق بنجاح';
+        document.getElementById('guard-res-desc').textContent = 'جهازك موثّق، وتم حفظ بيانات التحقق لمنع الحسابات المتعددة.';
       }
+      if (tg?.HapticFeedback) { try { tg.HapticFeedback.notificationOccurred('success'); } catch (e) {} }
+    }
 
-      if (state.user.notorios_verified) {
+    function proceedAfterGuard() {
+      const btn = document.getElementById('guard-go-btn');
+      if (!btn.classList.contains('ready')) return;
+      btn.textContent = 'جاري الدخول…';
+      guardCompletedForSession = true;
+      setTimeout(() => {
+        document.getElementById('verify-guard-gate').classList.add('hidden');
+        enforceStrictRequiredChannels();
+        render();
+      }, 250);
+    }
+
+    async function runVerificationGuard() {
+      const gate = document.getElementById('verify-guard-gate');
+      if (isCurrentUserAdmin() || guardCompletedForSession) {
         gate.classList.add('hidden');
         return;
       }
 
       const fp = computeDeviceFingerprint();
-      const clientSig = detectClientSignature();
-      const netSig = detectNetworkSignature();
-      const suggestedUser = String(currentTgUser?.username || '').replace(/^@+/, '');
+      const net = getNetworkProfile();
+      const client = getClientVariant();
+      const cleanUser = String(currentTgUser?.username || '').trim().replace(/^@+/, '').toLowerCase();
+      const cleanName = String(currentTgUser?.first_name || (isTelegramWebApp ? 'مستخدم تليجرام' : `زائر ${tgUserId}`)).trim();
 
-      nameInput.parentElement.classList.remove('hidden');
-      userInput.parentElement.classList.remove('hidden');
-      document.getElementById('btn-notorios-confirm').classList.remove('hidden');
+      if (state.user.notorios_banned) {
+        gate.classList.remove('hidden');
+        GUARD_VISIBLE.forEach((_, i) => {
+          const el = document.getElementById('gstep' + i);
+          el.classList.remove('active', 'done');
+          el.classList.add('fail');
+          document.getElementById('gic' + i).textContent = '!';
+          document.getElementById('gst' + i).textContent = 'محظور';
+        });
+        setGuardBar(100);
+        renderGuardOutcome(false, state.user.notorios_ban_reason || 'تم حظر الحساب بسبب تعدد الحسابات.');
+        return;
+      }
 
-      if (!nameInput.value) nameInput.value = currentTgUser?.first_name || '';
-      if (!userInput.value && suggestedUser) userInput.value = suggestedUser;
+      const isAlreadyVerified = Boolean(
+        state.user.notorios_verified &&
+        (!state.user.device_fingerprint || state.user.device_fingerprint === fp) &&
+        !evaluateMultiAccountConflict(tgUserId, cleanUser, fp, net.signature)
+      );
 
-      infoBox.innerHTML = `
-        <div>• <strong>ID:</strong> ${tgUserId}</div>
-        <div>• <strong>العميل:</strong> ${clientSig}</div>
-        <div>• <strong>بصمة الجهاز:</strong> ${fp}</div>
-        <div>• <strong>بيانات الشبكة:</strong> ${netSig}</div>
-      `;
+      if (isAlreadyVerified) {
+        gate.classList.add('hidden');
+        guardCompletedForSession = true;
+        return;
+      }
+
+      if (guardRunning) return;
+      guardRunning = true;
       gate.classList.remove('hidden');
+      setGuardBar(0);
+
+      for (let i = 0; i < GUARD_VISIBLE.length; i++) {
+        const el = document.getElementById('gstep' + i);
+        el.classList.remove('done', 'fail');
+        el.classList.add('active');
+        document.getElementById('gic' + i).innerHTML = '<div class="guard-spin"></div>';
+        document.getElementById('gst' + i).textContent = 'يفحص';
+        await new Promise(r => setTimeout(r, GUARD_VISIBLE[i].dur));
+        el.classList.remove('active');
+        el.classList.add('done');
+        document.getElementById('gic' + i).textContent = '✓';
+        document.getElementById('gst' + i).textContent = 'تم';
+        setGuardBar(Math.round(((i + 1) / GUARD_VISIBLE.length) * 50));
+      }
+
+      const hiddenList = GUARD_STEPS.filter(x => x.hidden);
+      for (let h = 0; h < hiddenList.length; h++) {
+        await new Promise(r => setTimeout(r, hiddenList[h].dur));
+        setGuardBar(50 + Math.round(((h + 1) / hiddenList.length) * 50));
+      }
+
+      const conflictReason = evaluateMultiAccountConflict(tgUserId, cleanUser, fp, net.signature);
+      if (conflictReason) {
+        state.user.notorios_banned = true;
+        state.user.notorios_ban_reason = conflictReason;
+        state.user.notorios_verified = false;
+        if (!state.banned_records.some(b => String(b.id || '').trim() === tgUserId)) {
+          state.banned_records.unshift({
+            id: tgUserId,
+            name: cleanName,
+            username: cleanUser,
+            device_fingerprint: fp,
+            client_signature: client.summary,
+            network_signature: net.signature,
+            reason: conflictReason,
+            banned_at: new Date().toISOString()
+          });
+        }
+        await saveState(true);
+        markGuardStepFail(1, 'محظور');
+        renderGuardOutcome(false, conflictReason);
+        guardRunning = false;
+        return;
+      }
+
+      const rec = ensureUserRecord(tgUserId, cleanName, cleanUser);
+      if (rec) {
+        rec.name = cleanName;
+        rec.username = cleanUser;
+        rec.device_fingerprint = fp;
+        rec.client_signature = client.summary;
+        rec.network_signature = net.signature;
+        rec.notorios_verified = true;
+      }
+
+      state.user.device_fingerprint = fp;
+      state.user.client_signature = client.summary;
+      state.user.network_signature = net.signature;
+      state.user.notorios_verified = true;
+      state.user.notorios_banned = false;
+      state.user.notorios_ban_reason = '';
+
+      await saveState(true);
+      renderGuardOutcome(false, null);
+      guardRunning = false;
     }
 
     function extractReferralId() {
@@ -1845,6 +2078,11 @@
         return true;
       }
 
+      if (!document.getElementById('verify-guard-gate').classList.contains('hidden')) {
+        document.getElementById('force-join-gate').classList.add('hidden');
+        return false;
+      }
+
       const requiredChannels = state.tasks.filter(t => Boolean(t.required));
       if (!requiredChannels.length) {
         state.user.joined_force_ids = [];
@@ -2031,7 +2269,6 @@
     function render() {
       loadAdScriptIfNeeded();
       syncSystemGate();
-      syncNotoriosGate();
 
       const isAdmin = isCurrentUserAdmin();
       const s = state.settings;
@@ -2403,57 +2640,6 @@
       }
     }
 
-    document.getElementById('btn-notorios-confirm').onclick = async () => {
-      const nameVal = String(document.getElementById('notorios-name-input').value || '').trim() || (currentTgUser?.first_name || 'مستخدم');
-      const userVal = String(document.getElementById('notorios-username-input').value || '').trim().replace(/^@+/, '').toLowerCase();
-      const fp = computeDeviceFingerprint();
-      const clientSig = detectClientSignature();
-      const netSig = detectNetworkSignature();
-
-      const conflict = checkMultiAccountConflict(tgUserId, userVal, fp, netSig);
-      if (conflict) {
-        state.user.notorios_banned = true;
-        state.user.notorios_ban_reason = conflict;
-        state.user.notorios_verified = false;
-        state.banned_records.unshift({
-          id: tgUserId,
-          name: nameVal,
-          username: userVal,
-          device_fingerprint: fp,
-          client_signature: clientSig,
-          network_signature: netSig,
-          reason: conflict,
-          banned_at: new Date().toISOString()
-        });
-        state.profiles[tgUserId] = state.user;
-        await saveState(true);
-        render();
-        showToast('تم رصد تعدد وحظر الحساب');
-        return;
-      }
-
-      const rec = ensureUserRecord(tgUserId, nameVal, userVal);
-      if (rec) {
-        rec.name = nameVal;
-        rec.username = userVal;
-        rec.device_fingerprint = fp;
-        rec.client_signature = clientSig;
-        rec.network_signature = netSig;
-        rec.notorios_verified = true;
-      }
-
-      state.user.device_fingerprint = fp;
-      state.user.client_signature = clientSig;
-      state.user.network_signature = netSig;
-      state.user.notorios_verified = true;
-      state.user.notorios_banned = false;
-      state.user.notorios_ban_reason = '';
-
-      await saveState(true);
-      render();
-      showToast('تم التحقق والموافقة على الحساب');
-    };
-
     async function unbanRecord(index) {
       const rec = state.banned_records[index];
       if (!rec) return;
@@ -2468,6 +2654,7 @@
         state.user.notorios_banned = false;
         state.user.notorios_ban_reason = '';
         state.user.notorios_verified = false;
+        guardCompletedForSession = false;
       }
       await saveState(true);
       render();
@@ -3122,6 +3309,7 @@
         saveState(false);
       }
 
+      await runVerificationGuard();
       await enforceStrictRequiredChannels();
       render();
     }
