@@ -1,9 +1,13 @@
+import os
 import html
 import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 
-# ================= الإعدادات =================
-BOT_TOKEN = "8840134332:AAFz1nWw8usvfp6BELrt4WvCdpotZ_Sec4I"
+BOT_TOKEN = (
+    os.getenv("BOT_TOKEN")
+    or "8840134332:AAFz1nWw8usvfp6BELrt4WvCdpotZ_Sec4I"
+).strip()
+
 OWNER_ID = 7300916931
 
 BOT_CHANNEL_NAME = "📣 قناة البوت"
@@ -63,5 +67,5 @@ def handle_start(message: telebot.types.Message):
 
 
 if __name__ == "__main__":
-    print("Start interface bot is running...")
+    print("Bot started successfully...")
     bot.infinity_polling(skip_pending=True)
