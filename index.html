@@ -328,19 +328,69 @@
     .list-actions { display: flex; gap: 6px; flex-shrink: 0; }
     .list-item .btn { width: auto; padding: 8px 12px; font-size: 12px; }
 
+    .admin-hero {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(59, 130, 246, 0.08));
+      border-color: rgba(245, 158, 11, 0.25);
+      margin-bottom: 12px;
+    }
+    .admin-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .admin-kpi {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 10px;
+      text-align: center;
+    }
+    .admin-kpi-val {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--text);
+    }
+    .admin-kpi-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
     .subtabs {
-      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      padding: 8px;
+      margin-bottom: 12px;
+      background: rgba(17, 24, 39, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 14px;
     }
     .subtab-btn {
-      white-space: nowrap; padding: 8px 12px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--surface);
-      color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer;
+      width: 100%;
+      text-align: center;
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .subtab-btn:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
     }
     .subtab-btn.active {
-      background: rgba(16, 185, 129, 0.16); color: #34d399; border-color: rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.4);
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.12);
     }
     .subpanel { display: none; }
-    .subpanel.active { display: block; }
+    .subpanel.active { display: block; animation: fadeIn 0.2s ease; }
 
     .toast {
       position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-80px);
@@ -556,6 +606,28 @@
     </section>
 
     <section id="tab-admin" class="tab">
+      <div class="card admin-hero">
+        <div class="card-head" style="margin-bottom:4px;">
+          <h3 class="card-title">مركز إدارة التطبيق</h3>
+          <span class="badge admin">تحكم سريع</span>
+        </div>
+        <div class="muted">تنقّل بين الأقسام بسهولة لإدارة السحابة، القنوات، المستخدمين، والأرباح.</div>
+        <div class="admin-kpis">
+          <div class="admin-kpi">
+            <div id="adm-kpi-users" class="admin-kpi-val">0</div>
+            <div class="admin-kpi-lbl">المستخدمون</div>
+          </div>
+          <div class="admin-kpi">
+            <div id="adm-kpi-tasks" class="admin-kpi-val">0</div>
+            <div class="admin-kpi-lbl">القنوات والمهام</div>
+          </div>
+          <div class="admin-kpi">
+            <div id="adm-kpi-withdraws" class="admin-kpi-val">0</div>
+            <div class="admin-kpi-lbl">طلبات السحب</div>
+          </div>
+        </div>
+      </div>
+
       <div class="subtabs">
         <button class="subtab-btn active" data-sub="sub-cloud">السحابة (JSONBin)</button>
         <button class="subtab-btn" data-sub="sub-system">التشغيل والصيانة</button>
@@ -792,6 +864,18 @@
       </div>
 
       <div id="sub-withdraws" class="subpanel card">
+        <h3 class="card-title" style="margin-bottom:6px;">قناة إثبات السحوبات</h3>
+        <div class="muted" style="margin-bottom:12px;">
+          عند قبول أي طلب سحب سيتم إرسال دليل الدفع تلقائياً إلى هذه القناة عبر البوت (يجب أن يكون البوت مشرفاً فيها).
+        </div>
+
+        <label>
+          معرّف قناة السحوبات (@channel أو ID) أو رابطها
+          <input id="adm-payout-channel" type="text" placeholder="مثال: @MyWithdrawChannel أو https://t.me/MyWithdrawChannel" />
+        </label>
+
+        <button id="btn-save-payout-channel" class="btn btn-primary" style="margin-bottom:16px;">حفظ قناة السحوبات</button>
+
         <h3 class="card-title" style="margin-bottom:10px;">طلبات السحب المسجلة</h3>
         <div id="admin-withdraws-list" class="muted">لا توجد طلبات سحب حالياً.</div>
       </div>
@@ -902,7 +986,8 @@
         weekly_contest_active: false,
         ad_block_id: '',
         ad_script_url: '',
-        ad_live_enabled: false
+        ad_live_enabled: false,
+        payout_channel: ''
       },
       bot_file: {
         file_name: 'users_data.json',
@@ -1031,16 +1116,28 @@
       return /^[A-Za-z0-9_-]{2,40}$/.test(cleaned) ? cleaned : '';
     }
 
+    function isExistingBotUser(userId) {
+      const cleanId = String(userId || '').trim();
+      if (!cleanId) return false;
+      const inUsers = state.users.some(u => String(u.id).trim() === cleanId);
+      const inProfiles = Boolean(state.profiles && Object.prototype.hasOwnProperty.call(state.profiles, cleanId));
+      return inUsers || inProfiles;
+    }
+
     function applyReferralFromStart() {
       const refParam = extractReferralId();
+      if (!refParam || refParam === tgUserId) return false;
+
+      const alreadyKnown = isExistingBotUser(tgUserId);
       const myRec = ensureUserRecord(
         tgUserId,
         currentTgUser?.first_name || (isTelegramWebApp ? 'مستخدم تليجرام' : `زائر ${tgUserId}`),
         currentTgUser?.username || ''
       );
 
-      if (!refParam || refParam === tgUserId) return false;
-      if (state.user.referred_by || (myRec && myRec.referred_by)) return false;
+      if (alreadyKnown || state.user.referred_by || (myRec && myRec.referred_by)) {
+        return false;
+      }
 
       state.user.referred_by = refParam;
       if (myRec) myRec.referred_by = refParam;
@@ -1279,12 +1376,51 @@
     function extractChatId(rawUrlOrHandle) {
       const clean = String(rawUrlOrHandle || '').trim();
       if (!clean) return '';
+      if (/^-?\d+$/.test(clean)) return clean;
       if (clean.startsWith('@')) return clean;
       const match = clean.match(/https?:\/\/t\.me\/([A-Za-z0-9_]+)/i);
       if (match && match[1] && !match[1].startsWith('+')) {
         return `@${match[1]}`;
       }
       return '';
+    }
+
+    async function sendPayoutProofToChannel(withdrawalItem) {
+      const rawChannel = String(state.settings.payout_channel || '').trim();
+      const chatId = extractChatId(rawChannel);
+      if (!chatId) {
+        return { ok: false, reason: 'لم يتم تحديد قناة السحوبات بشكل صحيح' };
+      }
+      if (!BOT_TOKEN) {
+        return { ok: false, reason: 'توكن البوت غير متوفر' };
+      }
+
+      const proofText = [
+        '✅ *إثبات دفع جديد (دليل الدفع)*',
+        `• *المبلغ:* $${Number(withdrawalItem.amount || 0).toFixed(4)}`,
+        `• *المحفظة / الحساب:* \`${withdrawalItem.wallet || '-'}\``,
+        `• *المستخدم:* ${withdrawalItem.user_name || 'مستخدم'} (\`${withdrawalItem.user_id || '-'}\`)`,
+        `• *الحالة:* مقبول ومُرسل`
+      ].join('\n');
+
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text: proofText,
+            parse_mode: 'Markdown'
+          })
+        });
+        const data = await res.json();
+        if (data?.ok) {
+          return { ok: true };
+        }
+        return { ok: false, reason: data?.description || 'تعذّر إرسال الدليل إلى القناة' };
+      } catch {
+        return { ok: false, reason: 'فشل الاتصال بواجهة تليجرام' };
+      }
     }
 
     async function isMemberOfChannel(chatId, userId) {
@@ -1349,8 +1485,7 @@
         document.getElementById('gate-channels-list').innerHTML = missingChannels.map(ch => `
           <div class="list-item">
             <div>
-              <div style="font-weight:700; font-size:13px;">${ch.title}</div>
-              <div class="muted">${ch.url}</div>
+              <div style="font-weight:700; font-size:13.5px;">${ch.title}</div>
             </div>
             <button class="btn btn-blue" onclick="openExternal('${ch.url}')">انضمام</button>
           </div>
@@ -1605,6 +1740,10 @@
         : '<div class="muted">لا توجد عمليات بعد.</div>';
 
       if (isAdmin) {
+        document.getElementById('adm-kpi-users').textContent = String(state.users.length);
+        document.getElementById('adm-kpi-tasks').textContent = String(state.tasks.length);
+        document.getElementById('adm-kpi-withdraws').textContent = String(state.withdrawals.length);
+
         const jbBinEl = document.getElementById('adm-jb-bin-id');
         const jbKeyEl = document.getElementById('adm-jb-api-key');
         if (document.activeElement !== jbBinEl) jbBinEl.value = state.cloud?.bin_id || '';
@@ -1691,7 +1830,8 @@
           ['adm-ads-spin', s.ads_per_spin],
           ['adm-max-spins', s.max_spins_day],
           ['adm-ad-block-id', s.ad_block_id || ''],
-          ['adm-ad-script-url', s.ad_script_url || '']
+          ['adm-ad-script-url', s.ad_script_url || ''],
+          ['adm-payout-channel', s.payout_channel || '']
         ];
         rateFields.forEach(([id, val]) => {
           const el = document.getElementById(id);
@@ -1727,10 +1867,55 @@
 
         const wList = document.getElementById('admin-withdraws-list');
         wList.innerHTML = state.withdrawals.length
-          ? state.withdrawals.map(w => `<div class="list-item"><span>$${w.amount} — ${w.wallet}</span><span class="badge">${w.status}</span></div>`).join('')
+          ? state.withdrawals.map((w, idx) => {
+              const st = w.status || 'قيد المراجعة';
+              const isPending = st === 'قيد المراجعة';
+              return `
+                <div class="list-item">
+                  <div>
+                    <div style="font-weight:700; font-size:13px;">$${Number(w.amount || 0).toFixed(4)} — ${w.wallet}</div>
+                    <div class="muted">المستخدم: ${w.user_name || 'مستخدم'} (${w.user_id || '-'}) • الحالة: ${st}</div>
+                  </div>
+                  <div class="list-actions">
+                    ${isPending
+                      ? `<button class="btn btn-primary" onclick="approveWithdrawal(${idx})">قبول</button>
+                         <button class="btn btn-danger" onclick="rejectWithdrawal(${idx})">رفض</button>`
+                      : `<span class="badge">${st}</span>`}
+                  </div>
+                </div>
+              `;
+            }).join('')
           : '<div class="muted">لا توجد طلبات سحب حالياً.</div>';
       }
     }
+
+    async function approveWithdrawal(index) {
+      const item = state.withdrawals[index];
+      if (!item) return;
+      const sent = await sendPayoutProofToChannel(item);
+      item.status = 'مقبول';
+      state.bot_file.content = buildBotFilePayload();
+      await saveState(true);
+      render();
+      showToast(sent.ok ? 'تم قبول الطلب وإرسال دليل الدفع للقناة' : `تم القبول محلياً (${sent.reason})`);
+    }
+
+    async function rejectWithdrawal(index) {
+      const item = state.withdrawals[index];
+      if (!item) return;
+      item.status = 'مرفوض';
+      state.bot_file.content = buildBotFilePayload();
+      await saveState(true);
+      render();
+      showToast('تم رفض طلب السحب');
+    }
+
+    document.getElementById('btn-save-payout-channel').onclick = async () => {
+      state.settings.payout_channel = String(document.getElementById('adm-payout-channel').value || '').trim();
+      const synced = await saveState(true);
+      render();
+      showToast(synced ? 'تم حفظ ومزامنة قناة السحوبات' : 'تم حفظ قناة السحوبات محلياً');
+    };
 
     async function hydrateFromCloudRecord(cloud) {
       if (!cloud || typeof cloud !== 'object') return false;
@@ -1784,14 +1969,19 @@
         return showToast('تنسيق ملف البيانات غير صحيح');
       }
 
-      state.users = importedUsers.map(u => ({
-        id: String(u.id || Date.now() + Math.random()).trim(),
-        name: String(u.name || 'مستخدم'),
-        username: String(u.username || '').replace(/^@+/, ''),
-        referrals: Math.max(0, Number(u.referrals || 0)),
-        balance: Math.max(0, Number(u.balance || 0)),
-        referred_by: String(u.referred_by || '')
-      }));
+      const uniqueMap = new Map();
+      for (const u of importedUsers) {
+        const cleanId = String(u.id || '').trim() || String(Date.now() + Math.random());
+        uniqueMap.set(cleanId, {
+          id: cleanId,
+          name: String(u.name || 'مستخدم'),
+          username: String(u.username || '').replace(/^@+/, ''),
+          referrals: Math.max(0, Number(u.referrals || 0)),
+          balance: Math.max(0, Number(u.balance || 0)),
+          referred_by: String(u.referred_by || '')
+        });
+      }
+      state.users = Array.from(uniqueMap.values());
 
       if (Array.isArray(parsed.withdrawals)) {
         state.withdrawals = parsed.withdrawals;
@@ -1973,11 +2163,32 @@
 
     document.getElementById('btn-add-user').onclick = () => {
       const name = document.getElementById('usr-add-name').value.trim();
-      const username = document.getElementById('usr-add-username').value.trim().replace(/^@+/, '');
+      const username = document.getElementById('usr-add-username').value.trim().replace(/^@+/, '').toLowerCase();
       const referrals = Math.max(0, Number(document.getElementById('usr-add-refs').value || 0));
       const balance = Math.max(0, Number(document.getElementById('usr-add-balance').value || 0));
 
       if (!name) return showToast('أدخل اسم المستخدم أولاً');
+
+      const existingByUsername = username
+        ? state.users.find(u => String(u.username || '').trim().toLowerCase() === username)
+        : null;
+
+      if (existingByUsername) {
+        existingByUsername.name = name;
+        existingByUsername.referrals = referrals;
+        existingByUsername.balance = balance;
+        if (String(existingByUsername.id).trim() === tgUserId) {
+          state.user.referrals_count = referrals;
+          state.user.balance = balance;
+        } else if (state.profiles[existingByUsername.id]) {
+          state.profiles[existingByUsername.id].referrals_count = referrals;
+          state.profiles[existingByUsername.id].balance = balance;
+        }
+        state.bot_file.content = buildBotFilePayload();
+        saveState();
+        render();
+        return showToast('المستخدم موجود مسبقاً، تم تحديث بياناته دون زيادة العدد');
+      }
 
       state.users.unshift({
         id: String(Date.now()),
@@ -2104,7 +2315,13 @@
 
       const amount = Number(state.user.balance.toFixed(6));
       state.user.balance = 0;
-      state.withdrawals.unshift({ amount, wallet, status: 'قيد المراجعة' });
+      state.withdrawals.unshift({
+        amount,
+        wallet,
+        status: 'قيد المراجعة',
+        user_id: tgUserId,
+        user_name: currentTgUser?.first_name || 'مستخدم'
+      });
       state.bot_file.content = buildBotFilePayload();
       addLog(`طلب سحب $${amount}`);
       document.getElementById('withdraw-wallet').value = '';
@@ -2196,8 +2413,8 @@
         await hydrateFromCloudRecord(cloud);
       }
 
-      syncCurrentUserRecord();
       const referralApplied = applyReferralFromStart();
+      syncCurrentUserRecord();
       if (referralApplied || !cloud) {
         await saveState(true);
       } else {
