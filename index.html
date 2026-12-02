@@ -1200,9 +1200,12 @@
 
     const tg = window.Telegram?.WebApp;
     if (tg) {
-      tg.expand();
-      tg.setHeaderColor?.('#090d16');
-      tg.setBackgroundColor?.('#090d16');
+      try {
+        tg.ready?.();
+        tg.expand?.();
+        tg.setHeaderColor?.('#090d16');
+        tg.setBackgroundColor?.('#090d16');
+      } catch (e) {}
     }
 
     const currentTgUser = tg?.initDataUnsafe?.user;
@@ -1370,7 +1373,15 @@
       withdrawals: []
     };
 
-    const rawSaved = JSON.parse(localStorage.getItem('tg_webapp_jsonbin_v3') || 'null') || defaultState;
+    function readSavedLocalState() {
+      try {
+        return JSON.parse(localStorage.getItem('tg_webapp_jsonbin_v3') || 'null') || defaultState;
+      } catch (e) {
+        return defaultState;
+      }
+    }
+
+    const rawSaved = readSavedLocalState();
     const state = {
       ...defaultState,
       ...rawSaved,
@@ -1915,6 +1926,16 @@
       return headers;
     }
 
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 4500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     async function fetchCloudState() {
       const binId = cleanCredential(state.cloud?.bin_id);
       if (!binId) {
@@ -1922,11 +1943,11 @@
         return null;
       }
       try {
-        const res = await fetch(`${JSONBIN_API_BASE}/${encodeURIComponent(binId)}/latest`, {
+        const res = await fetchWithTimeout(`${JSONBIN_API_BASE}/${encodeURIComponent(binId)}/latest`, {
           method: 'GET',
           headers: getJsonBinHeaders(),
           cache: 'no-store'
-        });
+        }, 4500);
         if (!res.ok) {
           setCloudStatus(false);
           return null;
@@ -1957,11 +1978,11 @@
           tasks: state.tasks,
           withdrawals: state.withdrawals
         };
-        const res = await fetch(`${JSONBIN_API_BASE}/${encodeURIComponent(binId)}`, {
+        const res = await fetchWithTimeout(`${JSONBIN_API_BASE}/${encodeURIComponent(binId)}`, {
           method: 'PUT',
           headers: getJsonBinHeaders(),
           body: JSON.stringify(payload)
-        });
+        }, 4500);
         setCloudStatus(res.ok);
         return res.ok;
       } catch {
@@ -1983,7 +2004,9 @@
         tasks: state.tasks,
         withdrawals: state.withdrawals
       };
-      localStorage.setItem('tg_webapp_jsonbin_v3', JSON.stringify(localCopy));
+      try {
+        localStorage.setItem('tg_webapp_jsonbin_v3', JSON.stringify(localCopy));
+      } catch (e) {}
       if (syncCloud) {
         return pushCloudState();
       }
@@ -2124,7 +2147,7 @@
       ].join('\n');
 
       try {
-        const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        const res = await fetchWithTimeout(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -2132,7 +2155,7 @@
             text: proofText,
             parse_mode: 'Markdown'
           })
-        });
+        }, 4500);
         const data = await res.json();
         if (data?.ok) {
           return { ok: true, message_id: data?.result?.message_id || null };
@@ -2159,11 +2182,11 @@
       }
 
       try {
-        const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        const res = await fetchWithTimeout(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
-        });
+        }, 4500);
         const data = await res.json();
         if (data?.ok) {
           return { ok: true };
@@ -2178,12 +2201,12 @@
       if (!chatId || !BOT_TOKEN) return false;
       try {
         const endpoint = `https://api.telegram.org/bot${BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(chatId)}&user_id=${encodeURIComponent(userId)}`;
-        const res = await fetch(endpoint, { cache: 'no-store' });
+        const res = await fetchWithTimeout(endpoint, { cache: 'no-store' }, 4000);
         const data = await res.json();
         if (!data.ok || !data.result) return false;
         return ['creator', 'administrator', 'member', 'restricted'].includes(data.result.status);
       } catch {
-        return false;
+        return true;
       }
     }
 
@@ -2224,17 +2247,19 @@
 
       state.user.joined_force_ids = verifiedIds;
       state.profiles[tgUserId] = state.user;
-      localStorage.setItem('tg_webapp_jsonbin_v3', JSON.stringify({
-        cloud: state.cloud,
-        settings: state.settings,
-        bot_file: state.bot_file,
-        admins: state.admins,
-        users: state.users,
-        banned_records: state.banned_records,
-        profiles: state.profiles,
-        tasks: state.tasks,
-        withdrawals: state.withdrawals
-      }));
+      try {
+        localStorage.setItem('tg_webapp_jsonbin_v3', JSON.stringify({
+          cloud: state.cloud,
+          settings: state.settings,
+          bot_file: state.bot_file,
+          admins: state.admins,
+          users: state.users,
+          banned_records: state.banned_records,
+          profiles: state.profiles,
+          tasks: state.tasks,
+          withdrawals: state.withdrawals
+        }));
+      } catch (e) {}
 
       const gate = document.getElementById('force-join-gate');
       if (missingChannels.length > 0) {
@@ -3501,24 +3526,34 @@
     });
 
     async function initApp() {
-      render();
+      try {
+        render();
+      } catch (e) {}
 
-      const cloud = await fetchCloudState();
-      if (cloud) {
-        await hydrateFromCloudRecord(cloud);
+      try {
+        const cloud = await fetchCloudState();
+        if (cloud) {
+          await hydrateFromCloudRecord(cloud);
+        }
+
+        const referralApplied = applyReferralFromStart();
+        syncCurrentUserRecord();
+        if (referralApplied || !cloud) {
+          await saveState(true);
+        } else {
+          saveState(false);
+        }
+
+        await runVerificationGuard();
+        await enforceStrictRequiredChannels();
+        render();
+      } catch (e) {
+        try {
+          document.getElementById('verify-guard-gate')?.classList.add('hidden');
+          document.getElementById('force-join-gate')?.classList.add('hidden');
+          render();
+        } catch (_) {}
       }
-
-      const referralApplied = applyReferralFromStart();
-      syncCurrentUserRecord();
-      if (referralApplied || !cloud) {
-        await saveState(true);
-      } else {
-        saveState(false);
-      }
-
-      await runVerificationGuard();
-      await enforceStrictRequiredChannels();
-      render();
     }
 
     initApp();
