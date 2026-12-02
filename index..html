@@ -1,0 +1,3619 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mini App — التعدين والمكافآت</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #1a2336;
+      --border: rgba(148, 163, 184, 0.14);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #10b981;
+      --primary-ink: #032218;
+      --blue: #3b82f6;
+      --gold: #f59e0b;
+      --danger: #ef4444;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #131c31 0%, var(--bg) 55%);
+      color: var(--text);
+      padding-bottom: 84px;
+      min-height: 100vh;
+    }
+
+    .container { max-width: 540px; margin: 0 auto; padding: 14px; }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--primary); box-shadow: 0 0 12px var(--primary);
+    }
+    .brand-title { font-weight: 800; font-size: 15px; }
+    .badges-row { display: flex; align-items: center; gap: 6px; }
+    .badge {
+      font-size: 11px; font-weight: 700; padding: 4px 10px;
+      border-radius: 999px; background: rgba(16, 185, 129, 0.14);
+      color: #34d399; border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+    .badge.admin {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24; border-color: rgba(245, 158, 11, 0.3);
+    }
+    .badge.warn {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fcd34d; border-color: rgba(245, 158, 11, 0.3);
+    }
+    .badge.danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5; border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .tab { display: none; animation: fadeIn 0.2s ease; }
+    .tab.active { display: block; }
+    .hidden { display: none !important; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .overlay-screen {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.96);
+      backdrop-filter: blur(10px);
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #verify-guard-gate { z-index: 490; }
+    #system-gate { z-index: 520; }
+
+    .overlay-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+    }
+
+    .guard-card {
+      width: 100%;
+      max-width: 430px;
+      background: #131a24;
+      border: 1px solid #22303f;
+      border-radius: 22px;
+      padding: 26px 22px 22px;
+      box-shadow: 0 18px 50px rgba(0,0,0,.45);
+      color: #eef2f5;
+    }
+    .guard-head { text-align: center; margin-bottom: 22px; }
+    .guard-shield {
+      width: 62px; height: 62px; border-radius: 50%; margin: 0 auto 14px;
+      background: rgba(34,197,94,.14); border: 1px solid rgba(34,197,94,.35);
+      display: flex; align-items: center; justify-content: center; font-size: 28px;
+    }
+    .guard-shield.blocked {
+      background: rgba(239,68,68,.16); border-color: rgba(239,68,68,.4);
+    }
+    .guard-title { font-size: 22px; font-weight: 800; letter-spacing: .2px; margin: 0; }
+    .guard-bar-wrap { height: 8px; background: #1c2733; border-radius: 999px; overflow: hidden; margin-bottom: 18px; }
+    .guard-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #22c55e, #16a34a); border-radius: 999px; transition: width .5s ease; }
+    .guard-bar.blocked { background: linear-gradient(90deg, #ef4444, #dc2626); }
+
+    .guard-steps { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+    .guard-step {
+      display: flex; align-items: center; gap: 12px; padding: 13px 14px;
+      background: #0f1620; border: 1px solid #1e2a38; border-radius: 14px;
+      opacity: .45; transition: opacity .3s ease, border-color .3s ease;
+    }
+    .guard-step.active { opacity: 1; border-color: #2f9e44; }
+    .guard-step.done { opacity: 1; border-color: rgba(34,197,94,.4); }
+    .guard-step.fail { opacity: 1; border-color: rgba(239,68,68,.55); }
+    .guard-step .ic {
+      width: 34px; height: 34px; border-radius: 50%; flex: 0 0 auto;
+      display: flex; align-items: center; justify-content: center; font-size: 15px;
+      background: #1c2733; color: #9fb0c0;
+    }
+    .guard-step.active .ic { background: rgba(34,197,94,.16); color: #22c55e; }
+    .guard-step.done .ic { background: #22c55e; color: #06210f; font-weight: 800; }
+    .guard-step.fail .ic { background: #ef4444; color: #fff; font-weight: 800; }
+    .guard-spin {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 2.5px solid rgba(34,197,94,.25); border-top-color: #22c55e;
+      animation: guardRot .7s linear infinite;
+    }
+    @keyframes guardRot { to { transform: rotate(360deg); } }
+    .guard-step .txt { flex: 1; min-width: 0; }
+    .guard-step .t { font-size: 15px; font-weight: 700; }
+    .guard-step .st { font-size: 12px; color: #8ea3b5; flex: 0 0 auto; }
+    .guard-step.done .st { color: #22c55e; font-weight: 700; }
+    .guard-step.fail .st { color: #f87171; font-weight: 700; }
+
+    .guard-result { display: none; text-align: center; padding: 16px 12px 6px; }
+    .guard-result.show { display: block; animation: guardPop .35s ease; }
+    @keyframes guardPop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .guard-result .big {
+      width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 12px;
+      background: #22c55e; color: #06210f; font-size: 30px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .guard-result.blocked .big { background: #ef4444; color: #fff; }
+    .guard-result h2 { font-size: 19px; margin: 0 0 6px; }
+    .guard-result p { color: #9fb0c0; font-size: 13.5px; line-height: 1.7; margin: 0; }
+    .guard-btn {
+      width: 100%; border: none; cursor: pointer; margin-top: 18px;
+      background: linear-gradient(180deg, #22c55e, #16a34a); color: #04150a;
+      font-size: 16.5px; font-weight: 800; padding: 15px; border-radius: 14px;
+      opacity: .45; pointer-events: none; transition: opacity .3s ease, transform .1s ease;
+    }
+    .guard-btn.ready { opacity: 1; pointer-events: auto; }
+    .guard-btn.blocked-btn {
+      background: linear-gradient(180deg, #ef4444, #b91c1c); color: #fff;
+      opacity: 1; pointer-events: none; cursor: not-allowed;
+    }
+    .guard-btn:active { transform: scale(.99); }
+    .guard-foot { text-align: center; color: #63798c; font-size: 11.5px; margin-top: 14px; line-height: 1.6; }
+
+    .countdown-box {
+      font-size: 24px;
+      font-weight: 900;
+      text-align: center;
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fbbf24;
+      margin: 12px 0;
+      letter-spacing: 1px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22);
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .card-title { margin: 0; font-size: 15px; font-weight: 800; }
+    .muted { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+    .center { text-align: center; }
+
+    .wallet-hero {
+      background: linear-gradient(135deg, rgba(16,185,129,0.14), rgba(59,130,246,0.08));
+      border-color: rgba(16, 185, 129, 0.28);
+    }
+    .balance-val {
+      font-size: 32px; font-weight: 900; letter-spacing: 0.3px;
+      color: #34d399; margin: 6px 0;
+    }
+
+    .progress-wrap {
+      height: 8px; border-radius: 999px;
+      background: rgba(148, 163, 184, 0.15);
+      overflow: hidden; margin: 10px 0 6px;
+    }
+    .progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--blue), var(--primary));
+      transition: width 0.3s ease;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .stat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .stat-label { font-size: 11.5px; color: var(--muted); }
+    .stat-num { font-size: 15px; font-weight: 800; margin-top: 3px; color: var(--text); }
+
+    .timer-box {
+      font-size: 30px; font-weight: 900; text-align: center;
+      padding: 12px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      margin: 10px 0; letter-spacing: 1.5px;
+    }
+
+    .wheel-stage {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      margin: 14px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .wheel-pointer {
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 11px solid transparent;
+      border-right: 11px solid transparent;
+      border-top: 20px solid var(--gold);
+      filter: drop-shadow(0 3px 6px rgba(0,0,0,0.5));
+      z-index: 10;
+    }
+    .wheel-disc {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      position: relative;
+      border: 4px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      transition: transform 3.2s cubic-bezier(0.17, 0.89, 0.24, 1);
+      overflow: hidden;
+    }
+    .wheel-label {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform-origin: 0 0;
+      font-size: 13px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .wheel-cap {
+      position: absolute;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 3px solid var(--gold);
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--gold);
+    }
+
+    .result-banner {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      color: #fcd34d;
+      font-weight: 700;
+      font-size: 13px;
+      margin: 10px 0;
+    }
+
+    .points-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .points-box .btn { width: auto; padding: 9px 14px; font-size: 12px; }
+
+    .ad-gate-box {
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(59, 130, 246, 0.09);
+      border: 1px solid rgba(59, 130, 246, 0.28);
+      margin-bottom: 12px;
+    }
+
+    input[type="text"], input[type="number"], select, textarea.file-editor {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      margin-top: 5px;
+    }
+    textarea.file-editor {
+      min-height: 150px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      direction: ltr;
+      text-align: left;
+      resize: vertical;
+    }
+    input:focus, select:focus, textarea.file-editor:focus { outline: none; border-color: var(--primary); }
+
+    label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+
+    .prefix-input {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 5px;
+    }
+    .prefix-tag {
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .prefix-input input { margin-top: 0; }
+
+    .switch-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .switch-row input { width: 18px; height: 18px; accent-color: var(--primary); margin: 0; }
+
+    .btn {
+      width: 100%; padding: 12px; border: none; border-radius: 12px;
+      font-weight: 800; font-size: 13.5px; cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.985); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: var(--primary-ink); }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-gold { background: var(--gold); color: #1f1300; }
+    .btn-danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+
+    .list-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 12px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .withdraw-item {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .withdraw-wallet {
+      font-size: 12px;
+      color: #cbd5e1;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+      background: rgba(9, 13, 22, 0.45);
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-top: 2px;
+    }
+    .withdraw-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .withdraw-actions .btn {
+      width: 100%;
+      padding: 9px 12px;
+      font-size: 12.5px;
+    }
+    .list-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .list-item .btn { width: auto; padding: 8px 12px; font-size: 12px; }
+
+    .admin-hero {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(59, 130, 246, 0.08));
+      border-color: rgba(245, 158, 11, 0.25);
+      margin-bottom: 12px;
+    }
+    .admin-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .admin-kpi {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 10px;
+      text-align: center;
+    }
+    .admin-kpi-val {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--text);
+    }
+    .admin-kpi-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .subtabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      padding: 8px;
+      margin-bottom: 12px;
+      background: rgba(17, 24, 39, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .subtab-btn {
+      width: 100%;
+      text-align: center;
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .subtab-btn.active {
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.4);
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.12);
+    }
+    .subpanel { display: none; }
+    .subpanel.active { display: block; animation: fadeIn 0.2s ease; }
+
+    .task-category-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .task-cat-btn {
+      padding: 9px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .task-cat-btn.active {
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    .status-pending {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+    .status-approved {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+    .status-rejected {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .toast {
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-80px);
+      background: #1e293b; color: #f8fafc; border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 700;
+      z-index: 999; transition: transform 0.25s ease; box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      display: flex; justify-content: space-around;
+      background: rgba(9, 13, 22, 0.94);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 6px 4px;
+      z-index: 100;
+    }
+    .nav-btn {
+      flex: 1; background: none; border: none; color: var(--muted);
+      padding: 8px 2px; border-radius: 10px; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .nav-btn.active { color: #34d399; background: rgba(16, 185, 129, 0.1); }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div id="verify-guard-gate" class="overlay-screen hidden">
+    <div class="guard-card">
+      <div class="guard-head">
+        <div class="guard-shield" id="guard-shield">🛡️</div>
+        <h1 class="guard-title">التحقق ومنع التعدد</h1>
+      </div>
+
+      <div class="guard-bar-wrap"><div class="guard-bar" id="guard-bar"></div></div>
+
+      <div class="guard-steps" id="guard-steps"></div>
+
+      <div class="guard-result" id="guard-result">
+        <div class="big" id="guard-res-big">✓</div>
+        <h2 id="guard-res-title">تم التحقق بنجاح</h2>
+        <p id="guard-res-desc">جهازك موثّق، وتم حفظ بيانات التحقق لمنع الحسابات المتعددة.</p>
+      </div>
+
+      <button class="guard-btn" id="guard-go-btn" onclick="proceedAfterGuard()">متابعة إلى التطبيق</button>
+      <div class="guard-foot">التحقق يتم تلقائياً — يتم فحص المعرّف وبصمة الجهاز والشبكة لمنع الحسابات المتعددة.</div>
+    </div>
+  </div>
+
+  <div id="system-gate" class="overlay-screen hidden">
+    <div id="system-gate-card" class="overlay-card center">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 id="gate-title" class="card-title">تنبيه النظام</h3>
+        <span id="gate-badge" class="badge warn">صيانة</span>
+      </div>
+      <div id="gate-message" class="muted" style="margin-bottom:10px;"></div>
+      <div id="gate-countdown" class="countdown-box hidden">00:00:00:00</div>
+      <div class="muted">لوحة التحكم متاحة للمشرفين فقط لإدارة التعديلات وإعادة التشغيل.</div>
+    </div>
+  </div>
+
+  <div id="force-join-gate" class="overlay-screen hidden">
+    <div class="overlay-card">
+      <div class="card-head">
+        <h3 class="card-title">الاشتراك الإجباري</h3>
+        <span class="badge warn">شرط الدخول</span>
+      </div>
+      <div class="muted" style="margin-bottom:12px;">
+        يجب أن تبقى مشتركاً في القنوات التالية للدخول إلى البوت. إذا غادرت أي قناة فلن يُسمح لك بالدخول حتى تعود للاشتراك:
+      </div>
+      <div id="gate-channels-list"></div>
+      <button id="btn-verify-gate" class="btn btn-primary" style="margin-top:10px;">
+        تحقق من الاشتراك والمتابعة
+      </button>
+    </div>
+  </div>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span class="brand-title">منصة التعدين والمكافآت</span>
+      </div>
+      <div class="badges-row">
+        <span id="cloud-badge" class="badge warn hidden">جاري الربط...</span>
+        <span id="role-badge" class="badge">مستخدم</span>
+      </div>
+    </header>
+
+    <section id="tab-home" class="tab active">
+      <div class="card wallet-hero">
+        <div class="muted">الرصيد المتاح</div>
+        <div id="balance" class="balance-val">$0.0000</div>
+        <div class="progress-wrap">
+          <div id="withdraw-progress" class="progress-bar"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between;" class="muted">
+          <span id="progress-pct">0% نحو السحب</span>
+          <span id="min-withdraw-text">حد السحب: $0.05</span>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">أرباح جلسة 24 ساعة</div>
+            <div id="stat-session-reward" class="stat-num">$0.02</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">سرعة الإحالات</div>
+            <div id="stat-ref-boost" class="stat-num">+0%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title">جلسة التعدين (24 ساعة)</h3>
+          <span id="mining-status-badge" class="badge">جاهز</span>
+        </div>
+        <div id="mining-timer" class="timer-box">24:00:00</div>
+        <div class="muted center" style="margin-bottom:10px;">
+          بعد انتهاء 24 ساعة اضغط لاستلام الأرباح وبدء جلسة جديدة.
+        </div>
+        <button id="btn-mining" class="btn btn-primary">بدء جلسة التعدين</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title">مكافأة الدخول اليومي</h3>
+          <span id="daily-amount-badge" class="badge">+$0.002</span>
+        </div>
+        <div class="muted" style="margin-bottom:10px;">متاحة مرة واحدة كل 24 ساعة.</div>
+        <button id="btn-daily" class="btn btn-blue">استلام المكافأة اليومية</button>
+      </div>
+    </section>
+
+    <section id="tab-tasks" class="tab">
+      <div id="ad-task-card" class="card hidden">
+        <div class="card-head">
+          <h3 id="ad-task-title" class="card-title">مهمة مشاهدة الإعلانات</h3>
+          <span id="ad-task-progress-badge" class="badge warn">0 / 3</span>
+        </div>
+        <div id="ad-task-desc" class="muted" style="margin-bottom:10px;">
+          شاهد العدد المطلوب من الإعلانات لإتمام المهمة والحصول على المكافأة.
+        </div>
+        <button id="btn-watch-ad-task" class="btn btn-gold">مشاهدة إعلان للمهمة (+1)</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title">تقسيم المهام</h3>
+          <span id="tasks-count-badge" class="badge">0 متبقية</span>
+        </div>
+        <div class="muted" style="margin-bottom:10px;">اختر القسم لعرض المهام الخاصة به: القنوات، البوتات، أو مواقع التواصل.</div>
+
+        <div class="task-category-tabs">
+          <button type="button" class="task-cat-btn active" data-task-cat="channels" id="cat-btn-channels">القنوات</button>
+          <button type="button" class="task-cat-btn" data-task-cat="bots" id="cat-btn-bots">البوتات</button>
+          <button type="button" class="task-cat-btn" data-task-cat="social" id="cat-btn-social">مواقع التواصل</button>
+        </div>
+
+        <div id="tasks-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-wheel" class="tab">
+      <div class="card center">
+        <h3 class="card-title" style="margin-bottom:4px;">عجلة الحظ</h3>
+        <div class="muted">3 إعلانات = لفة واحدة • الحد الأقصى 5 لفات يومياً</div>
+
+        <div class="wheel-stage">
+          <div class="wheel-pointer"></div>
+          <div id="wheel-disc" class="wheel-disc"></div>
+          <div class="wheel-cap">لف</div>
+        </div>
+
+        <div id="wheel-result" class="result-banner">شاهد 3 إعلانات لتفعيل زر التدوير</div>
+
+        <div class="points-box">
+          <div style="text-align:right;">
+            <div class="stat-label">نقاط العجلة المتاحة</div>
+            <div id="wheel-points-val" class="stat-num" style="color:#fbbf24;">0 نقطة</div>
+            <div id="points-convert-hint" class="muted">100 نقطة = $0.0100</div>
+          </div>
+          <button id="btn-convert-points" class="btn btn-gold" disabled>تحويل للرصيد</button>
+        </div>
+
+        <div class="stats-grid" style="margin-bottom:12px;">
+          <div class="stat-box">
+            <div class="stat-label">عداد الإعلانات</div>
+            <div id="ads-counter" class="stat-num">0 / 3</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">لفات اليوم</div>
+            <div id="spins-counter" class="stat-num">0 / 5</div>
+          </div>
+        </div>
+
+        <button id="btn-watch-ad" class="btn btn-blue" style="margin-bottom:8px;">مشاهدة إعلان (+1)</button>
+        <button id="btn-spin" class="btn btn-primary" disabled>تدوير العجلة</button>
+      </div>
+    </section>
+
+    <section id="tab-wallet" class="tab">
+      <div class="card wallet-hero">
+        <div class="muted">رصيد المحفظة المتاح</div>
+        <div id="wallet-balance" class="balance-val">$0.0000</div>
+        <div class="progress-wrap">
+          <div id="wallet-progress" class="progress-bar"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between;" class="muted">
+          <span id="wallet-progress-pct">0% نحو السحب</span>
+          <span id="wallet-min-withdraw">حد السحب: $0.05</span>
+        </div>
+
+        <div class="points-box" style="margin-top:12px; margin-bottom:0;">
+          <div style="text-align:right;">
+            <div class="stat-label">نقاط العجلة</div>
+            <div id="wallet-points-val" class="stat-num" style="color:#fbbf24;">0 نقطة</div>
+          </div>
+          <button id="btn-wallet-convert-points" class="btn btn-gold" disabled>تحويل للرصيد</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom:6px;">نظام الإحالات</h3>
+        <div id="ref-summary" class="muted" style="margin-bottom:6px;">إحالاتك: 0 • مكافأة الإحالة: $0.005 • زيادة التعدين: +0%</div>
+        <div id="ref-rule-text" class="muted hidden" style="margin-bottom:8px; color:#cbd5e1;">
+          شرط احتساب الإحالة: يجب أن يشاهد المدعو 5 إعلانات حتى تُحتسب الإحالة وتُضاف للداعي.
+        </div>
+        <div id="ref-ads-status" class="muted hidden" style="margin-bottom:10px; color:#fbbf24;"></div>
+        <input id="ref-link" type="text" readonly />
+        <button id="btn-copy-ref" class="btn btn-blue" style="margin-top:8px;">نسخ رابط الإحالة</button>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom:8px;">طلب سحب الرصيد</h3>
+        <div class="muted" style="margin-bottom:10px;">
+          طرق السحب المتاحة: <strong>عنوان عملة GRAM</strong> أو <strong>Binance ID</strong>.
+        </div>
+
+        <div id="withdraw-ads-gate" class="ad-gate-box hidden">
+          <div class="card-head" style="margin-bottom:6px;">
+            <span style="font-weight:800; font-size:13px;">شرط السحب (10 إعلانات)</span>
+            <span id="withdraw-ads-badge" class="badge warn">0 / 10</span>
+          </div>
+          <div class="muted" style="margin-bottom:8px;">
+            يجب مشاهدة 10 إعلانات لتفعيل إرسال طلب السحب.
+          </div>
+          <button id="btn-watch-withdraw-ad" class="btn btn-blue">مشاهدة إعلان للسحب (+1)</button>
+        </div>
+
+        <label>
+          عنوان عملة GRAM أو Binance ID
+          <input id="withdraw-wallet" type="text" placeholder="مثال: UQ... (عنوان GRAM) أو 123456789 (Binance ID)" />
+        </label>
+        <button id="btn-withdraw" class="btn btn-primary">إرسال طلب السحب</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title">حالة السحوبات الخاصة بي</h3>
+          <button type="button" class="btn btn-ghost" style="width:auto; padding:6px 10px; font-size:11.5px;" onclick="openExternal(WITHDRAW_DISCUSSION_LINK)">مجموعة السحوبات</button>
+        </div>
+        <div id="my-withdrawals-list" class="muted">لا توجد طلبات سحب حتى الآن.</div>
+      </div>
+
+      <div id="contest-card" class="card hidden">
+        <div class="card-head">
+          <h3 class="card-title">المسابقة الأسبوعية</h3>
+          <span class="badge">مفعّلة</span>
+        </div>
+        <div id="contest-box" class="muted">المسابقة الأسبوعية مفعّلة الآن — نقاط العجلة والنشاط تُحتسب في الترتيب.</div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom:10px;">سجل العمليات الأخيرة</h3>
+        <div id="history-list" class="muted">لا توجد عمليات بعد.</div>
+      </div>
+    </section>
+
+    <section id="tab-admin" class="tab">
+      <div class="card admin-hero">
+        <div class="card-head" style="margin-bottom:4px;">
+          <h3 class="card-title">مركز إدارة التطبيق</h3>
+          <span class="badge admin">تحكم سريع</span>
+        </div>
+        <div class="muted">تنقّل بين الأقسام بسهولة لإدارة السحابة، تقسيم المهام، المستخدمين، والسحوبات.</div>
+        <div class="admin-kpis">
+          <div class="admin-kpi">
+            <div id="adm-kpi-users" class="admin-kpi-val">0</div>
+            <div class="admin-kpi-lbl">المستخدمون</div>
+          </div>
+          <div class="admin-kpi">
+            <div id="adm-kpi-tasks" class="admin-kpi-val">0</div>
+            <div class="admin-kpi-lbl">المهام</div>
+          </div>
+          <div class="admin-kpi">
+            <div id="adm-kpi-withdraws" class="admin-kpi-val">0</div>
+            <div class="admin-kpi-lbl">طلبات السحب</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="subtabs">
+        <button class="subtab-btn active" data-sub="sub-tasks-split">تقسيم المهام</button>
+        <button class="subtab-btn" data-sub="sub-withdraws">السحوبات</button>
+        <button class="subtab-btn" data-sub="sub-cloud">السحابة (JSONBin)</button>
+        <button class="subtab-btn" data-sub="sub-system">التشغيل والصيانة</button>
+        <button class="subtab-btn" data-sub="sub-users">المستخدمون والملف</button>
+        <button class="subtab-btn" data-sub="sub-admins">المشرفون</button>
+        <button class="subtab-btn" data-sub="sub-rates">الأرباح</button>
+        <button class="subtab-btn" data-sub="sub-wheel-contest">العجلة والمسابقة</button>
+        <button class="subtab-btn" data-sub="sub-ads">الإعلانات</button>
+      </div>
+
+      <div id="sub-tasks-split" class="subpanel active card">
+        <h3 class="card-title" style="margin-bottom:12px;">مهمة مشاهدة الإعلانات (تظهر عند تشغيل الإعلانات)</h3>
+
+        <div class="switch-row">
+          <span>تفعيل مهمة مشاهدة الإعلانات في قسم المهام</span>
+          <input id="adm-ad-task-enabled" type="checkbox" />
+        </div>
+
+        <div class="btn-row" style="margin-top:0;">
+          <label style="margin-bottom:0;">
+            عدد الإعلانات المطلوبة للمهمة:
+            <input id="adm-ad-task-count" type="number" min="1" step="1" value="3" />
+          </label>
+          <label style="margin-bottom:0;">
+            مكافأة مهمة الإعلانات ($):
+            <input id="adm-ad-task-reward" type="number" min="0" step="0.0001" value="0.002" />
+          </label>
+        </div>
+
+        <button id="btn-save-ad-task" class="btn btn-primary" style="margin-top:8px; margin-bottom:18px;">حفظ مهمة الإعلانات</button>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin-bottom:14px;" />
+
+        <h3 class="card-title" style="margin-bottom:12px;">إضافة مهمة حسب القسم</h3>
+        <label>
+          اختر القسم:
+          <select id="adm-task-category">
+            <option value="channels">قسم القنوات</option>
+            <option value="bots">قسم البوتات</option>
+            <option value="social">قسم مواقع التواصل</option>
+          </select>
+        </label>
+        <label>اسم القناة / البوت / المهمة: <input id="adm-task-title" type="text" placeholder="مثال: قناة التحديثات أو بوت المكافآت" /></label>
+        <label>الرابط أو المعرّف (@username): <input id="adm-task-url" type="text" placeholder="https://t.me/channel أو @channel" /></label>
+        <label>مكافأة المهمة العادية ($): <input id="adm-task-single-reward" type="number" step="0.0001" placeholder="0.001" /></label>
+
+        <div class="switch-row">
+          <span>اشتراك إجباري دائم (يمنع الدخول إذا غادر القناة)</span>
+          <input id="adm-task-force" type="checkbox" />
+        </div>
+
+        <button id="btn-add-task" class="btn btn-blue" style="margin-bottom:16px;">إضافة المهمة للقسم المحدد</button>
+
+        <h3 class="card-title" style="margin-bottom:10px;">المهام مقسّمة حسب الأقسام</h3>
+        <div id="admin-tasks-list"></div>
+      </div>
+
+      <div id="sub-withdraws" class="subpanel card">
+        <h3 class="card-title" style="margin-bottom:6px;">قناة إثبات السحوبات</h3>
+        <div class="muted" style="margin-bottom:12px;">
+          عند قبول أي طلب سحب يتم تحويل حالته إلى «مقبول» (أخضر) وإرسال دليل الدفع إلى القناة، ويمكن للمستخدم نسخ <code>I recived</code> والرد به بنفسه على الرسالة في مجموعة النقاش.
+        </div>
+
+        <label>
+          معرّف قناة السحوبات (@channel أو ID) أو رابطها
+          <input id="adm-payout-channel" type="text" placeholder="مثال: https://t.me/prov_ed أو @MyWithdrawChannel" />
+        </label>
+
+        <button id="btn-save-payout-channel" class="btn btn-primary" style="margin-bottom:16px;">حفظ قناة السحوبات</button>
+
+        <h3 class="card-title" style="margin-bottom:10px;">طلبات السحب المسجلة</h3>
+        <div id="admin-withdraws-list" class="muted">لا توجد طلبات سحب حالياً.</div>
+      </div>
+
+      <div id="sub-cloud" class="subpanel card">
+        <h3 class="card-title" style="margin-bottom:6px;">ربط مخزن JSONBin.io السحابي</h3>
+        <div class="muted" style="margin-bottom:12px;">
+          معرّف الـ Bin ومفتاح API مثبّتان افتراضياً في الكود، ويمكنك تحديثهما أو مزامنتهما من هنا.
+        </div>
+
+        <label>
+          Bin ID
+          <input id="adm-jb-bin-id" type="text" placeholder="مثال: 6b0deb809ae09061bb8d1b78" />
+        </label>
+
+        <label>
+          API Key (X-Master-Key أو X-Access-Key)
+          <input id="adm-jb-api-key" type="text" placeholder="مثال: $2a$10$..." />
+        </label>
+
+        <div class="btn-row">
+          <button id="btn-save-jsonbin" class="btn btn-primary">حفظ ومزامنة الآن</button>
+          <button id="btn-pull-jsonbin" class="btn btn-blue">سحب البيانات من السحابة</button>
+        </div>
+      </div>
+
+      <div id="sub-system" class="subpanel card">
+        <h3 class="card-title" style="margin-bottom:12px;">حالة التشغيل والصيانة والعد التنازلي</h3>
+
+        <div class="switch-row">
+          <span>تشغيل التطبيق للمستخدمين</span>
+          <input id="adm-bot-enabled" type="checkbox" />
+        </div>
+
+        <div class="switch-row">
+          <span>وضع الصيانة (إيقاف مؤقت للتعديل)</span>
+          <input id="adm-maintenance-mode" type="checkbox" />
+        </div>
+
+        <label>
+          رسالة الصيانة / الإيقاف للمستخدمين
+          <input id="adm-maintenance-msg" type="text" placeholder="التطبيق متوقف حالياً للصيانة وتحديث البيانات، سنعود قريباً." />
+        </label>
+
+        <div class="switch-row">
+          <span>تفعيل العد التنازلي قبل الإطلاق</span>
+          <input id="adm-countdown-enabled" type="checkbox" />
+        </div>
+
+        <label>
+          مدة العد التنازلي (بالدقائق)
+          <input id="adm-countdown-minutes" type="number" min="1" step="1" value="60" />
+        </label>
+
+        <div class="switch-row">
+          <span>فتح التطبيق تلقائياً عند انتهاء العد التنازلي</span>
+          <input id="adm-countdown-auto-open" type="checkbox" />
+        </div>
+
+        <button id="btn-save-system" class="btn btn-primary">حفظ حالة التشغيل والصيانة</button>
+      </div>
+
+      <div id="sub-users" class="subpanel">
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">إجمالي المستخدمين</h3>
+            <span id="total-users-badge" class="badge">0 مستخدم</span>
+          </div>
+          <div id="backup-info-text" class="muted" style="margin-bottom:10px;">
+            احفظ بيانات المستخدمين في ملف قبل التعديل، ثم اضغط تحديث لتطبيق التعديلات.
+          </div>
+
+          <div class="btn-row">
+            <button id="btn-save-bot-file" class="btn btn-primary">حفظ في ملف</button>
+            <button id="btn-update-bot-data" class="btn btn-blue">تحديث</button>
+          </div>
+
+          <div class="btn-row" style="margin-top:8px;">
+            <button id="btn-trigger-import" class="btn btn-ghost">استيراد ملف JSON</button>
+            <button id="btn-export-users" class="btn btn-ghost">تنزيل نسخة JSON</button>
+          </div>
+          <input id="import-users-file" type="file" accept=".json,application/json" class="hidden" />
+
+          <label style="margin-top:12px; margin-bottom:0;">
+            محتوى ملف البيانات المحفوظ (عدّل ما يلزم ثم اضغط «تحديث»):
+            <textarea id="bot-file-editor" class="file-editor" spellcheck="false"></textarea>
+          </label>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">إرسال رصيد لكل المستخدمين</h3>
+            <span class="badge admin">مكافأة جماعية</span>
+          </div>
+          <div class="muted" style="margin-bottom:10px;">
+            أدخل مبلغ الرصيد ($) ليتم إضافته فوراً إلى رصيد كل مستخدم مسجل في التطبيق.
+          </div>
+          <label>
+            مبلغ الرصيد المرسل لكل مستخدم ($)
+            <input id="adm-broadcast-amount" type="number" min="0.0001" step="0.001" placeholder="مثال: 0.01" />
+          </label>
+          <button id="btn-send-all-balance" class="btn btn-gold">إرسال الرصيد لكل المستخدمين</button>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:4px;">إضافة مستخدم</h3>
+          <div class="muted" style="margin-bottom:12px;">
+            سجّل المستخدمين هنا لإدارة أرصدتهم وطلبات سحبهم وتحديثهم مباشرة.
+          </div>
+
+          <label>
+            الاسم
+            <input id="usr-add-name" type="text" placeholder="اسم المستخدم" />
+          </label>
+
+          <label>
+            معرّف تليجرام (اختياري)
+            <div class="prefix-input">
+              <span class="prefix-tag">@</span>
+              <input id="usr-add-username" type="text" placeholder="username" />
+            </div>
+          </label>
+
+          <div class="btn-row" style="margin-top:0;">
+            <label style="margin-bottom:0;">
+              عدد الإحالات
+              <input id="usr-add-refs" type="number" min="0" step="1" value="0" />
+            </label>
+            <label style="margin-bottom:0;">
+              الرصيد ($)
+              <input id="usr-add-balance" type="number" min="0" step="0.001" value="0" />
+            </label>
+          </div>
+
+          <button id="btn-add-user" class="btn btn-blue" style="margin-top:12px;">إضافة المستخدم</button>
+        </div>
+
+        <div id="edit-user-card" class="card hidden">
+          <h3 class="card-title" style="margin-bottom:10px;">تعديل بيانات المستخدم</h3>
+          <input id="usr-edit-id" type="hidden" />
+          <label>الاسم: <input id="usr-edit-name" type="text" /></label>
+          <div class="btn-row" style="margin-top:0;">
+            <label style="margin-bottom:0;">عدد الإحالات: <input id="usr-edit-refs" type="number" min="0" step="1" /></label>
+            <label style="margin-bottom:0;">الرصيد ($): <input id="usr-edit-balance" type="number" min="0" step="0.0001" /></label>
+          </div>
+          <div class="btn-row" style="margin-top:10px;">
+            <button id="btn-save-user-edit" class="btn btn-primary">حفظ التعديل</button>
+            <button id="btn-cancel-user-edit" class="btn btn-ghost">إلغاء</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:10px;">قائمة المستخدمين</h3>
+          <div id="admin-users-list" class="muted">لا يوجد مستخدمون مسجلون بعد.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">الحسابات المحظورة (منع التعدد)</h3>
+            <span id="banned-count-badge" class="badge danger">0 محظور</span>
+          </div>
+          <div id="admin-banned-list" class="muted">لا توجد حسابات محظورة حالياً.</div>
+        </div>
+      </div>
+
+      <div id="sub-admins" class="subpanel card">
+        <h3 class="card-title" style="margin-bottom:6px;">إضافة مشرف عبر ID</h3>
+        <div class="muted" style="margin-bottom:12px;">
+          أدخل رقم Telegram ID للمشرف ليتمكن من رؤية لوحة التحكم والتعديل معك.
+        </div>
+
+        <label>
+          معرّف المستخدم (Telegram ID)
+          <input id="adm-new-id" type="text" placeholder="مثال: 123456789" />
+        </label>
+
+        <button id="btn-add-admin" class="btn btn-primary" style="margin-bottom:14px;">إضافة مشرف</button>
+
+        <h4 class="card-title" style="font-size:13.5px; margin-bottom:8px;">المشرفون الحاليون</h4>
+        <div id="admin-list-box"></div>
+      </div>
+
+      <div id="sub-rates" class="subpanel card">
+        <h3 class="card-title" style="margin-bottom:12px;">إعدادات التعدين والمكافآت والإحالة</h3>
+        <label>التعدين اليومي ($): <input id="adm-mining" type="number" step="0.001" /></label>
+        <label>مكافأة المهمة ($): <input id="adm-task-reward" type="number" step="0.0001" /></label>
+        <label>المكافأة اليومية ($): <input id="adm-daily" type="number" step="0.0001" /></label>
+        <label>مكافأة الإحالة الفورية ($): <input id="adm-ref-reward" type="number" step="0.0001" /></label>
+        <label>حد السحب ($): <input id="adm-min-withdraw" type="number" step="0.01" /></label>
+        <label>نسبة زيادة التعدين لكل إحالة (%): <input id="adm-ref-pct" type="number" step="1" /></label>
+        <button id="btn-save-rates" class="btn btn-primary">حفظ إعدادات الأرباح</button>
+      </div>
+
+      <div id="sub-wheel-contest" class="subpanel card">
+        <h3 class="card-title" style="margin-bottom:12px;">إعدادات العجلة والنقاط والمسابقة</h3>
+        <label>جوائز العجلة (6 قيم): <input id="adm-prizes" type="text" /></label>
+        <label>قيمة النقطة الواحدة بالدولار ($): <input id="adm-unit-val" type="number" step="0.0001" /></label>
+        <label>عدد الإعلانات لكل لفة: <input id="adm-ads-spin" type="number" step="1" /></label>
+        <label>الحد الأقصى للفات اليومية: <input id="adm-max-spins" type="number" step="1" /></label>
+
+        <div class="switch-row">
+          <span>المسابقة الأسبوعية (متوقفة افتراضياً)</span>
+          <input id="adm-contest-toggle" type="checkbox" />
+        </div>
+
+        <button id="btn-save-wheel-contest" class="btn btn-primary">حفظ العجلة والمسابقة</button>
+      </div>
+
+      <div id="sub-ads" class="subpanel card">
+        <h3 class="card-title" style="margin-bottom:6px;">ربط شبكة الإعلانات</h3>
+        <div class="muted" style="margin-bottom:12px;">
+          عند تفعيل وضع الإعلان الحقيقي تُفعّل ميزات الإعلانات: مهمة الإعلانات في المهام، شرط 5 إعلانات لاحتساب الإحالة، وشرط 10 إعلانات للسحب.
+        </div>
+
+        <label>
+          معرّف الإعلان (Block ID / Zone ID)
+          <input id="adm-ad-block-id" type="text" placeholder="أدخل معرّف الإعلان عند جاهزيته" />
+        </label>
+
+        <label>
+          رابط سكربت الشبكة (اختياري)
+          <input id="adm-ad-script-url" type="text" placeholder="https://..." />
+        </label>
+
+        <div class="switch-row">
+          <span>تفعيل وضع الإعلان الحقيقي</span>
+          <input id="adm-ad-live-toggle" type="checkbox" />
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-save-ads" class="btn btn-primary">حفظ إعداد الإعلان</button>
+          <button id="btn-test-ad" class="btn btn-blue">اختبار عرض إعلان</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="tab-home">الرئيسية</button>
+    <button class="nav-btn" data-tab="tab-tasks">المهام</button>
+    <button class="nav-btn" data-tab="tab-wheel">العجلة</button>
+    <button class="nav-btn" data-tab="tab-wallet">المحفظة</button>
+    <button id="nav-admin" class="nav-btn" data-tab="tab-admin">التحكم</button>
+  </nav>
+
+  <script>
+    const OWNER_ID = '7300916931';
+    const FIXED_ADMINS = [OWNER_ID, '8557464787', '8907479324'];
+    const BOT_TOKEN = '8840134332:AAFz1nWw8usvfp6BELrt4WvCdpotZ_Sec4I';
+    const BOT_USERNAME = 'Mii_ni_bot';
+
+    const WITHDRAW_DISCUSSION_CHAT_ID = '3696863736';
+    const WITHDRAW_DISCUSSION_LINK = 'https://t.me/proooooovvve';
+
+    const JSONBIN_DEFAULT_BIN_ID = '6b0deb809ae09061bb8d1b78';
+    const JSONBIN_DEFAULT_API_KEY = '$2a$10$vOqJKFpimQf7J4fkoJL3SuRrVAYwXS9FpswuBlZub9Twj9xJOOlQe';
+    const JSONBIN_API_BASE = 'https://api.jsonbin.io/v3/b';
+
+    const REFERRAL_REQUIRED_ADS = 5;
+    const WITHDRAW_REQUIRED_ADS = 10;
+
+    let activeTaskCategory = 'channels';
+
+    function cleanCredential(val) {
+      return String(val || '').trim().replace(/^['"]+|['"]+$/g, '').trim();
+    }
+
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      try {
+        tg.ready?.();
+        tg.expand?.();
+        tg.setHeaderColor?.('#090d16');
+        tg.setBackgroundColor?.('#090d16');
+      } catch (e) {}
+    }
+
+    const currentTgUser = tg?.initDataUnsafe?.user;
+    const isTelegramWebApp = Boolean(currentTgUser?.id);
+    const tgUserId = String(
+      currentTgUser?.id ||
+      (location.hostname.includes('localhost') || location.protocol === 'file:' ? OWNER_ID : `guest_${Math.abs(hashStr(navigator.userAgent)).toString().slice(0, 8)}`)
+    ).trim();
+
+    function hashStr(str) {
+      let h = 0;
+      for (let i = 0; i < str.length; i++) {
+        h = ((h << 5) - h) + str.charCodeAt(i);
+        h |= 0;
+      }
+      return h;
+    }
+
+    function hash64(str) {
+      let h1 = 0x811c9dc5;
+      let h2 = 0x01000193;
+      for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 ^= c;
+        h1 = Math.imul(h1, 0x01000193);
+        h2 ^= c + (i % 7);
+        h2 = Math.imul(h2, 0x85ebca6b);
+      }
+      return 'fp_' + ((h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0'));
+    }
+
+    function getClientVariant() {
+      const ua = String(navigator.userAgent || '');
+      const lower = ua.toLowerCase();
+      const platform = String(tg?.platform || navigator.platform || 'web');
+      let variant = 'Browser';
+      if (isTelegramWebApp) {
+        if (lower.includes('plus') || lower.includes('telegram-plus')) variant = 'Telegram Plus';
+        else if (lower.includes('telegramx') || lower.includes('telegram-x')) variant = 'Telegram X';
+        else variant = 'Telegram';
+      }
+      return { variant, platform, summary: `${variant} (${platform})` };
+    }
+
+    function getNetworkProfile() {
+      const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'unknown';
+      const lang = navigator.language || 'unknown';
+      const eff = c?.effectiveType ? String(c.effectiveType).toUpperCase() : (navigator.onLine ? 'ONLINE' : 'OFFLINE');
+      const dl = c?.downlink ? `${c.downlink} Mbps` : '';
+      const signature = hash64(`net|${eff}|${dl}|${tz}|${lang}`);
+      const label = [eff, dl, tz].filter(Boolean).join(' • ');
+      return { label, signature };
+    }
+
+    function computeDeviceFingerprint() {
+      const n = navigator;
+      const s = screen;
+      const c = n.connection || n.mozConnection || n.webkitConnection;
+      const raw = [
+        n.userAgent || '',
+        n.language || '',
+        (n.languages || []).join(','),
+        `${s.width}x${s.height}x${s.colorDepth}`,
+        Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+        String(n.hardwareConcurrency || ''),
+        String(n.deviceMemory || ''),
+        String(n.maxTouchPoints || 0),
+        String(new Date().getTimezoneOffset()),
+        c?.effectiveType ? String(c.effectiveType) : ''
+      ].join('||');
+      return hash64(raw);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function setCloudStatus(ok) {
+      const b = document.getElementById('cloud-badge');
+      if (!b) return;
+      b.textContent = ok ? 'JSONBin متصل' : 'محلي فقط';
+      b.className = ok ? 'badge' : 'badge danger';
+      b.classList.toggle('hidden', !isCurrentUserAdmin());
+    }
+
+    function createEmptyProfile() {
+      return {
+        balance: 0,
+        wheel_points: 0,
+        contest_points: 0,
+        referrals_count: 0,
+        referred_by: '',
+        pending_referral_by: '',
+        referral_credited: false,
+        ref_ads_watched: 0,
+        withdraw_ads_watched: 0,
+        ad_task_progress: 0,
+        ad_task_completed: false,
+        notorios_verified: false,
+        notorios_banned: false,
+        notorios_ban_reason: '',
+        device_fingerprint: '',
+        client_signature: '',
+        network_signature: '',
+        mining_active: false,
+        mining_start_ts: 0,
+        last_daily_ts: 0,
+        ads_today: 0,
+        spins_today: 0,
+        day: new Date().toISOString().slice(0, 10),
+        completed_tasks: [],
+        joined_force_ids: [],
+        history: []
+      };
+    }
+
+    const defaultState = {
+      cloud: {
+        bin_id: cleanCredential(JSONBIN_DEFAULT_BIN_ID),
+        api_key: cleanCredential(JSONBIN_DEFAULT_API_KEY)
+      },
+      settings: {
+        bot_enabled: true,
+        maintenance_mode: false,
+        maintenance_message: 'التطبيق متوقف حالياً للصيانة وتحديث البيانات، سنعود قريباً.',
+        countdown_enabled: false,
+        countdown_end_ts: 0,
+        countdown_auto_open: true,
+        daily_mining: 0.02,
+        task_reward: 0.001,
+        daily_bonus: 0.002,
+        referral_reward: 0.005,
+        min_withdraw: 0.05,
+        ref_bonus_pct: 10,
+        wheel_prizes: [5, 10, 20, 50, 100, 0],
+        wheel_unit_value: 0.0001,
+        ads_per_spin: 3,
+        max_spins_day: 5,
+        weekly_contest_active: false,
+        ad_block_id: '',
+        ad_script_url: '',
+        ad_live_enabled: false,
+        ad_task_enabled: true,
+        ad_task_ads_required: 3,
+        ad_task_reward: 0.002,
+        payout_channel: ''
+      },
+      bot_file: {
+        file_name: 'users_data.json',
+        saved_at: '',
+        content: ''
+      },
+      admins: [...FIXED_ADMINS],
+      users: [],
+      banned_records: [],
+      profiles: {},
+      user: createEmptyProfile(),
+      tasks: [
+        { id: 1, title: 'اشترك في قناة التحديثات', url: 'https://t.me/telegram', reward: 0.001, required: false, category: 'channels' }
+      ],
+      withdrawals: []
+    };
+
+    function readSavedLocalState() {
+      try {
+        return JSON.parse(localStorage.getItem('tg_webapp_jsonbin_v3') || 'null') || defaultState;
+      } catch (e) {
+        return defaultState;
+      }
+    }
+
+    const rawSaved = readSavedLocalState();
+    const state = {
+      ...defaultState,
+      ...rawSaved,
+      cloud: {
+        bin_id: cleanCredential(JSONBIN_DEFAULT_BIN_ID),
+        api_key: cleanCredential(JSONBIN_DEFAULT_API_KEY)
+      },
+      settings: { ...defaultState.settings, ...(rawSaved.settings || {}) },
+      bot_file: { ...defaultState.bot_file, ...(rawSaved.bot_file || {}) },
+      admins: Array.from(new Set([
+        ...FIXED_ADMINS,
+        ...(Array.isArray(rawSaved.admins) ? rawSaved.admins.map(x => String(x).trim()).filter(Boolean) : [])
+      ])),
+      users: Array.isArray(rawSaved.users) ? rawSaved.users : [],
+      banned_records: Array.isArray(rawSaved.banned_records) ? rawSaved.banned_records : [],
+      profiles: (rawSaved.profiles && typeof rawSaved.profiles === 'object') ? rawSaved.profiles : {},
+      tasks: Array.isArray(rawSaved.tasks) && rawSaved.tasks.length
+        ? rawSaved.tasks.map(t => ({ ...t, category: t.category || 'channels' }))
+        : defaultState.tasks,
+      withdrawals: Array.isArray(rawSaved.withdrawals) ? rawSaved.withdrawals : []
+    };
+
+    function loadActiveUserProfile() {
+      state.profiles[tgUserId] = { ...createEmptyProfile(), ...(state.profiles[tgUserId] || {}) };
+      state.user = state.profiles[tgUserId];
+
+      const todayStr = new Date().toISOString().slice(0, 10);
+      if (state.user.day !== todayStr) {
+        state.user.ads_today = 0;
+        state.user.spins_today = 0;
+        state.user.day = todayStr;
+      }
+    }
+
+    loadActiveUserProfile();
+
+    function isCurrentUserAdmin() {
+      if (!isTelegramWebApp && !location.hostname.includes('localhost') && location.protocol !== 'file:') {
+        return false;
+      }
+      return FIXED_ADMINS.includes(tgUserId) || state.admins.some(a => String(a).trim() === tgUserId);
+    }
+
+    function buildBotFilePayload() {
+      return JSON.stringify({
+        updated_at: new Date().toISOString(),
+        users: state.users,
+        banned_records: state.banned_records,
+        withdrawals: state.withdrawals
+      }, null, 2);
+    }
+
+    function ensureUserRecord(userId, fallbackName = 'مستخدم تليجرام', fallbackUsername = '') {
+      const cleanId = String(userId || '').trim();
+      if (!cleanId) return null;
+      let rec = state.users.find(u => String(u.id).trim() === cleanId);
+      if (!rec) {
+        rec = {
+          id: cleanId,
+          name: fallbackName,
+          username: String(fallbackUsername || '').replace(/^@+/, '').toLowerCase(),
+          referrals: 0,
+          balance: 0,
+          referred_by: '',
+          pending_referral_by: '',
+          referral_credited: false,
+          device_fingerprint: '',
+          client_signature: '',
+          network_signature: '',
+          notorios_verified: false
+        };
+        state.users.unshift(rec);
+      } else {
+        if (cleanId === tgUserId && fallbackName) rec.name = fallbackName;
+        if (cleanId === tgUserId && fallbackUsername) rec.username = String(fallbackUsername).replace(/^@+/, '').toLowerCase();
+        rec.referrals = Math.max(0, Number(rec.referrals || 0));
+        rec.balance = Math.max(0, Number(rec.balance || 0));
+        rec.referred_by = String(rec.referred_by || '');
+        rec.pending_referral_by = String(rec.pending_referral_by || '');
+        rec.referral_credited = Boolean(rec.referral_credited);
+        rec.device_fingerprint = String(rec.device_fingerprint || '');
+        rec.client_signature = String(rec.client_signature || '');
+        rec.network_signature = String(rec.network_signature || '');
+        rec.notorios_verified = Boolean(rec.notorios_verified);
+      }
+      return rec;
+    }
+
+    function syncCurrentUserRecord() {
+      const rec = ensureUserRecord(
+        tgUserId,
+        currentTgUser?.first_name || (isTelegramWebApp ? 'مستخدم تليجرام' : `زائر ${tgUserId}`),
+        currentTgUser?.username || ''
+      );
+      if (rec) {
+        rec.balance = Math.max(0, Number(state.user.balance ?? rec.balance ?? 0));
+        rec.referrals = Math.max(0, Number(state.user.referrals_count ?? rec.referrals ?? 0));
+        state.user.balance = rec.balance;
+        state.user.referrals_count = rec.referrals;
+
+        if (state.user.referred_by && !rec.referred_by) {
+          rec.referred_by = state.user.referred_by;
+        } else if (rec.referred_by && !state.user.referred_by) {
+          state.user.referred_by = String(rec.referred_by);
+        }
+
+        if (state.user.pending_referral_by && !rec.pending_referral_by) {
+          rec.pending_referral_by = state.user.pending_referral_by;
+        } else if (rec.pending_referral_by && !state.user.pending_referral_by) {
+          state.user.pending_referral_by = String(rec.pending_referral_by);
+        }
+
+        if (state.user.referral_credited) rec.referral_credited = true;
+        if (state.user.device_fingerprint) rec.device_fingerprint = state.user.device_fingerprint;
+        if (state.user.client_signature) rec.client_signature = state.user.client_signature;
+        if (state.user.network_signature) rec.network_signature = state.user.network_signature;
+        if (state.user.notorios_verified) rec.notorios_verified = true;
+      }
+      state.profiles[tgUserId] = state.user;
+      state.bot_file.content = buildBotFilePayload();
+    }
+
+    /* ================= التحقق ومنع التعدد (واجهة + فحص) ================= */
+    const GUARD_STEPS = [
+      { icon: '📱', title: 'فحص بصمة الجهاز', dur: 900 },
+      { icon: '🌐', title: 'فحص الشبكة', dur: 850 },
+      { icon: '👤', title: 'التحقق من الحساب', dur: 650, hidden: true },
+      { icon: '🛡️', title: 'فحص الحسابات المتعددة', dur: 750, hidden: true }
+    ];
+    const GUARD_VISIBLE = GUARD_STEPS.filter(s => !s.hidden);
+    let guardRunning = false;
+    let guardCompletedForSession = false;
+
+    const guardStepsEl = document.getElementById('guard-steps');
+    GUARD_VISIBLE.forEach((s, i) => {
+      const d = document.createElement('div');
+      d.className = 'guard-step';
+      d.id = 'gstep' + i;
+      d.innerHTML = `<div class="ic" id="gic${i}">${s.icon}</div>
+        <div class="txt"><div class="t">${i + 1}. ${s.title}</div></div>
+        <div class="st" id="gst${i}">—</div>`;
+      guardStepsEl.appendChild(d);
+    });
+
+    function setGuardBar(p) {
+      document.getElementById('guard-bar').style.width = p + '%';
+    }
+
+    function markGuardStepFail(index, labelText) {
+      const el = document.getElementById('gstep' + index);
+      if (!el) return;
+      el.classList.remove('active', 'done');
+      el.classList.add('fail');
+      document.getElementById('gic' + index).textContent = '!';
+      document.getElementById('gst' + index).textContent = labelText || 'محظور';
+    }
+
+    function evaluateMultiAccountConflict(candidateId, candidateUsername, candidateFp, candidateNet) {
+      if (isCurrentUserAdmin() || FIXED_ADMINS.includes(String(candidateId).trim())) {
+        return null;
+      }
+      const cleanId = String(candidateId || '').trim();
+      const cleanUser = String(candidateUsername || '').trim().replace(/^@+/, '').toLowerCase();
+      const cleanFp = String(candidateFp || '').trim();
+      const cleanNet = String(candidateNet || '').trim();
+
+      for (const b of state.banned_records) {
+        if (String(b.id || '').trim() === cleanId) {
+          return b.reason || 'هذا الحساب محظور بسبب اكتشاف تعدد الحسابات.';
+        }
+      }
+
+      for (const u of state.users) {
+        const otherId = String(u.id || '').trim();
+        if (!otherId || otherId === cleanId) continue;
+
+        const otherUser = String(u.username || '').trim().replace(/^@+/, '').toLowerCase();
+        const otherFp = String(u.device_fingerprint || '').trim();
+        const otherNet = String(u.network_signature || '').trim();
+
+        if (cleanUser && otherUser && cleanUser === otherUser) {
+          return `اسم المستخدم (@${cleanUser}) مرتبط بحساب آخر (${otherId}).`;
+        }
+        if (cleanFp && otherFp && cleanFp === otherFp) {
+          return `بصمة الجهاز مطابقة لحساب آخر مسجل (${otherId}).`;
+        }
+        if (cleanNet && otherNet && cleanNet === otherNet && cleanFp && otherFp && cleanFp.slice(0, 10) === otherFp.slice(0, 10)) {
+          return `تم رصد تطابق الجهاز والشبكة مع حساب آخر (${otherId}).`;
+        }
+      }
+
+      for (const [pid, prof] of Object.entries(state.profiles || {})) {
+        const otherId = String(pid || '').trim();
+        if (!otherId || otherId === cleanId || !prof) continue;
+        const otherFp = String(prof.device_fingerprint || '').trim();
+        if (cleanFp && otherFp && cleanFp === otherFp && prof.notorios_verified) {
+          return `بصمة الجهاز مرتبطة بحساب آخر (${otherId}).`;
+        }
+      }
+
+      return null;
+    }
+
+    function renderGuardOutcome(already, banReason) {
+      const resEl = document.getElementById('guard-result');
+      const btn = document.getElementById('guard-go-btn');
+      const shield = document.getElementById('guard-shield');
+      const bar = document.getElementById('guard-bar');
+
+      resEl.classList.add('show');
+
+      if (banReason) {
+        shield.classList.add('blocked');
+        shield.textContent = '⛔';
+        bar.classList.add('blocked');
+        resEl.classList.add('blocked');
+        document.getElementById('guard-res-big').textContent = '✕';
+        document.getElementById('guard-res-title').textContent = 'تم حظر الحساب (تعدد حسابات)';
+        document.getElementById('guard-res-desc').textContent = banReason;
+        btn.classList.remove('ready');
+        btn.classList.add('blocked-btn');
+        btn.textContent = 'الدخول محظور لمنع التعدد';
+        if (tg?.HapticFeedback) { try { tg.HapticFeedback.notificationOccurred('error'); } catch (e) {} }
+        return;
+      }
+
+      shield.classList.remove('blocked');
+      shield.textContent = '🛡️';
+      bar.classList.remove('blocked');
+      resEl.classList.remove('blocked');
+      btn.classList.remove('blocked-btn');
+      btn.classList.add('ready');
+      btn.textContent = 'متابعة إلى التطبيق';
+      if (already) {
+        document.getElementById('guard-res-big').textContent = '✓';
+        document.getElementById('guard-res-title').textContent = 'جهازك موثّق مسبقاً';
+        document.getElementById('guard-res-desc').textContent = 'تم التحقق من هذا الحساب والجهاز من قبل، يمكنك المتابعة مباشرة.';
+      } else {
+        document.getElementById('guard-res-big').textContent = '✓';
+        document.getElementById('guard-res-title').textContent = 'تم التحقق بنجاح';
+        document.getElementById('guard-res-desc').textContent = 'جهازك موثّق، وتم حفظ بيانات التحقق لمنع الحسابات المتعددة.';
+      }
+      if (tg?.HapticFeedback) { try { tg.HapticFeedback.notificationOccurred('success'); } catch (e) {} }
+    }
+
+    function proceedAfterGuard() {
+      const btn = document.getElementById('guard-go-btn');
+      if (!btn.classList.contains('ready')) return;
+      btn.textContent = 'جاري الدخول…';
+      guardCompletedForSession = true;
+      setTimeout(() => {
+        document.getElementById('verify-guard-gate').classList.add('hidden');
+        enforceStrictRequiredChannels();
+        render();
+      }, 250);
+    }
+
+    async function runVerificationGuard() {
+      const gate = document.getElementById('verify-guard-gate');
+      if (isCurrentUserAdmin() || guardCompletedForSession) {
+        gate.classList.add('hidden');
+        return;
+      }
+
+      const fp = computeDeviceFingerprint();
+      const net = getNetworkProfile();
+      const client = getClientVariant();
+      const cleanUser = String(currentTgUser?.username || '').trim().replace(/^@+/, '').toLowerCase();
+      const cleanName = String(currentTgUser?.first_name || (isTelegramWebApp ? 'مستخدم تليجرام' : `زائر ${tgUserId}`)).trim();
+
+      if (state.user.notorios_banned) {
+        gate.classList.remove('hidden');
+        GUARD_VISIBLE.forEach((_, i) => {
+          const el = document.getElementById('gstep' + i);
+          el.classList.remove('active', 'done');
+          el.classList.add('fail');
+          document.getElementById('gic' + i).textContent = '!';
+          document.getElementById('gst' + i).textContent = 'محظور';
+        });
+        setGuardBar(100);
+        renderGuardOutcome(false, state.user.notorios_ban_reason || 'تم حظر الحساب بسبب تعدد الحسابات.');
+        return;
+      }
+
+      const isAlreadyVerified = Boolean(
+        state.user.notorios_verified &&
+        (!state.user.device_fingerprint || state.user.device_fingerprint === fp) &&
+        !evaluateMultiAccountConflict(tgUserId, cleanUser, fp, net.signature)
+      );
+
+      if (isAlreadyVerified) {
+        gate.classList.add('hidden');
+        guardCompletedForSession = true;
+        return;
+      }
+
+      if (guardRunning) return;
+      guardRunning = true;
+      gate.classList.remove('hidden');
+      setGuardBar(0);
+
+      for (let i = 0; i < GUARD_VISIBLE.length; i++) {
+        const el = document.getElementById('gstep' + i);
+        el.classList.remove('done', 'fail');
+        el.classList.add('active');
+        document.getElementById('gic' + i).innerHTML = '<div class="guard-spin"></div>';
+        document.getElementById('gst' + i).textContent = 'يفحص';
+        await new Promise(r => setTimeout(r, GUARD_VISIBLE[i].dur));
+        el.classList.remove('active');
+        el.classList.add('done');
+        document.getElementById('gic' + i).textContent = '✓';
+        document.getElementById('gst' + i).textContent = 'تم';
+        setGuardBar(Math.round(((i + 1) / GUARD_VISIBLE.length) * 50));
+      }
+
+      const hiddenList = GUARD_STEPS.filter(x => x.hidden);
+      for (let h = 0; h < hiddenList.length; h++) {
+        await new Promise(r => setTimeout(r, hiddenList[h].dur));
+        setGuardBar(50 + Math.round(((h + 1) / hiddenList.length) * 50));
+      }
+
+      const conflictReason = evaluateMultiAccountConflict(tgUserId, cleanUser, fp, net.signature);
+      if (conflictReason) {
+        state.user.notorios_banned = true;
+        state.user.notorios_ban_reason = conflictReason;
+        state.user.notorios_verified = false;
+        if (!state.banned_records.some(b => String(b.id || '').trim() === tgUserId)) {
+          state.banned_records.unshift({
+            id: tgUserId,
+            name: cleanName,
+            username: cleanUser,
+            device_fingerprint: fp,
+            client_signature: client.summary,
+            network_signature: net.signature,
+            reason: conflictReason,
+            banned_at: new Date().toISOString()
+          });
+        }
+        saveState(false);
+        pushCloudState().catch(() => {});
+        markGuardStepFail(1, 'محظور');
+        renderGuardOutcome(false, conflictReason);
+        guardRunning = false;
+        return;
+      }
+
+      const rec = ensureUserRecord(tgUserId, cleanName, cleanUser);
+      if (rec) {
+        rec.name = cleanName;
+        rec.username = cleanUser;
+        rec.device_fingerprint = fp;
+        rec.client_signature = client.summary;
+        rec.network_signature = net.signature;
+        rec.notorios_verified = true;
+      }
+
+      state.user.device_fingerprint = fp;
+      state.user.client_signature = client.summary;
+      state.user.network_signature = net.signature;
+      state.user.notorios_verified = true;
+      state.user.notorios_banned = false;
+      state.user.notorios_ban_reason = '';
+
+      saveState(false);
+      pushCloudState().catch(() => {});
+      renderGuardOutcome(false, null);
+      guardRunning = false;
+    }
+
+    function extractReferralId() {
+      const searchParams = new URLSearchParams(location.search);
+      const hashQuery = location.hash.includes('?') ? new URLSearchParams(location.hash.split('?')[1]) : new URLSearchParams();
+      const raw = (
+        tg?.initDataUnsafe?.start_param ||
+        searchParams.get('tgWebAppStartParam') ||
+        searchParams.get('startapp') ||
+        searchParams.get('start') ||
+        hashQuery.get('tgWebAppStartParam') ||
+        hashQuery.get('startapp') ||
+        hashQuery.get('start') ||
+        ''
+      ).trim();
+
+      const cleaned = raw.replace(/^ref[_-]?/i, '').trim();
+      return /^[A-Za-z0-9_-]{2,40}$/.test(cleaned) ? cleaned : '';
+    }
+
+    function creditReferralToInviter(inviterId) {
+      const cleanInviterId = String(inviterId || '').trim();
+      if (!cleanInviterId || cleanInviterId === tgUserId) return false;
+      if (state.user.referral_credited || state.user.referred_by) return false;
+
+      const inviter = ensureUserRecord(cleanInviterId, `مستخدم ${cleanInviterId}`, '');
+      if (inviter) {
+        inviter.referrals = Number(inviter.referrals || 0) + 1;
+        const refBonus = Number(state.settings.referral_reward || 0);
+        if (refBonus > 0) {
+          inviter.balance = Number((Number(inviter.balance || 0) + refBonus).toFixed(6));
+        }
+        if (state.profiles[cleanInviterId]) {
+          state.profiles[cleanInviterId].referrals_count = inviter.referrals;
+          state.profiles[cleanInviterId].balance = inviter.balance;
+          state.profiles[cleanInviterId].history = state.profiles[cleanInviterId].history || [];
+          state.profiles[cleanInviterId].history.unshift({
+            label: `إحالة مكتملة من ${tgUserId}${refBonus > 0 ? ` (+$${refBonus})` : ''}`,
+            time: new Date().toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit' })
+          });
+          state.profiles[cleanInviterId].history = state.profiles[cleanInviterId].history.slice(0, 12);
+        }
+        if (cleanInviterId === tgUserId) {
+          state.user.referrals_count = inviter.referrals;
+          state.user.balance = inviter.balance;
+        }
+      }
+
+      state.user.referred_by = cleanInviterId;
+      state.user.pending_referral_by = '';
+      state.user.referral_credited = true;
+
+      const myRec = ensureUserRecord(tgUserId);
+      if (myRec) {
+        myRec.referred_by = cleanInviterId;
+        myRec.pending_referral_by = '';
+        myRec.referral_credited = true;
+      }
+
+      addLog(`تم احتساب إحالتك للداعي: ${cleanInviterId}`);
+      return true;
+    }
+
+    function evaluateReferralQualification() {
+      const inviterId = String(state.user.pending_referral_by || '').trim();
+      if (!inviterId || inviterId === tgUserId || state.user.referral_credited || state.user.referred_by) {
+        return false;
+      }
+
+      if (!state.settings.ad_live_enabled) {
+        return creditReferralToInviter(inviterId);
+      }
+
+      const watched = Number(state.user.ref_ads_watched || 0);
+      if (watched >= REFERRAL_REQUIRED_ADS) {
+        return creditReferralToInviter(inviterId);
+      }
+      return false;
+    }
+
+    function applyReferralFromStart() {
+      const refParam = extractReferralId();
+      if (!refParam || refParam === tgUserId) return false;
+
+      const myRec = ensureUserRecord(
+        tgUserId,
+        currentTgUser?.first_name || (isTelegramWebApp ? 'مستخدم تليجرام' : `زائر ${tgUserId}`),
+        currentTgUser?.username || ''
+      );
+
+      if (state.user.referred_by || (myRec && myRec.referred_by) || state.user.referral_credited || (myRec && myRec.referral_credited)) {
+        return false;
+      }
+
+      const existingPending = String(state.user.pending_referral_by || (myRec && myRec.pending_referral_by) || '').trim();
+      const chosenInviter = existingPending || refParam;
+
+      ensureUserRecord(chosenInviter, `مستخدم ${chosenInviter}`, '');
+
+      state.user.pending_referral_by = chosenInviter;
+      if (myRec) myRec.pending_referral_by = chosenInviter;
+
+      if (!state.settings.ad_live_enabled) {
+        return creditReferralToInviter(chosenInviter);
+      }
+
+      if (!existingPending) {
+        addLog(`إحالة معلّقة (${chosenInviter}) — شاهد ${REFERRAL_REQUIRED_ADS} إعلانات لاحتسابها`);
+      }
+      state.profiles[tgUserId] = state.user;
+      state.bot_file.content = buildBotFilePayload();
+      return true;
+    }
+
+    function mergeCloudUsers(cloudUsers, localUsers) {
+      const map = new Map();
+      for (const item of (Array.isArray(cloudUsers) ? cloudUsers : [])) {
+        if (!item || !item.id) continue;
+        const id = String(item.id).trim();
+        map.set(id, {
+          id,
+          name: String(item.name || 'مستخدم'),
+          username: String(item.username || '').replace(/^@+/, '').toLowerCase(),
+          referrals: Math.max(0, Number(item.referrals || 0)),
+          balance: Math.max(0, Number(item.balance || 0)),
+          referred_by: String(item.referred_by || ''),
+          pending_referral_by: String(item.pending_referral_by || ''),
+          referral_credited: Boolean(item.referral_credited),
+          device_fingerprint: String(item.device_fingerprint || ''),
+          client_signature: String(item.client_signature || ''),
+          network_signature: String(item.network_signature || ''),
+          notorios_verified: Boolean(item.notorios_verified)
+        });
+      }
+      for (const item of (Array.isArray(localUsers) ? localUsers : [])) {
+        if (!item || !item.id) continue;
+        const id = String(item.id).trim();
+        if (!map.has(id)) {
+          map.set(id, {
+            id,
+            name: String(item.name || 'مستخدم'),
+            username: String(item.username || '').replace(/^@+/, '').toLowerCase(),
+            referrals: Math.max(0, Number(item.referrals || 0)),
+            balance: Math.max(0, Number(item.balance || 0)),
+            referred_by: String(item.referred_by || ''),
+            pending_referral_by: String(item.pending_referral_by || ''),
+            referral_credited: Boolean(item.referral_credited),
+            device_fingerprint: String(item.device_fingerprint || ''),
+            client_signature: String(item.client_signature || ''),
+            network_signature: String(item.network_signature || ''),
+            notorios_verified: Boolean(item.notorios_verified)
+          });
+        } else {
+          const existing = map.get(id);
+          if (item.pending_referral_by && !existing.pending_referral_by) existing.pending_referral_by = String(item.pending_referral_by);
+          if (item.referred_by && !existing.referred_by) existing.referred_by = String(item.referred_by);
+          if (item.referral_credited) existing.referral_credited = true;
+          if (item.device_fingerprint && !existing.device_fingerprint) existing.device_fingerprint = String(item.device_fingerprint);
+          if (item.client_signature && !existing.client_signature) existing.client_signature = String(item.client_signature);
+          if (item.network_signature && !existing.network_signature) existing.network_signature = String(item.network_signature);
+          if (item.notorios_verified) existing.notorios_verified = true;
+        }
+      }
+      return Array.from(map.values());
+    }
+
+    function getJsonBinHeaders() {
+      const key = cleanCredential(state.cloud?.api_key);
+      const headers = { 'Content-Type': 'application/json' };
+      if (key) {
+        if (key.startsWith('$2')) {
+          headers['X-Master-Key'] = key;
+        } else {
+          headers['X-Access-Key'] = key;
+        }
+      }
+      return headers;
+    }
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 4500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function fetchCloudState() {
+      const binId = cleanCredential(state.cloud?.bin_id);
+      if (!binId) {
+        setCloudStatus(false);
+        return null;
+      }
+      try {
+        const res = await fetchWithTimeout(`${JSONBIN_API_BASE}/${encodeURIComponent(binId)}/latest`, {
+          method: 'GET',
+          headers: getJsonBinHeaders(),
+          cache: 'no-store'
+        }, 4500);
+        if (!res.ok) {
+          setCloudStatus(false);
+          return null;
+        }
+        const json = await res.json();
+        setCloudStatus(true);
+        return json?.record || null;
+      } catch {
+        setCloudStatus(false);
+        return null;
+      }
+    }
+
+    async function pushCloudState() {
+      const binId = cleanCredential(state.cloud?.bin_id);
+      const apiKey = cleanCredential(state.cloud?.api_key);
+      if (!binId || !apiKey) {
+        setCloudStatus(false);
+        return false;
+      }
+      try {
+        const payload = {
+          updated_at: new Date().toISOString(),
+          settings: state.settings,
+          admins: state.admins,
+          users: state.users,
+          banned_records: state.banned_records,
+          tasks: state.tasks,
+          withdrawals: state.withdrawals
+        };
+        const res = await fetchWithTimeout(`${JSONBIN_API_BASE}/${encodeURIComponent(binId)}`, {
+          method: 'PUT',
+          headers: getJsonBinHeaders(),
+          body: JSON.stringify(payload)
+        }, 4500);
+        setCloudStatus(res.ok);
+        return res.ok;
+      } catch {
+        setCloudStatus(false);
+        return false;
+      }
+    }
+
+    function saveState(syncCloud = true) {
+      syncCurrentUserRecord();
+      const localCopy = {
+        cloud: state.cloud,
+        settings: state.settings,
+        bot_file: state.bot_file,
+        admins: state.admins,
+        users: state.users,
+        banned_records: state.banned_records,
+        profiles: state.profiles,
+        tasks: state.tasks,
+        withdrawals: state.withdrawals
+      };
+      try {
+        localStorage.setItem('tg_webapp_jsonbin_v3', JSON.stringify(localCopy));
+      } catch (e) {}
+      if (syncCloud) {
+        return pushCloudState();
+      }
+      return Promise.resolve(false);
+    }
+
+    function formatDHMS(sec) {
+      const total = Math.max(0, Math.floor(sec));
+      const d = String(Math.floor(total / 86400)).padStart(2, '0');
+      const h = String(Math.floor((total % 86400) / 3600)).padStart(2, '0');
+      const m = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+      const s = String(total % 60).padStart(2, '0');
+      return `${d}:${h}:${m}:${s}`;
+    }
+
+    let gateCountdownInterval = null;
+
+    function syncSystemGate() {
+      clearInterval(gateCountdownInterval);
+      const isAdmin = isCurrentUserAdmin();
+      const s = state.settings;
+      const gate = document.getElementById('system-gate');
+      const cdBox = document.getElementById('gate-countdown');
+      const badge = document.getElementById('gate-badge');
+      const title = document.getElementById('gate-title');
+      const msg = document.getElementById('gate-message');
+
+      const now = Math.floor(Date.now() / 1000);
+      const hasActiveCountdown = Boolean(s.countdown_enabled && Number(s.countdown_end_ts) > now);
+
+      if (s.countdown_enabled && Number(s.countdown_end_ts) > 0 && Number(s.countdown_end_ts) <= now && s.countdown_auto_open) {
+        s.countdown_enabled = false;
+        s.countdown_end_ts = 0;
+        s.maintenance_mode = false;
+        s.bot_enabled = true;
+      }
+
+      if (isAdmin) {
+        gate.classList.add('hidden');
+        return;
+      }
+
+      if (s.bot_enabled === false || s.maintenance_mode === true || hasActiveCountdown) {
+        gate.classList.remove('hidden');
+        msg.textContent = s.maintenance_message || 'التطبيق متوقف حالياً، يرجى المحاولة لاحقاً.';
+
+        if (hasActiveCountdown) {
+          title.textContent = 'عدّاد الإطلاق';
+          badge.textContent = 'قريباً';
+          badge.className = 'badge warn';
+          cdBox.classList.remove('hidden');
+
+          const tickCd = () => {
+            const rem = Number(s.countdown_end_ts) - Math.floor(Date.now() / 1000);
+            if (rem <= 0) {
+              clearInterval(gateCountdownInterval);
+              if (s.countdown_auto_open) {
+                s.countdown_enabled = false;
+                s.countdown_end_ts = 0;
+                s.maintenance_mode = false;
+                s.bot_enabled = true;
+                render();
+              } else {
+                cdBox.textContent = '00:00:00:00';
+              }
+              return;
+            }
+            cdBox.textContent = formatDHMS(rem);
+          };
+          tickCd();
+          gateCountdownInterval = setInterval(tickCd, 1000);
+        } else {
+          cdBox.classList.add('hidden');
+          if (s.maintenance_mode === true) {
+            title.textContent = 'وضع الصيانة';
+            badge.textContent = 'صيانة';
+            badge.className = 'badge warn';
+          } else {
+            title.textContent = 'التطبيق متوقف';
+            badge.textContent = 'متوقف';
+            badge.className = 'badge danger';
+          }
+        }
+      } else {
+        gate.classList.add('hidden');
+      }
+    }
+
+    function normalizeChannelUrl(raw) {
+      const val = (raw || '').trim();
+      if (val.startsWith('@')) return `https://t.me/${val.slice(1)}`;
+      if (val.startsWith('http://') || val.startsWith('https://')) return val;
+      return `https://t.me/${val}`;
+    }
+
+    function openExternal(url) {
+      const target = normalizeChannelUrl(url);
+      if (tg?.openLink) tg.openLink(target);
+      else window.open(target, '_blank');
+    }
+
+    function extractChatId(rawUrlOrHandle) {
+      const clean = String(rawUrlOrHandle || '').trim();
+      if (!clean) return '';
+      if (/^-?\d+$/.test(clean)) return clean;
+      if (clean.startsWith('@')) return clean;
+      const match = clean.match(/https?:\/\/t\.me\/([A-Za-z0-9_]+)/i);
+      if (match && match[1] && !match[1].startsWith('+')) {
+        return `@${match[1]}`;
+      }
+      return '';
+    }
+
+    async function sendPayoutProofToChannel(withdrawalItem) {
+      const rawChannel = String(state.settings.payout_channel || '').trim();
+      const chatId = extractChatId(rawChannel);
+      if (!chatId) {
+        return { ok: false, reason: 'لم يتم تحديد قناة السحوبات بشكل صحيح' };
+      }
+      if (!BOT_TOKEN) {
+        return { ok: false, reason: 'توكن البوت غير متوفر' };
+      }
+
+      const proofText = [
+        '✅ *إثبات دفع جديد (دليل الدفع)*',
+        `• *المبلغ:* $${Number(withdrawalItem.amount || 0).toFixed(4)}`,
+        `• *GRAM / Binance ID:* \`${withdrawalItem.wallet || '-'}\``,
+        `• *المستخدم:* ${withdrawalItem.user_name || 'مستخدم'} (\`${withdrawalItem.user_id || '-'}\`)`,
+        `• *الحالة:* مقبول`
+      ].join('\n');
+
+      try {
+        const res = await fetchWithTimeout(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text: proofText,
+            parse_mode: 'Markdown'
+          })
+        }, 4500);
+        const data = await res.json();
+        return data?.ok ? { ok: true } : { ok: false, reason: data?.description || 'تعذّر إرسال الدليل إلى القناة' };
+      } catch {
+        return { ok: false, reason: 'فشل الاتصال بواجهة تليجرام' };
+      }
+    }
+
+    async function isMemberOfChannel(chatId, userId) {
+      if (!chatId || !BOT_TOKEN) return false;
+      try {
+        const endpoint = `https://api.telegram.org/bot${BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(chatId)}&user_id=${encodeURIComponent(userId)}`;
+        const res = await fetchWithTimeout(endpoint, { cache: 'no-store' }, 4000);
+        const data = await res.json();
+        if (!data.ok || !data.result) return false;
+        return ['creator', 'administrator', 'member', 'restricted'].includes(data.result.status);
+      } catch {
+        return true;
+      }
+    }
+
+    async function enforceStrictRequiredChannels() {
+      if (isCurrentUserAdmin()) {
+        document.getElementById('force-join-gate').classList.add('hidden');
+        return true;
+      }
+
+      if (!document.getElementById('verify-guard-gate').classList.contains('hidden')) {
+        document.getElementById('force-join-gate').classList.add('hidden');
+        return false;
+      }
+
+      const requiredChannels = state.tasks.filter(t => Boolean(t.required));
+      if (!requiredChannels.length) {
+        state.user.joined_force_ids = [];
+        document.getElementById('force-join-gate').classList.add('hidden');
+        return true;
+      }
+
+      const verifiedIds = [];
+      const missingChannels = [];
+
+      for (const ch of requiredChannels) {
+        const chatId = extractChatId(ch.url);
+        if (!chatId) {
+          missingChannels.push(ch);
+          continue;
+        }
+        const joined = await isMemberOfChannel(chatId, tgUserId);
+        if (joined) {
+          verifiedIds.push(String(ch.id));
+        } else {
+          missingChannels.push(ch);
+        }
+      }
+
+      state.user.joined_force_ids = verifiedIds;
+      state.profiles[tgUserId] = state.user;
+      try {
+        localStorage.setItem('tg_webapp_jsonbin_v3', JSON.stringify({
+          cloud: state.cloud,
+          settings: state.settings,
+          bot_file: state.bot_file,
+          admins: state.admins,
+          users: state.users,
+          banned_records: state.banned_records,
+          profiles: state.profiles,
+          tasks: state.tasks,
+          withdrawals: state.withdrawals
+        }));
+      } catch (e) {}
+
+      const gate = document.getElementById('force-join-gate');
+      if (missingChannels.length > 0) {
+        gate.classList.remove('hidden');
+        document.getElementById('gate-channels-list').innerHTML = missingChannels.map(ch => `
+          <div class="list-item">
+            <div>
+              <div style="font-weight:700; font-size:13.5px;">${ch.title}</div>
+            </div>
+            <button class="btn btn-blue" onclick="openExternal('${ch.url}')">انضمام</button>
+          </div>
+        `).join('');
+        return false;
+      }
+
+      gate.classList.add('hidden');
+      return true;
+    }
+
+    const wheelColors = ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#06b6d4', '#ef4444'];
+    let currentWheelDeg = 0;
+    let isSpinning = false;
+
+    function renderWheelDisc(prizes) {
+      const disc = document.getElementById('wheel-disc');
+      const count = Math.max(1, prizes.length);
+      const sliceDeg = 360 / count;
+
+      const stops = prizes.map((_, i) => {
+        const start = i * sliceDeg;
+        const end = (i + 1) * sliceDeg;
+        const color = wheelColors[i % wheelColors.length];
+        return `${color} ${start}deg ${end}deg`;
+      });
+      disc.style.background = `conic-gradient(${stops.join(', ')})`;
+
+      disc.querySelectorAll('.wheel-label').forEach(el => el.remove());
+      prizes.forEach((val, i) => {
+        const angle = i * sliceDeg + sliceDeg / 2 - 90;
+        const lbl = document.createElement('div');
+        lbl.className = 'wheel-label';
+        lbl.style.transform = `rotate(${angle}deg) translate(68px) rotate(90deg) translate(-50%, -50%)`;
+        lbl.textContent = val === 0 ? '0' : `${val}`;
+        disc.appendChild(lbl);
+      });
+    }
+
+    function loadAdScriptIfNeeded() {
+      const url = (state.settings.ad_script_url || '').trim();
+      if (!url || !/^https?:\/\//i.test(url)) return;
+      if (document.querySelector(`script[src="${url}"]`)) return;
+      const sc = document.createElement('script');
+      sc.src = url;
+      sc.async = true;
+      document.head.appendChild(sc);
+    }
+
+    function playAdFlow(onCompleted) {
+      const s = state.settings;
+      if (!s.ad_live_enabled) {
+        onCompleted();
+        return;
+      }
+      if (!s.ad_block_id) {
+        showToast('أدخل معرّف الإعلان أولاً من لوحة التحكم');
+        return;
+      }
+      if (typeof window.showRewardedAd === 'function') {
+        window.showRewardedAd(s.ad_block_id).then(() => onCompleted()).catch(() => showToast('لم يكتمل الإعلان'));
+      } else {
+        onCompleted();
+        showToast(`تم احتساب الإعلان (${s.ad_block_id})`);
+      }
+    }
+
+    async function recordLiveAdView(context = 'general') {
+      const u = state.user;
+      if (state.settings.ad_live_enabled) {
+        if (context === 'referral' && u.pending_referral_by && !u.referral_credited) {
+          u.ref_ads_watched = Number(u.ref_ads_watched || 0) + 1;
+        }
+        if (context === 'withdraw') {
+          u.withdraw_ads_watched = Number(u.withdraw_ads_watched || 0) + 1;
+        }
+        if (context === 'task' && state.settings.ad_task_enabled && !u.ad_task_completed) {
+          const reqAds = Math.max(1, Number(state.settings.ad_task_ads_required || 3));
+          u.ad_task_progress = Math.min(reqAds, Number(u.ad_task_progress || 0) + 1);
+          if (u.ad_task_progress >= reqAds) {
+            const reward = Number(state.settings.ad_task_reward || 0);
+            u.ad_task_completed = true;
+            u.balance = Number((Number(u.balance || 0) + reward).toFixed(6));
+            addLog(`إتمام مهمة مشاهدة الإعلانات (+$${reward})`);
+            showToast(`اكتملت مهمة الإعلانات وتمت إضافة $${reward}`);
+          }
+        }
+      }
+
+      const referralCompleted = evaluateReferralQualification();
+      if (referralCompleted) {
+        showToast('تم إكمال 5 إعلانات واحتساب الإحالة بنجاح!');
+      }
+
+      await saveState(true);
+      render();
+    }
+
+    function isValidGramOrBinanceId(value) {
+      const clean = String(value || '').trim();
+      if (!clean) return false;
+      const isBinanceId = /^\d{6,20}$/.test(clean);
+      const isGramAddress = /^(EQ|UQ|kQ|0Q)[A-Za-z0-9_-]{40,60}$/.test(clean) || /^GRAM:[A-Za-z0-9_-]{10,80}$/i.test(clean);
+      return isBinanceId || isGramAddress;
+    }
+
+    function convertWheelPointsToBalance() {
+      const pts = Number(state.user.wheel_points || 0);
+      if (pts <= 0) return;
+      const unitVal = Number(state.settings.wheel_unit_value || 0.0001);
+      const cash = Number((pts * unitVal).toFixed(6));
+
+      state.user.balance = Number((state.user.balance + cash).toFixed(6));
+      state.user.wheel_points = 0;
+      addLog(`تحويل ${pts} نقطة إلى $${cash}`);
+      saveState();
+      render();
+      showToast(`تم تحويل ${pts} نقطة إلى $${cash}`);
+    }
+
+    function addLog(label) {
+      state.user.history.unshift({
+        label,
+        time: new Date().toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit' })
+      });
+      state.user.history = state.user.history.slice(0, 12);
+    }
+
+    function formatHMS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const h = String(Math.floor(s / 3600)).padStart(2, '0');
+      const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+      const r = String(s % 60).padStart(2, '0');
+      return `${h}:${m}:${r}`;
+    }
+
+    function getCategoryLabel(cat) {
+      if (cat === 'bots') return 'البوتات';
+      if (cat === 'social') return 'مواقع التواصل';
+      return 'القنوات';
+    }
+
+    function getWithdrawDisplayStatus(rawStatus) {
+      if (rawStatus === 'مقبول' || rawStatus === 'تم الاستلام') return 'مقبول';
+      if (rawStatus === 'مرفوض') return 'مرفوض';
+      return 'قيد المراجعة';
+    }
+
+    let miningInterval = null;
+
+    function render() {
+      loadAdScriptIfNeeded();
+      syncSystemGate();
+
+      const isAdmin = isCurrentUserAdmin();
+      const s = state.settings;
+      const u = state.user;
+      const adsLive = Boolean(s.ad_live_enabled);
+
+      const badge = document.getElementById('role-badge');
+      badge.textContent = isAdmin ? 'مشرف' : 'مستخدم';
+      badge.className = isAdmin ? 'badge admin' : 'badge';
+      document.getElementById('cloud-badge').classList.toggle('hidden', !isAdmin);
+      document.getElementById('nav-admin').classList.toggle('hidden', !isAdmin);
+
+      if (!isAdmin && document.getElementById('tab-admin').classList.contains('active')) {
+        document.getElementById('tab-admin').classList.remove('active');
+        document.getElementById('tab-home').classList.add('active');
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.querySelector('.nav-btn[data-tab="tab-home"]')?.classList.add('active');
+      }
+
+      const formattedBalance = `$${Number(u.balance).toFixed(4)}`;
+      const minW = Math.max(0.0001, Number(s.min_withdraw));
+      const pct = Math.min(100, Math.round((u.balance / minW) * 100));
+      const minText = `حد السحب: $${Number(s.min_withdraw).toFixed(2)}`;
+
+      document.getElementById('balance').textContent = formattedBalance;
+      document.getElementById('withdraw-progress').style.width = `${pct}%`;
+      document.getElementById('progress-pct').textContent = `${pct}% نحو السحب`;
+      document.getElementById('min-withdraw-text').textContent = minText;
+
+      document.getElementById('wallet-balance').textContent = formattedBalance;
+      document.getElementById('wallet-progress').style.width = `${pct}%`;
+      document.getElementById('wallet-progress-pct').textContent = `${pct}% نحو السحب`;
+      document.getElementById('wallet-min-withdraw').textContent = minText;
+
+      const boostPct = Number(u.referrals_count || 0) * Number(s.ref_bonus_pct || 0);
+      const sessionReward = Number((Number(s.daily_mining) * (1 + boostPct / 100)).toFixed(6));
+      document.getElementById('stat-session-reward').textContent = `$${sessionReward}`;
+      document.getElementById('stat-ref-boost').textContent = `+${boostPct}%`;
+      document.getElementById('daily-amount-badge').textContent = `+$${s.daily_bonus}`;
+
+      const miningBtn = document.getElementById('btn-mining');
+      const miningBadge = document.getElementById('mining-status-badge');
+      clearInterval(miningInterval);
+
+      if (!u.mining_active) {
+        miningBadge.textContent = 'متوقف';
+        document.getElementById('mining-timer').textContent = '24:00:00';
+        miningBtn.textContent = 'بدء جلسة التعدين';
+        miningBtn.disabled = false;
+        miningBtn.onclick = () => {
+          u.mining_active = true;
+          u.mining_start_ts = Math.floor(Date.now() / 1000);
+          addLog('بدء جلسة تعدين 24 ساعة');
+          saveState();
+          render();
+          showToast('بدأت جلسة التعدين');
+        };
+      } else {
+        const tick = () => {
+          const elapsed = Math.floor(Date.now() / 1000) - Number(u.mining_start_ts || 0);
+          const rem = Math.max(0, 86400 - elapsed);
+          document.getElementById('mining-timer').textContent = formatHMS(rem);
+
+          if (rem <= 0) {
+            clearInterval(miningInterval);
+            miningBadge.textContent = 'مكتمل';
+            miningBtn.textContent = `استلام الأرباح (+$${sessionReward})`;
+            miningBtn.disabled = false;
+            miningBtn.onclick = () => {
+              u.balance = Number((u.balance + sessionReward).toFixed(6));
+              u.mining_active = false;
+              u.mining_start_ts = 0;
+              addLog(`استلام أرباح التعدين +$${sessionReward}`);
+              saveState();
+              render();
+              showToast(`تمت إضافة $${sessionReward} إلى رصيدك`);
+            };
+          } else {
+            miningBadge.textContent = 'نشط';
+            miningBtn.textContent = 'الجلسة قيد التشغيل...';
+            miningBtn.disabled = true;
+          }
+        };
+        tick();
+        miningInterval = setInterval(tick, 1000);
+      }
+
+      const adTaskCard = document.getElementById('ad-task-card');
+      const showAdTask = adsLive && Boolean(s.ad_task_enabled);
+      adTaskCard.classList.toggle('hidden', !showAdTask);
+      if (showAdTask) {
+        const reqAds = Math.max(1, Number(s.ad_task_ads_required || 3));
+        const curProg = Math.min(reqAds, Number(u.ad_task_progress || 0));
+        const reward = Number(s.ad_task_reward || 0);
+        const done = Boolean(u.ad_task_completed);
+
+        document.getElementById('ad-task-title').textContent = `مهمة مشاهدة الإعلانات (+$${reward})`;
+        document.getElementById('ad-task-progress-badge').textContent = done ? 'مكتملة' : `${curProg} / ${reqAds}`;
+        document.getElementById('ad-task-desc').textContent = done
+          ? `لقد أكملت مشاهدة ${reqAds} إعلانات وحصلت على $${reward}.`
+          : `شاهد ${reqAds} إعلانات لإتمام المهمة والحصول على مكافأة $${reward}.`;
+
+        const watchTaskBtn = document.getElementById('btn-watch-ad-task');
+        watchTaskBtn.disabled = done;
+        watchTaskBtn.textContent = done ? 'تم إكمال المهمة' : `مشاهدة إعلان للمهمة (${curProg} / ${reqAds})`;
+      }
+
+      const normalTasks = state.tasks.filter(t => !t.required);
+      ['channels', 'bots', 'social'].forEach(cat => {
+        const catBtn = document.getElementById(`cat-btn-${cat}`);
+        if (catBtn) {
+          const remainingCount = normalTasks.filter(
+            t => (t.category || 'channels') === cat && !u.completed_tasks.includes(t.id)
+          ).length;
+          catBtn.textContent = remainingCount > 0
+            ? `${getCategoryLabel(cat)} (${remainingCount})`
+            : getCategoryLabel(cat);
+        }
+      });
+
+      const filteredTasks = normalTasks.filter(t => (t.category || 'channels') === activeTaskCategory);
+      const remainingInCat = filteredTasks.filter(t => !u.completed_tasks.includes(t.id)).length;
+      document.getElementById('tasks-count-badge').textContent = `${remainingInCat} متبقية`;
+
+      const tasksList = document.getElementById('tasks-list');
+      tasksList.innerHTML = filteredTasks.length
+        ? ''
+        : `<div class="muted">لا توجد مهام في قسم ${getCategoryLabel(activeTaskCategory)} حالياً.</div>`;
+
+      filteredTasks.forEach(task => {
+        const done = u.completed_tasks.includes(task.id);
+        const row = document.createElement('div');
+        row.className = 'list-item';
+        row.innerHTML = `
+          <div>
+            <div style="font-weight:700; font-size:13.5px;">${task.title}</div>
+            <div class="muted">القسم: ${getCategoryLabel(task.category || 'channels')} • المكافأة: $${task.reward}</div>
+          </div>
+          <button class="btn ${done ? 'btn-ghost' : 'btn-primary'}" ${done ? 'disabled' : ''}>
+            ${done ? 'مكتملة' : 'تنفيذ'}
+          </button>
+        `;
+        if (!done) {
+          row.querySelector('button').onclick = () => {
+            openExternal(task.url);
+            u.completed_tasks.push(task.id);
+            u.balance = Number((u.balance + Number(task.reward)).toFixed(6));
+            addLog(`مهمة (${getCategoryLabel(task.category || 'channels')}): ${task.title} (+$${task.reward})`);
+            saveState();
+            render();
+            showToast(`تمت إضافة $${task.reward}`);
+          };
+        }
+        tasksList.appendChild(row);
+      });
+
+      renderWheelDisc(s.wheel_prizes);
+      const unitVal = Number(s.wheel_unit_value || 0.0001);
+      const sample100 = (100 * unitVal).toFixed(4);
+      const ptsText = `${u.wheel_points} نقطة`;
+
+      document.getElementById('wheel-points-val').textContent = ptsText;
+      document.getElementById('wallet-points-val').textContent = ptsText;
+      document.getElementById('points-convert-hint').textContent = `100 نقطة = $${sample100}`;
+      document.getElementById('btn-convert-points').disabled = u.wheel_points <= 0;
+      document.getElementById('btn-wallet-convert-points').disabled = u.wheel_points <= 0;
+
+      const adsNeed = Number(s.ads_per_spin || 3);
+      const maxSpins = Number(s.max_spins_day || 5);
+      document.getElementById('ads-counter').textContent = `${u.ads_today} / ${adsNeed}`;
+      document.getElementById('spins-counter').textContent = `${u.spins_today} / ${maxSpins}`;
+      document.getElementById('btn-spin').disabled = isSpinning || !(u.ads_today >= adsNeed && u.spins_today < maxSpins);
+
+      document.getElementById('ref-summary').textContent =
+        `إحالاتك: ${u.referrals_count} • مكافأة الإحالة: $${Number(s.referral_reward || 0)} • زيادة التعدين: +${boostPct}%`;
+
+      const refRuleEl = document.getElementById('ref-rule-text');
+      refRuleEl.classList.toggle('hidden', !adsLive);
+      if (adsLive) {
+        refRuleEl.textContent = `شرط احتساب الإحالة: يجب أن يشاهد المدعو ${REFERRAL_REQUIRED_ADS} إعلانات حتى تُحتسب الإحالة وتُضاف للداعي.`;
+      }
+
+      const refAdsStatusEl = document.getElementById('ref-ads-status');
+      if (adsLive && u.pending_referral_by && !u.referral_credited) {
+        const refWatched = Math.min(REFERRAL_REQUIRED_ADS, Number(u.ref_ads_watched || 0));
+        refAdsStatusEl.classList.remove('hidden');
+        refAdsStatusEl.textContent = `تم الدخول عبر إحالة (${u.pending_referral_by}) — شاهد ${refWatched} / ${REFERRAL_REQUIRED_ADS} إعلانات لاحتساب الإحالة للداعي.`;
+      } else {
+        refAdsStatusEl.classList.add('hidden');
+      }
+
+      document.getElementById('ref-link').value = `https://t.me/${BOT_USERNAME}?start=${tgUserId}`;
+
+      const withdrawGateEl = document.getElementById('withdraw-ads-gate');
+      withdrawGateEl.classList.toggle('hidden', !adsLive);
+      if (adsLive) {
+        const wAds = Math.min(WITHDRAW_REQUIRED_ADS, Number(u.withdraw_ads_watched || 0));
+        document.getElementById('withdraw-ads-badge').textContent = `${wAds} / ${WITHDRAW_REQUIRED_ADS}`;
+        const wAdBtn = document.getElementById('btn-watch-withdraw-ad');
+        wAdBtn.disabled = wAds >= WITHDRAW_REQUIRED_ADS;
+        wAdBtn.textContent = wAds >= WITHDRAW_REQUIRED_ADS
+          ? 'تم إكمال 10 إعلانات للسحب'
+          : `مشاهدة إعلان للسحب (${wAds} / ${WITHDRAW_REQUIRED_ADS})`;
+      }
+
+      const myWithdrawals = state.withdrawals
+        .map((w, idx) => ({ w, idx }))
+        .filter(({ w }) => String(w.user_id || '').trim() === tgUserId);
+      const myWList = document.getElementById('my-withdrawals-list');
+      myWList.innerHTML = myWithdrawals.length
+        ? myWithdrawals.map(({ w, idx }) => {
+            const dispStatus = getWithdrawDisplayStatus(w.status);
+            const pillClass = dispStatus === 'مقبول'
+              ? 'status-approved'
+              : dispStatus === 'مرفوض'
+                ? 'status-rejected'
+                : 'status-pending';
+            const showReplyButton = dispStatus === 'مقبول' && !w.i_recived_sent;
+            return `
+              <div class="withdraw-item">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <div style="font-weight:800; font-size:14px; color:#34d399;">$${Number(w.amount || 0).toFixed(4)}</div>
+                  <span class="status-pill ${pillClass}">${dispStatus}</span>
+                </div>
+                <div class="withdraw-wallet">${w.wallet || '-'}</div>
+                ${showReplyButton
+                  ? `<button type="button" class="btn btn-primary" onclick="submitIRecived(${idx})">إرسال I recived (فتح المجموعة ونسخ الرد)</button>`
+                  : ''}
+              </div>
+            `;
+          }).join('')
+        : '<div class="muted">لا توجد طلبات سحب حتى الآن.</div>';
+
+      const contestCard = document.getElementById('contest-card');
+      contestCard.classList.toggle('hidden', !s.weekly_contest_active);
+      if (s.weekly_contest_active) {
+        document.getElementById('contest-box').textContent =
+          `المسابقة الأسبوعية مفعّلة • نقاطك في المسابقة: ${u.contest_points}`;
+      }
+
+      const histEl = document.getElementById('history-list');
+      histEl.innerHTML = u.history.length
+        ? u.history.map(h => `<div class="list-item"><span>${h.label}</span><span class="muted">${h.time}</span></div>`).join('')
+        : '<div class="muted">لا توجد عمليات بعد.</div>';
+
+      if (isAdmin) {
+        document.getElementById('adm-kpi-users').textContent = String(state.users.length);
+        document.getElementById('adm-kpi-tasks').textContent = String(state.tasks.length);
+        document.getElementById('adm-kpi-withdraws').textContent = String(state.withdrawals.length);
+
+        const jbBinEl = document.getElementById('adm-jb-bin-id');
+        const jbKeyEl = document.getElementById('adm-jb-api-key');
+        if (document.activeElement !== jbBinEl) jbBinEl.value = state.cloud?.bin_id || '';
+        if (document.activeElement !== jbKeyEl) jbKeyEl.value = state.cloud?.api_key || '';
+
+        const maintMsgEl = document.getElementById('adm-maintenance-msg');
+        const cdMinEl = document.getElementById('adm-countdown-minutes');
+        if (document.activeElement !== document.getElementById('adm-bot-enabled')) {
+          document.getElementById('adm-bot-enabled').checked = s.bot_enabled !== false;
+        }
+        if (document.activeElement !== document.getElementById('adm-maintenance-mode')) {
+          document.getElementById('adm-maintenance-mode').checked = Boolean(s.maintenance_mode);
+        }
+        if (document.activeElement !== maintMsgEl) {
+          maintMsgEl.value = s.maintenance_message || '';
+        }
+        if (document.activeElement !== document.getElementById('adm-countdown-enabled')) {
+          document.getElementById('adm-countdown-enabled').checked = Boolean(s.countdown_enabled);
+        }
+        if (document.activeElement !== document.getElementById('adm-countdown-auto-open')) {
+          document.getElementById('adm-countdown-auto-open').checked = Boolean(s.countdown_auto_open);
+        }
+        if (document.activeElement !== cdMinEl) {
+          const remMin = s.countdown_enabled && Number(s.countdown_end_ts) > Math.floor(Date.now() / 1000)
+            ? Math.max(1, Math.ceil((Number(s.countdown_end_ts) - Math.floor(Date.now() / 1000)) / 60))
+            : 60;
+          cdMinEl.value = remMin;
+        }
+
+        document.getElementById('total-users-badge').textContent = `${state.users.length} مستخدم`;
+        document.getElementById('backup-info-text').textContent = state.bot_file.saved_at
+          ? `آخر حفظ (${state.bot_file.file_name}): ${state.bot_file.saved_at} — عدّل ثم اضغط «تحديث».`
+          : 'احفظ بيانات المستخدمين في ملف قبل التعديل، ثم اضغط تحديث لتطبيق التعديلات.';
+
+        const editorEl = document.getElementById('bot-file-editor');
+        if (document.activeElement !== editorEl) {
+          editorEl.value = state.bot_file.content || buildBotFilePayload();
+        }
+
+        const usersListEl = document.getElementById('admin-users-list');
+        usersListEl.innerHTML = state.users.length
+          ? state.users.map(item => `
+              <div class="list-item">
+                <div>
+                  <div style="font-weight:700; font-size:13px;">
+                    ${item.name} ${item.username ? `<span class="muted">(@${item.username})</span>` : ''}
+                  </div>
+                  <div class="muted">ID: ${item.id} • إحالات: ${item.referrals || 0} • الرصيد: $${Number(item.balance || 0).toFixed(4)}</div>
+                </div>
+                <div class="list-actions">
+                  <button class="btn btn-blue" onclick="openEditUser('${item.id}')">تعديل</button>
+                  <button class="btn btn-danger" onclick="removeUserById('${item.id}')">حذف</button>
+                </div>
+              </div>
+            `).join('')
+          : '<div class="muted">لا يوجد مستخدمون مسجلون بعد.</div>';
+
+        document.getElementById('banned-count-badge').textContent = `${state.banned_records.length} محظور`;
+        const bannedListEl = document.getElementById('admin-banned-list');
+        bannedListEl.innerHTML = state.banned_records.length
+          ? state.banned_records.map((b, idx) => `
+              <div class="list-item">
+                <div>
+                  <div style="font-weight:700; font-size:13px;">ID: ${b.id} ${b.username ? `<span class="muted">(@${b.username})</span>` : ''}</div>
+                  <div class="muted">${b.reason || 'تعدد حسابات'} • ${b.device_fingerprint || ''}</div>
+                </div>
+                <div class="list-actions">
+                  <button class="btn btn-primary" onclick="unbanRecord(${idx})">فك الحظر</button>
+                </div>
+              </div>
+            `).join('')
+          : '<div class="muted">لا توجد حسابات محظورة حالياً.</div>';
+
+        const adminsBox = document.getElementById('admin-list-box');
+        adminsBox.innerHTML = state.admins.length
+          ? state.admins.map(aid => `
+              <div class="list-item">
+                <div>
+                  <div style="font-weight:700; font-size:13px;">مشرف — ID: ${aid}</div>
+                  <div class="muted">${FIXED_ADMINS.includes(String(aid)) ? 'مشرف مثبت' : 'مشرف مضاف'}</div>
+                </div>
+                <div class="list-actions">
+                  ${!FIXED_ADMINS.includes(String(aid))
+                    ? `<button class="btn btn-danger" onclick="removeAdminById('${aid}')">إزالة</button>`
+                    : `<span class="badge admin">مثبت</span>`}
+                </div>
+              </div>
+            `).join('')
+          : '<div class="muted">لم تتم إضافة مشرفين إضافيين بعد.</div>';
+
+        const rateFields = [
+          ['adm-mining', s.daily_mining],
+          ['adm-task-reward', s.task_reward],
+          ['adm-daily', s.daily_bonus],
+          ['adm-ref-reward', s.referral_reward],
+          ['adm-min-withdraw', s.min_withdraw],
+          ['adm-ref-pct', s.ref_bonus_pct],
+          ['adm-prizes', s.wheel_prizes.join(', ')],
+          ['adm-unit-val', s.wheel_unit_value],
+          ['adm-ads-spin', s.ads_per_spin],
+          ['adm-max-spins', s.max_spins_day],
+          ['adm-ad-block-id', s.ad_block_id || ''],
+          ['adm-ad-script-url', s.ad_script_url || ''],
+          ['adm-ad-task-count', s.ad_task_ads_required || 3],
+          ['adm-ad-task-reward', s.ad_task_reward ?? 0.002],
+          ['adm-payout-channel', s.payout_channel || '']
+        ];
+        rateFields.forEach(([id, val]) => {
+          const el = document.getElementById(id);
+          if (el && document.activeElement !== el) el.value = val;
+        });
+        document.getElementById('adm-contest-toggle').checked = Boolean(s.weekly_contest_active);
+        document.getElementById('adm-ad-live-toggle').checked = Boolean(s.ad_live_enabled);
+        document.getElementById('adm-ad-task-enabled').checked = Boolean(s.ad_task_enabled);
+
+        const admTasks = document.getElementById('admin-tasks-list');
+        admTasks.innerHTML = '';
+        ['channels', 'bots', 'social'].forEach(cat => {
+          const catTasks = state.tasks.filter(t => (t.category || 'channels') === cat);
+          const sec = document.createElement('div');
+          sec.style.marginBottom = '12px';
+          sec.innerHTML = `<div style="font-weight:800; font-size:13px; color:#34d399; margin-bottom:6px;">${getCategoryLabel(cat)} (${catTasks.length})</div>`;
+
+          if (!catTasks.length) {
+            sec.innerHTML += `<div class="muted" style="margin-bottom:8px;">لا توجد عناصر في هذا القسم.</div>`;
+          } else {
+            catTasks.forEach(t => {
+              const item = document.createElement('div');
+              item.className = 'list-item';
+              item.innerHTML = `
+                <div>
+                  <div style="font-weight:700; font-size:13px;">${t.title}</div>
+                  <div class="muted">${t.required ? 'اشتراك إجباري دائم' : `مهمة عادية ($${t.reward})`} • ${t.url}</div>
+                </div>
+                <div class="list-actions">
+                  <button class="btn btn-danger">حذف</button>
+                </div>
+              `;
+              item.querySelector('button').onclick = async () => {
+                state.tasks = state.tasks.filter(x => x.id !== t.id);
+                state.user.joined_force_ids = state.user.joined_force_ids.filter(id => String(id) !== String(t.id));
+                await saveState(true);
+                await enforceStrictRequiredChannels();
+                render();
+                showToast('تم الحذف');
+              };
+              sec.appendChild(item);
+            });
+          }
+          admTasks.appendChild(sec);
+        });
+
+        const wList = document.getElementById('admin-withdraws-list');
+        wList.innerHTML = state.withdrawals.length
+          ? state.withdrawals.map((w, idx) => {
+              const dispStatus = getWithdrawDisplayStatus(w.status);
+              const isPending = dispStatus === 'قيد المراجعة';
+              const pillClass = dispStatus === 'مقبول'
+                ? 'status-approved'
+                : dispStatus === 'مرفوض'
+                  ? 'status-rejected'
+                  : 'status-pending';
+              return `
+                <div class="withdraw-item">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <div style="font-weight:800; font-size:14px; color:#34d399;">$${Number(w.amount || 0).toFixed(4)}</div>
+                    <span class="status-pill ${pillClass}">${dispStatus}</span>
+                  </div>
+                  <div class="muted">المستخدم: ${w.user_name || 'مستخدم'} (${w.user_id || '-'})</div>
+                  <div class="withdraw-wallet">${w.wallet || '-'}</div>
+                  ${isPending
+                    ? `<div class="withdraw-actions">
+                         <button class="btn btn-primary" onclick="approveWithdrawal(${idx})">قبول</button>
+                         <button class="btn btn-danger" onclick="rejectWithdrawal(${idx})">رفض</button>
+                       </div>`
+                    : ''}
+                </div>
+              `;
+            }).join('')
+          : '<div class="muted">لا توجد طلبات سحب حالياً.</div>';
+      }
+    }
+
+    async function submitIRecived(index) {
+      const item = state.withdrawals[index];
+      if (!item) return;
+      if (getWithdrawDisplayStatus(item.status) !== 'مقبول') {
+        return showToast('الزر متاح فقط بعد أن يصبح الطلب مقبول');
+      }
+      if (item.i_recived_sent) {
+        return showToast('تم استخدام الزر مسبقاً لهذا السحب');
+      }
+
+      navigator.clipboard?.writeText('I recived').catch(() => {});
+      item.i_recived_sent = true;
+      item.i_recived_at = new Date().toISOString();
+      addLog(`تم نسخ I recived وفتح مجموعة السحوبات للرد (${item.discussion_link || WITHDRAW_DISCUSSION_LINK})`);
+      await saveState(true);
+      render();
+      openExternal(item.discussion_link || WITHDRAW_DISCUSSION_LINK);
+      showToast('تم نسخ I recived — ردّ على رسالة الإثبات داخل المجموعة');
+    }
+
+    async function unbanRecord(index) {
+      const rec = state.banned_records[index];
+      if (!rec) return;
+      const targetId = String(rec.id || '').trim();
+      state.banned_records = state.banned_records.filter((_, i) => i !== index);
+      if (state.profiles[targetId]) {
+        state.profiles[targetId].notorios_banned = false;
+        state.profiles[targetId].notorios_ban_reason = '';
+        state.profiles[targetId].notorios_verified = false;
+      }
+      if (targetId === tgUserId) {
+        state.user.notorios_banned = false;
+        state.user.notorios_ban_reason = '';
+        state.user.notorios_verified = false;
+        guardCompletedForSession = false;
+      }
+      await saveState(true);
+      render();
+      showToast('تم فك الحظر عن الحساب');
+    }
+
+    async function approveWithdrawal(index) {
+      const item = state.withdrawals[index];
+      if (!item) return;
+      item.status = 'مقبول';
+      item.i_recived_sent = false;
+      const sent = await sendPayoutProofToChannel(item);
+      state.bot_file.content = buildBotFilePayload();
+      await saveState(true);
+      render();
+      showToast(sent.ok ? 'تم قبول السحب وإرسال دليل الدفع إلى القناة' : `تم قبول السحب (${sent.reason})`);
+    }
+
+    async function rejectWithdrawal(index) {
+      const item = state.withdrawals[index];
+      if (!item) return;
+      item.status = 'مرفوض';
+      state.bot_file.content = buildBotFilePayload();
+      await saveState(true);
+      render();
+      showToast('تم رفض طلب السحب');
+    }
+
+    document.querySelectorAll('.task-cat-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.task-cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeTaskCategory = btn.dataset.taskCat;
+        render();
+      };
+    });
+
+    document.getElementById('btn-save-payout-channel').onclick = async () => {
+      state.settings.payout_channel = String(document.getElementById('adm-payout-channel').value || '').trim();
+      const synced = await saveState(true);
+      render();
+      showToast(synced ? 'تم حفظ ومزامنة قناة السحوبات' : 'تم حفظ قناة السحوبات محلياً');
+    };
+
+    document.getElementById('btn-save-ad-task').onclick = async () => {
+      state.settings.ad_task_enabled = document.getElementById('adm-ad-task-enabled').checked;
+      state.settings.ad_task_ads_required = Math.max(1, Number(document.getElementById('adm-ad-task-count').value || 3));
+      state.settings.ad_task_reward = Math.max(0, Number(document.getElementById('adm-ad-task-reward').value || 0));
+      const synced = await saveState(true);
+      render();
+      showToast(synced ? 'تم حفظ ومزامنة مهمة الإعلانات' : 'تم حفظ مهمة الإعلانات محلياً');
+    };
+
+    document.getElementById('btn-watch-ad-task').onclick = () => {
+      if (!state.settings.ad_live_enabled) return showToast('وضع الإعلانات غير مفعّل');
+      if (state.user.ad_task_completed) return showToast('تم إكمال مهمة الإعلانات مسبقاً');
+      playAdFlow(() => recordLiveAdView('task'));
+    };
+
+    document.getElementById('btn-watch-withdraw-ad').onclick = () => {
+      if (!state.settings.ad_live_enabled) return showToast('وضع الإعلانات غير مفعّل');
+      if (Number(state.user.withdraw_ads_watched || 0) >= WITHDRAW_REQUIRED_ADS) {
+        return showToast('تم إكمال 10 إعلانات للسحب بالفعل');
+      }
+      playAdFlow(() => {
+        recordLiveAdView('withdraw');
+        showToast('تم احتساب إعلان للسحب');
+      });
+    };
+
+    document.getElementById('btn-send-all-balance').onclick = async () => {
+      const amount = Number(document.getElementById('adm-broadcast-amount').value);
+      if (!amount || Number.isNaN(amount) || amount <= 0) {
+        return showToast('أدخل مبلغاً صحيحاً أكبر من 0');
+      }
+
+      syncCurrentUserRecord();
+      if (!state.users.length) {
+        return showToast('لا يوجد مستخدمون مسجلون لإرسال الرصيد لهم');
+      }
+
+      const cleanAmt = Number(amount.toFixed(6));
+      for (const uRec of state.users) {
+        const nextBal = Number((Number(uRec.balance || 0) + cleanAmt).toFixed(6));
+        uRec.balance = nextBal;
+        const uId = String(uRec.id || '').trim();
+        if (uId) {
+          if (state.profiles[uId]) {
+            state.profiles[uId].balance = nextBal;
+            state.profiles[uId].history = state.profiles[uId].history || [];
+            state.profiles[uId].history.unshift({
+              label: `مكافأة جماعية من الإدارة +$${cleanAmt}`,
+              time: new Date().toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit' })
+            });
+            state.profiles[uId].history = state.profiles[uId].history.slice(0, 12);
+          }
+          if (uId === tgUserId) {
+            state.user.balance = nextBal;
+          }
+        }
+      }
+
+      state.bot_file.content = buildBotFilePayload();
+      state.bot_file.saved_at = new Date().toLocaleString('ar-DZ');
+      document.getElementById('adm-broadcast-amount').value = '';
+
+      const synced = await saveState(true);
+      render();
+      showToast(
+        synced
+          ? `تم إرسال $${cleanAmt} لكل المستخدمين (${state.users.length}) ومزامنتها`
+          : `تم إرسال $${cleanAmt} لكل المستخدمين (${state.users.length}) محلياً`
+      );
+    };
+
+    async function hydrateFromCloudRecord(cloud) {
+      if (!cloud || typeof cloud !== 'object') return false;
+      if (cloud.settings && typeof cloud.settings === 'object') {
+        state.settings = { ...state.settings, ...cloud.settings };
+      }
+      if (Array.isArray(cloud.admins)) {
+        state.admins = Array.from(new Set([...FIXED_ADMINS, ...cloud.admins.map(a => String(a).trim()).filter(Boolean)]));
+      } else {
+        state.admins = Array.from(new Set([...FIXED_ADMINS, ...state.admins]));
+      }
+      state.users = mergeCloudUsers(cloud.users, state.users);
+      if (Array.isArray(cloud.banned_records)) {
+        state.banned_records = cloud.banned_records;
+      }
+      if (Array.isArray(cloud.tasks) && cloud.tasks.length) {
+        state.tasks = cloud.tasks.map(t => ({ ...t, required: Boolean(t.required), category: t.category || 'channels' }));
+      }
+      if (Array.isArray(cloud.withdrawals)) state.withdrawals = cloud.withdrawals;
+
+      const myCloudRec = state.users.find(u => String(u.id).trim() === tgUserId);
+      if (myCloudRec) {
+        state.user.balance = Number(myCloudRec.balance ?? state.user.balance ?? 0);
+        state.user.referrals_count = Number(myCloudRec.referrals ?? state.user.referrals_count ?? 0);
+        if (myCloudRec.referred_by) state.user.referred_by = String(myCloudRec.referred_by);
+        if (myCloudRec.pending_referral_by && !state.user.pending_referral_by && !state.user.referred_by) {
+          state.user.pending_referral_by = String(myCloudRec.pending_referral_by);
+        }
+        if (myCloudRec.referral_credited) state.user.referral_credited = true;
+        if (myCloudRec.notorios_verified) state.user.notorios_verified = true;
+        if (myCloudRec.device_fingerprint) state.user.device_fingerprint = String(myCloudRec.device_fingerprint);
+      }
+
+      const myBan = state.banned_records.find(b => String(b.id || '').trim() === tgUserId);
+      if (myBan && !isCurrentUserAdmin()) {
+        state.user.notorios_banned = true;
+        state.user.notorios_ban_reason = myBan.reason || 'رصد حساب متعدد';
+      }
+
+      state.profiles[tgUserId] = state.user;
+      render();
+      return true;
+    }
+
+    document.getElementById('btn-save-jsonbin').onclick = async () => {
+      state.cloud.bin_id = cleanCredential(document.getElementById('adm-jb-bin-id').value) || cleanCredential(JSONBIN_DEFAULT_BIN_ID);
+      state.cloud.api_key = cleanCredential(document.getElementById('adm-jb-api-key').value) || cleanCredential(JSONBIN_DEFAULT_API_KEY);
+      const ok = await saveState(true);
+      render();
+      showToast(ok ? 'تم حفظ الإعدادات ومزامنة البيانات مع JSONBin' : 'تعذّر الاتصال بـ JSONBin، تحقق من Bin ID و API Key');
+    };
+
+    document.getElementById('btn-pull-jsonbin').onclick = async () => {
+      state.cloud.bin_id = cleanCredential(document.getElementById('adm-jb-bin-id').value) || cleanCredential(JSONBIN_DEFAULT_BIN_ID);
+      state.cloud.api_key = cleanCredential(document.getElementById('adm-jb-api-key').value) || cleanCredential(JSONBIN_DEFAULT_API_KEY);
+      const cloud = await fetchCloudState();
+      const loaded = await hydrateFromCloudRecord(cloud);
+      if (loaded) saveState(false);
+      await enforceStrictRequiredChannels();
+      showToast(loaded ? 'تم سحب وتحديث البيانات من JSONBin' : 'تعذّر قراءة البيانات من JSONBin');
+    };
+
+    function applyImportedData(parsed) {
+      const importedUsers = Array.isArray(parsed) ? parsed : parsed.users;
+      if (!Array.isArray(importedUsers)) {
+        return showToast('تنسيق ملف البيانات غير صحيح');
+      }
+
+      const uniqueMap = new Map();
+      for (const u of importedUsers) {
+        const cleanId = String(u.id || '').trim() || String(Date.now() + Math.random());
+        uniqueMap.set(cleanId, {
+          id: cleanId,
+          name: String(u.name || 'مستخدم'),
+          username: String(u.username || '').replace(/^@+/, '').toLowerCase(),
+          referrals: Math.max(0, Number(u.referrals || 0)),
+          balance: Math.max(0, Number(u.balance || 0)),
+          referred_by: String(u.referred_by || ''),
+          pending_referral_by: String(u.pending_referral_by || ''),
+          referral_credited: Boolean(u.referral_credited),
+          device_fingerprint: String(u.device_fingerprint || ''),
+          client_signature: String(u.client_signature || ''),
+          network_signature: String(u.network_signature || ''),
+          notorios_verified: Boolean(u.notorios_verified)
+        });
+      }
+      state.users = Array.from(uniqueMap.values());
+
+      if (Array.isArray(parsed.banned_records)) {
+        state.banned_records = parsed.banned_records;
+      }
+      if (Array.isArray(parsed.withdrawals)) {
+        state.withdrawals = parsed.withdrawals;
+      }
+
+      const myRec = state.users.find(u => String(u.id).trim() === tgUserId);
+      if (myRec) {
+        state.user.balance = Number(myRec.balance || 0);
+        state.user.referrals_count = Number(myRec.referrals || 0);
+      }
+
+      state.bot_file.content = buildBotFilePayload();
+      state.bot_file.saved_at = new Date().toLocaleString('ar-DZ');
+      saveState();
+      render();
+      showToast('تم تحديث وتطبيق بيانات المستخدمين');
+    }
+
+    document.getElementById('btn-save-bot-file').onclick = () => {
+      state.bot_file.content = buildBotFilePayload();
+      state.bot_file.saved_at = new Date().toLocaleString('ar-DZ');
+      document.getElementById('bot-file-editor').value = state.bot_file.content;
+      saveState();
+      render();
+      showToast('تم حفظ البيانات في الملف');
+    };
+
+    document.getElementById('btn-update-bot-data').onclick = () => {
+      const rawText = document.getElementById('bot-file-editor').value.trim();
+      if (!rawText) {
+        state.bot_file.content = buildBotFilePayload();
+        state.bot_file.saved_at = new Date().toLocaleString('ar-DZ');
+        saveState();
+        render();
+        return showToast('تم تحديث ملف البيانات');
+      }
+      try {
+        const parsed = JSON.parse(rawText);
+        applyImportedData(parsed);
+      } catch {
+        showToast('خطأ في صياغة JSON داخل المحرر');
+      }
+    };
+
+    function openEditUser(id) {
+      const target = state.users.find(u => String(u.id).trim() === String(id).trim());
+      if (!target) return;
+      document.getElementById('edit-user-card').classList.remove('hidden');
+      document.getElementById('usr-edit-id').value = target.id;
+      document.getElementById('usr-edit-name').value = target.name || '';
+      document.getElementById('usr-edit-refs').value = target.referrals ?? 0;
+      document.getElementById('usr-edit-balance').value = target.balance ?? 0;
+    }
+
+    document.getElementById('btn-cancel-user-edit').onclick = () => {
+      document.getElementById('edit-user-card').classList.add('hidden');
+    };
+
+    document.getElementById('btn-save-user-edit').onclick = () => {
+      const id = String(document.getElementById('usr-edit-id').value).trim();
+      const target = state.users.find(u => String(u.id).trim() === id);
+      if (!target) return;
+
+      target.name = document.getElementById('usr-edit-name').value.trim() || target.name;
+      target.referrals = Math.max(0, Number(document.getElementById('usr-edit-refs').value || 0));
+      target.balance = Math.max(0, Number(document.getElementById('usr-edit-balance').value || 0));
+
+      if (String(target.id).trim() === tgUserId) {
+        state.user.referrals_count = target.referrals;
+        state.user.balance = target.balance;
+      } else if (state.profiles[id]) {
+        state.profiles[id].referrals_count = target.referrals;
+        state.profiles[id].balance = target.balance;
+      }
+
+      state.bot_file.content = buildBotFilePayload();
+      state.bot_file.saved_at = new Date().toLocaleString('ar-DZ');
+      document.getElementById('edit-user-card').classList.add('hidden');
+      saveState();
+      render();
+      showToast('تم حفظ وتحديث تعديل المستخدم');
+    };
+
+    document.getElementById('btn-export-users').onclick = () => {
+      const content = buildBotFilePayload();
+      state.bot_file.content = content;
+      state.bot_file.saved_at = new Date().toLocaleString('ar-DZ');
+
+      const blob = new Blob([content], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'users_data.json';
+      a.click();
+      URL.revokeObjectURL(url);
+
+      saveState();
+      render();
+      showToast('تم حفظ وتنزيل ملف users_data.json');
+    };
+
+    document.getElementById('btn-trigger-import').onclick = () => {
+      document.getElementById('import-users-file').click();
+    };
+
+    document.getElementById('import-users-file').onchange = (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          applyImportedData(parsed);
+        } catch {
+          showToast('تعذّر قراءة ملف JSON، تحقق من صياغته');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    };
+
+    document.getElementById('btn-save-system').onclick = async () => {
+      const botEnabled = document.getElementById('adm-bot-enabled').checked;
+      const maintMode = document.getElementById('adm-maintenance-mode').checked;
+      const maintMsg = document.getElementById('adm-maintenance-msg').value.trim();
+      const cdEnabled = document.getElementById('adm-countdown-enabled').checked;
+      const cdMinutes = Math.max(1, Number(document.getElementById('adm-countdown-minutes').value || 60));
+      const cdAutoOpen = document.getElementById('adm-countdown-auto-open').checked;
+
+      state.settings.bot_enabled = botEnabled;
+      state.settings.maintenance_mode = maintMode;
+      state.settings.maintenance_message = maintMsg || defaultState.settings.maintenance_message;
+      state.settings.countdown_enabled = cdEnabled;
+      state.settings.countdown_auto_open = cdAutoOpen;
+      state.settings.countdown_end_ts = cdEnabled
+        ? Math.floor(Date.now() / 1000) + cdMinutes * 60
+        : 0;
+
+      const synced = await saveState(true);
+      render();
+      showToast(synced ? 'تم حفظ ومزامنة حالة التشغيل والصيانة' : 'تم الحفظ محلياً، تحقق من اتصال JSONBin');
+    };
+
+    function removeAdminById(id) {
+      const cleanId = String(id).trim();
+      if (FIXED_ADMINS.includes(cleanId)) return;
+      state.admins = state.admins.filter(a => String(a).trim() !== cleanId);
+      saveState();
+      render();
+      showToast('تمت إزالة المشرف');
+    }
+
+    function removeUserById(id) {
+      const cleanId = String(id).trim();
+      state.users = state.users.filter(u => String(u.id).trim() !== cleanId);
+      state.bot_file.content = buildBotFilePayload();
+      saveState();
+      render();
+      showToast('تم حذف المستخدم');
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      };
+    });
+
+    document.querySelectorAll('.subtab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.subtab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.subpanel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.sub).classList.add('active');
+      };
+    });
+
+    document.getElementById('btn-add-user').onclick = () => {
+      const name = document.getElementById('usr-add-name').value.trim();
+      const username = document.getElementById('usr-add-username').value.trim().replace(/^@+/, '').toLowerCase();
+      const referrals = Math.max(0, Number(document.getElementById('usr-add-refs').value || 0));
+      const balance = Math.max(0, Number(document.getElementById('usr-add-balance').value || 0));
+
+      if (!name) return showToast('أدخل اسم المستخدم أولاً');
+
+      const existingByUsername = username
+        ? state.users.find(u => String(u.username || '').trim().toLowerCase() === username)
+        : null;
+
+      if (existingByUsername) {
+        existingByUsername.name = name;
+        existingByUsername.referrals = referrals;
+        existingByUsername.balance = balance;
+        if (String(existingByUsername.id).trim() === tgUserId) {
+          state.user.referrals_count = referrals;
+          state.user.balance = balance;
+        } else if (state.profiles[existingByUsername.id]) {
+          state.profiles[existingByUsername.id].referrals_count = referrals;
+          state.profiles[existingByUsername.id].balance = balance;
+        }
+        state.bot_file.content = buildBotFilePayload();
+        saveState();
+        render();
+        return showToast('المستخدم موجود مسبقاً، تم تحديث بياناته دون زيادة العدد');
+      }
+
+      state.users.unshift({
+        id: String(Date.now()),
+        name,
+        username,
+        referrals,
+        balance,
+        referred_by: '',
+        pending_referral_by: '',
+        referral_credited: false,
+        device_fingerprint: '',
+        client_signature: '',
+        network_signature: '',
+        notorios_verified: false
+      });
+
+      state.bot_file.content = buildBotFilePayload();
+      document.getElementById('usr-add-name').value = '';
+      document.getElementById('usr-add-username').value = '';
+      document.getElementById('usr-add-refs').value = '0';
+      document.getElementById('usr-add-balance').value = '0';
+
+      saveState();
+      render();
+      showToast('تمت إضافة المستخدم بنجاح');
+    };
+
+    document.getElementById('btn-add-admin').onclick = () => {
+      const newId = String(document.getElementById('adm-new-id').value || '').trim();
+      if (!newId) return showToast('أدخل معرّف Telegram ID');
+      if (state.admins.some(a => String(a).trim() === newId)) return showToast('هذا المعرّف مضاف كمشرف بالفعل');
+
+      state.admins.push(newId);
+      document.getElementById('adm-new-id').value = '';
+      saveState();
+      render();
+      showToast(`تمت إضافة المشرف (${newId})`);
+    };
+
+    document.getElementById('btn-verify-gate').onclick = async () => {
+      const ok = await enforceStrictRequiredChannels();
+      if (ok) {
+        render();
+        showToast('تم التحقق من اشتراكك في القنوات الإجبارية');
+      } else {
+        showToast('يجب الاشتراك في جميع القنوات المطلوبة وعدم مغادرتها للدخول');
+      }
+    };
+
+    document.getElementById('btn-daily').onclick = () => {
+      const now = Math.floor(Date.now() / 1000);
+      if (now - Number(state.user.last_daily_ts || 0) < 86400) {
+        return showToast('لقد استلمت المكافأة اليومية بالفعل');
+      }
+      const bonus = Number(state.settings.daily_bonus);
+      state.user.balance = Number((state.user.balance + bonus).toFixed(6));
+      state.user.last_daily_ts = now;
+      addLog(`مكافأة دخول يومية +$${bonus}`);
+      saveState();
+      render();
+      showToast(`تمت إضافة $${bonus}`);
+    };
+
+    document.getElementById('btn-watch-ad').onclick = () => {
+      const maxSpins = Number(state.settings.max_spins_day);
+      if (state.user.spins_today >= maxSpins) {
+        return showToast(`وصلت للحد الأقصى (${maxSpins} لفات يومياً)`);
+      }
+      playAdFlow(() => {
+        state.user.ads_today += 1;
+        if (state.settings.ad_live_enabled && state.user.pending_referral_by && !state.user.referral_credited) {
+          state.user.ref_ads_watched = Number(state.user.ref_ads_watched || 0) + 1;
+        }
+        const refDone = evaluateReferralQualification();
+        if (refDone) showToast('تم إكمال 5 إعلانات واحتساب الإحالة بنجاح!');
+        saveState();
+        render();
+        showToast('تم تسجيل مشاهدة الإعلان');
+      });
+    };
+
+    document.getElementById('btn-spin').onclick = () => {
+      const adsNeed = Number(state.settings.ads_per_spin);
+      const maxSpins = Number(state.settings.max_spins_day);
+      if (isSpinning || state.user.ads_today < adsNeed || state.user.spins_today >= maxSpins) return;
+
+      isSpinning = true;
+      document.getElementById('btn-spin').disabled = true;
+
+      const prizes = state.settings.wheel_prizes;
+      const count = prizes.length;
+      const sliceDeg = 360 / count;
+      const idx = Math.floor(Math.random() * count);
+      const pts = Number(prizes[idx] || 0);
+
+      const targetCenterDeg = idx * sliceDeg + sliceDeg / 2;
+      const desiredOffset = (360 - targetCenterDeg) % 360;
+      const currentMod = currentWheelDeg % 360;
+      const delta = (desiredOffset - currentMod + 360) % 360;
+      currentWheelDeg += 360 * 5 + delta;
+
+      const disc = document.getElementById('wheel-disc');
+      disc.style.transform = `rotate(${currentWheelDeg}deg)`;
+
+      setTimeout(() => {
+        state.user.wheel_points += pts;
+        if (state.settings.weekly_contest_active) {
+          state.user.contest_points += pts;
+        }
+        state.user.ads_today = 0;
+        state.user.spins_today += 1;
+        addLog(`عجلة الحظ: +${pts} نقطة`);
+        document.getElementById('wheel-result').textContent = `النتيجة: ${pts} نقطة أضيفت لنقاط العجلة`;
+        isSpinning = false;
+        saveState();
+        render();
+        showToast(pts > 0 ? `ربحت ${pts} نقطة` : 'حظ أوفر (0 نقطة)');
+      }, 3250);
+    };
+
+    document.getElementById('btn-convert-points').onclick = convertWheelPointsToBalance;
+    document.getElementById('btn-wallet-convert-points').onclick = convertWheelPointsToBalance;
+
+    document.getElementById('btn-copy-ref').onclick = () => {
+      const link = document.getElementById('ref-link').value;
+      navigator.clipboard?.writeText(link);
+      showToast('تم نسخ رابط الإحالة');
+    };
+
+    document.getElementById('btn-withdraw').onclick = () => {
+      const wallet = document.getElementById('withdraw-wallet').value.trim();
+      const minW = Number(state.settings.min_withdraw);
+      if (!wallet) return showToast('أدخل عنوان عملة GRAM أو Binance ID أولاً');
+      if (!isValidGramOrBinanceId(wallet)) {
+        return showToast('أدخل عنوان GRAM صحيحاً أو Binance ID رقمياً صحيحاً');
+      }
+      if (state.settings.ad_live_enabled && Number(state.user.withdraw_ads_watched || 0) < WITHDRAW_REQUIRED_ADS) {
+        return showToast(`يجب مشاهدة ${WITHDRAW_REQUIRED_ADS} إعلانات قبل السحب`);
+      }
+      if (state.user.balance < minW) return showToast(`الحد الأدنى للسحب $${minW}`);
+
+      const amount = Number(state.user.balance.toFixed(6));
+      state.user.balance = 0;
+      state.user.withdraw_ads_watched = 0;
+      state.withdrawals.unshift({
+        amount,
+        wallet,
+        status: 'قيد المراجعة',
+        user_id: tgUserId,
+        user_name: currentTgUser?.first_name || 'مستخدم',
+        discussion_chat_id: WITHDRAW_DISCUSSION_CHAT_ID,
+        discussion_link: WITHDRAW_DISCUSSION_LINK,
+        i_recived_sent: false
+      });
+      state.bot_file.content = buildBotFilePayload();
+      addLog(`طلب سحب $${amount} (${wallet}) — قيد المراجعة`);
+      document.getElementById('withdraw-wallet').value = '';
+      saveState();
+      render();
+      showToast(`تم تسجيل طلب السحب بقيمة $${amount} (قيد المراجعة)`);
+    };
+
+    document.getElementById('btn-save-rates').onclick = () => {
+      state.settings.daily_mining = Number(document.getElementById('adm-mining').value);
+      state.settings.task_reward = Number(document.getElementById('adm-task-reward').value);
+      state.settings.daily_bonus = Number(document.getElementById('adm-daily').value);
+      state.settings.referral_reward = Number(document.getElementById('adm-ref-reward').value);
+      state.settings.min_withdraw = Number(document.getElementById('adm-min-withdraw').value);
+      state.settings.ref_bonus_pct = Number(document.getElementById('adm-ref-pct').value);
+      saveState();
+      render();
+      showToast('تم حفظ إعدادات الأرباح');
+    };
+
+    document.getElementById('btn-add-task').onclick = async () => {
+      const title = document.getElementById('adm-task-title').value.trim();
+      const url = document.getElementById('adm-task-url').value.trim();
+      const customReward = Number(document.getElementById('adm-task-single-reward').value);
+      const required = document.getElementById('adm-task-force').checked;
+      const category = document.getElementById('adm-task-category').value || 'channels';
+
+      if (!title || !url) return showToast('أدخل اسم المهمة والرابط');
+
+      state.tasks.push({
+        id: Date.now(),
+        title,
+        url,
+        category,
+        required: Boolean(required),
+        reward: required ? 0 : (customReward > 0 ? customReward : Number(state.settings.task_reward))
+      });
+
+      document.getElementById('adm-task-title').value = '';
+      document.getElementById('adm-task-url').value = '';
+      document.getElementById('adm-task-single-reward').value = '';
+      document.getElementById('adm-task-force').checked = false;
+      const synced = await saveState(true);
+      await enforceStrictRequiredChannels();
+      render();
+      showToast(
+        required
+          ? (synced ? 'تمت إضافة قناة الاشتراك الإجباري الدائم وحفظها سحابياً' : 'تمت إضافة القناة محلياً، تحقق من اتصال JSONBin')
+          : `تمت إضافة المهمة في قسم ${getCategoryLabel(category)}`
+      );
+    };
+
+    document.getElementById('btn-save-wheel-contest').onclick = () => {
+      const parsed = document.getElementById('adm-prizes').value
+        .split(',').map(x => Number(x.trim())).filter(x => !Number.isNaN(x));
+      if (parsed.length) state.settings.wheel_prizes = parsed;
+      const uVal = Number(document.getElementById('adm-unit-val').value);
+      if (uVal > 0) state.settings.wheel_unit_value = uVal;
+      state.settings.ads_per_spin = Math.max(1, Number(document.getElementById('adm-ads-spin').value || 3));
+      state.settings.max_spins_day = Math.max(1, Number(document.getElementById('adm-max-spins').value || 5));
+      state.settings.weekly_contest_active = document.getElementById('adm-contest-toggle').checked;
+      saveState();
+      render();
+      showToast('تم حفظ إعدادات العجلة والمسابقة');
+    };
+
+    document.getElementById('btn-save-ads').onclick = async () => {
+      state.settings.ad_block_id = document.getElementById('adm-ad-block-id').value.trim();
+      state.settings.ad_script_url = document.getElementById('adm-ad-script-url').value.trim();
+      state.settings.ad_live_enabled = document.getElementById('adm-ad-live-toggle').checked;
+      const synced = await saveState(true);
+      render();
+      showToast(synced ? 'تم حفظ ومزامنة إعدادات الإعلانات' : 'تم حفظ إعدادات الإعلانات محلياً');
+    };
+
+    document.getElementById('btn-test-ad').onclick = () => {
+      playAdFlow(() => {
+        recordLiveAdView('general');
+        showToast('اختبار الإعلان ناجح');
+      });
+    };
+
+    document.addEventListener('visibilitychange', async () => {
+      if (document.visibilityState === 'visible') {
+        await enforceStrictRequiredChannels();
+      }
+    });
+
+    async function initApp() {
+      try {
+        render();
+      } catch (e) {}
+
+      const safetyTimer = setTimeout(() => {
+        try {
+          document.getElementById('verify-guard-gate')?.classList.add('hidden');
+          document.getElementById('force-join-gate')?.classList.add('hidden');
+          render();
+        } catch (_) {}
+      }, 2500);
+
+      try {
+        const referralApplied = applyReferralFromStart();
+        syncCurrentUserRecord();
+        saveState(false);
+
+        const cloud = await fetchCloudState();
+        if (cloud) {
+          await hydrateFromCloudRecord(cloud);
+          applyReferralFromStart();
+          syncCurrentUserRecord();
+          saveState(false);
+        }
+
+        if (referralApplied) {
+          pushCloudState().catch(() => {});
+        }
+
+        await runVerificationGuard();
+        await enforceStrictRequiredChannels();
+        render();
+      } catch (e) {
+        try {
+          document.getElementById('verify-guard-gate')?.classList.add('hidden');
+          document.getElementById('force-join-gate')?.classList.add('hidden');
+          render();
+        } catch (_) {}
+      } finally {
+        clearTimeout(safetyTimer);
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
+tate.settings.ad_script_url = document.getElementById('adm-ad-script-url').value.trim();
+      state.settings.ad_live_enabled = document.getElementById('adm-ad-live-toggle').checked;
+      const synced = await saveState(true);
+      render();
+      showToast(synced ? 'تم حفظ ومزامنة إعدادات الإعلانات' : 'تم حفظ إعدادات الإعلانات محلياً');
+    };
+
+    document.getElementById('btn-test-ad').onclick = () => {
+      playAdFlow(() => {
+        recordLiveAdView('general');
+        showToast('اختبار الإعلان ناجح');
+      });
+    };
+
+    document.addEventListener('visibilitychange', async () => {
+      if (document.visibilityState === 'visible') {
+        await enforceStrictRequiredChannels();
+      }
+    });
+
+    async function initApp() {
+      try {
+        render();
+      } catch (e) {}
+
+      const safetyTimer = setTimeout(() => {
+        try {
+          document.getElementById('verify-guard-gate')?.classList.add('hidden');
+          document.getElementById('force-join-gate')?.classList.add('hidden');
+          render();
+        } catch (_) {}
+      }, 2500);
+
+      try {
+        const referralApplied = applyReferralFromStart();
+        syncCurrentUserRecord();
+        saveState(false);
+
+        const cloud = await fetchCloudState();
+        if (cloud) {
+          await hydrateFromCloudRecord(cloud);
+          applyReferralFromStart();
+          syncCurrentUserRecord();
+          saveState(false);
+        }
+
+        if (referralApplied) {
+          pushCloudState().catch(() => {});
+        }
+
+        await runVerificationGuard();
+        await enforceStrictRequiredChannels();
+        render();
+      } catch (e) {
+        try {
+          document.getElementById('verify-guard-gate')?.classList.add('hidden');
+          document.getElementById('force-join-gate')?.classList.add('hidden');
+          render();
+        } catch (_) {}
+      } finally {
+        clearTimeout(safetyTimer);
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
