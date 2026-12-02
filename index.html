@@ -347,7 +347,7 @@
       margin-bottom: 12px;
     }
 
-    input[type="text"], input[type="number"], textarea.file-editor {
+    input[type="text"], input[type="number"], select, textarea.file-editor {
       width: 100%;
       padding: 11px 12px;
       border-radius: 10px;
@@ -364,7 +364,7 @@
       text-align: left;
       resize: vertical;
     }
-    input:focus, textarea.file-editor:focus { outline: none; border-color: var(--primary); }
+    input:focus, select:focus, textarea.file-editor:focus { outline: none; border-color: var(--primary); }
 
     label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
 
@@ -511,6 +511,52 @@
     }
     .subpanel { display: none; }
     .subpanel.active { display: block; animation: fadeIn 0.2s ease; }
+
+    .task-category-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .task-cat-btn {
+      padding: 9px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .task-cat-btn.active {
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    .status-pending {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+    .status-received {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+    .status-rejected {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
 
     .toast {
       position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-80px);
@@ -661,10 +707,17 @@
 
       <div class="card">
         <div class="card-head">
-          <h3 class="card-title">مهام القنوات والروابط</h3>
+          <h3 class="card-title">المهام</h3>
           <span id="tasks-count-badge" class="badge">0 مهام</span>
         </div>
-        <div class="muted" style="margin-bottom:12px;">نفّذ المهمة واحصل على المكافأة مباشرة في رصيدك.</div>
+        <div class="muted" style="margin-bottom:10px;">اختر القسم المناسب ونفّذ المهمة للحصول على المكافأة مباشرة في رصيدك.</div>
+
+        <div class="task-category-tabs">
+          <button type="button" class="task-cat-btn active" data-task-cat="channels">القنوات</button>
+          <button type="button" class="task-cat-btn" data-task-cat="bots">البوتات</button>
+          <button type="button" class="task-cat-btn" data-task-cat="social">مواقع التواصل</button>
+        </div>
+
         <div id="tasks-list"></div>
       </div>
     </section>
@@ -761,6 +814,14 @@
           <input id="withdraw-wallet" type="text" placeholder="مثال: UQ... (عنوان GRAM) أو 123456789 (Binance ID)" />
         </label>
         <button id="btn-withdraw" class="btn btn-primary">إرسال طلب السحب</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title">طلبات السحب الخاصة بي</h3>
+          <span class="badge">متابعة السحب</span>
+        </div>
+        <div id="my-withdrawals-list" class="muted">لا توجد طلبات سحب حتى الآن.</div>
       </div>
 
       <div id="contest-card" class="card hidden">
@@ -1024,7 +1085,15 @@
 
         <hr style="border:none; border-top:1px solid var(--border); margin-bottom:14px;" />
 
-        <h3 class="card-title" style="margin-bottom:12px;">إضافة قناة أو مهمة</h3>
+        <h3 class="card-title" style="margin-bottom:12px;">إضافة مهمة حسب القسم</h3>
+        <label>
+          قسم المهمة:
+          <select id="adm-task-category">
+            <option value="channels">قسم القنوات</option>
+            <option value="bots">قسم البوتات</option>
+            <option value="social">قسم مواقع التواصل</option>
+          </select>
+        </label>
         <label>اسم القناة / المهمة: <input id="adm-task-title" type="text" placeholder="مثال: قناة التحديثات" /></label>
         <label>معرّف القناة (@channel) أو رابطها: <input id="adm-task-url" type="text" placeholder="https://t.me/channel أو @channel" /></label>
         <label>مكافأة المهمة العادية ($): <input id="adm-task-single-reward" type="number" step="0.0001" placeholder="0.001" /></label>
@@ -1113,12 +1182,17 @@
     const BOT_TOKEN = '8840134332:AAFz1nWw8usvfp6BELrt4WvCdpotZ_Sec4I';
     const BOT_USERNAME = 'Mii_ni_bot';
 
+    const WITHDRAW_DISCUSSION_CHAT_ID = '3696863736';
+    const WITHDRAW_DISCUSSION_LINK = 'https://t.me/proooooovvve';
+
     const JSONBIN_DEFAULT_BIN_ID = '6b0deb809ae09061bb8d1b78';
     const JSONBIN_DEFAULT_API_KEY = '$2a$10$vOqJKFpimQf7J4fkoJL3SuRrVAYwXS9FpswuBlZub9Twj9xJOOlQe';
     const JSONBIN_API_BASE = 'https://api.jsonbin.io/v3/b';
 
     const REFERRAL_REQUIRED_ADS = 5;
     const WITHDRAW_REQUIRED_ADS = 10;
+
+    let activeTaskCategory = 'channels';
 
     function cleanCredential(val) {
       return String(val || '').trim().replace(/^['"]+|['"]+$/g, '').trim();
@@ -1291,7 +1365,7 @@
       profiles: {},
       user: createEmptyProfile(),
       tasks: [
-        { id: 1, title: 'اشترك في قناة التحديثات', url: 'https://t.me/telegram', reward: 0.001, required: false }
+        { id: 1, title: 'اشترك في قناة التحديثات', url: 'https://t.me/telegram', reward: 0.001, required: false, category: 'channels' }
       ],
       withdrawals: []
     };
@@ -1313,7 +1387,9 @@
       users: Array.isArray(rawSaved.users) ? rawSaved.users : [],
       banned_records: Array.isArray(rawSaved.banned_records) ? rawSaved.banned_records : [],
       profiles: (rawSaved.profiles && typeof rawSaved.profiles === 'object') ? rawSaved.profiles : {},
-      tasks: Array.isArray(rawSaved.tasks) && rawSaved.tasks.length ? rawSaved.tasks : defaultState.tasks,
+      tasks: Array.isArray(rawSaved.tasks) && rawSaved.tasks.length
+        ? rawSaved.tasks.map(t => ({ ...t, category: t.category || 'channels' }))
+        : defaultState.tasks,
       withdrawals: Array.isArray(rawSaved.withdrawals) ? rawSaved.withdrawals : []
     };
 
@@ -2021,6 +2097,14 @@
       return '';
     }
 
+    function resolveDiscussionChatId() {
+      const raw = String(WITHDRAW_DISCUSSION_CHAT_ID || '').trim();
+      if (!raw) return '';
+      if (/^-100\d+$/.test(raw)) return raw;
+      if (/^\d+$/.test(raw)) return `-100${raw}`;
+      return raw;
+    }
+
     async function sendPayoutProofToChannel(withdrawalItem) {
       const rawChannel = String(state.settings.payout_channel || '').trim();
       const chatId = extractChatId(rawChannel);
@@ -2036,7 +2120,7 @@
         `• *المبلغ:* $${Number(withdrawalItem.amount || 0).toFixed(4)}`,
         `• *GRAM / Binance ID:* \`${withdrawalItem.wallet || '-'}\``,
         `• *المستخدم:* ${withdrawalItem.user_name || 'مستخدم'} (\`${withdrawalItem.user_id || '-'}\`)`,
-        `• *الحالة:* مقبول ومُرسل`
+        `• *الحالة:* تم الاستلام`
       ].join('\n');
 
       try {
@@ -2051,9 +2135,40 @@
         });
         const data = await res.json();
         if (data?.ok) {
-          return { ok: true };
+          return { ok: true, message_id: data?.result?.message_id || null };
         }
         return { ok: false, reason: data?.description || 'تعذّر إرسال الدليل إلى القناة' };
+      } catch {
+        return { ok: false, reason: 'فشل الاتصال بواجهة تليجرام' };
+      }
+    }
+
+    async function sendIRecivedReplyToDiscussion(withdrawalItem) {
+      const chatId = resolveDiscussionChatId();
+      if (!chatId || !BOT_TOKEN) {
+        return { ok: false, reason: 'تعذّر تحديد مجموعة النقاش أو توكن البوت' };
+      }
+
+      const payload = {
+        chat_id: chatId,
+        text: 'I recived'
+      };
+      const replyTargetId = Number(withdrawalItem?.discussion_message_id || withdrawalItem?.proof_message_id || 0);
+      if (replyTargetId > 0) {
+        payload.reply_to_message_id = replyTargetId;
+      }
+
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data?.ok) {
+          return { ok: true };
+        }
+        return { ok: false, reason: data?.description || 'تعذّر إرسال التعليق إلى المجموعة' };
       } catch {
         return { ok: false, reason: 'فشل الاتصال بواجهة تليجرام' };
       }
@@ -2264,6 +2379,18 @@
       return `${h}:${m}:${r}`;
     }
 
+    function getCategoryLabel(cat) {
+      if (cat === 'bots') return 'البوتات';
+      if (cat === 'social') return 'مواقع التواصل';
+      return 'القنوات';
+    }
+
+    function getWithdrawDisplayStatus(rawStatus) {
+      if (rawStatus === 'مقبول' || rawStatus === 'تم الاستلام') return 'تم الاستلام';
+      if (rawStatus === 'مرفوض') return 'مرفوض';
+      return 'قيد المراجعة';
+    }
+
     let miningInterval = null;
 
     function render() {
@@ -2377,11 +2504,14 @@
       }
 
       const normalTasks = state.tasks.filter(t => !t.required);
-      document.getElementById('tasks-count-badge').textContent = `${normalTasks.length} مهام`;
+      const filteredTasks = normalTasks.filter(t => (t.category || 'channels') === activeTaskCategory);
+      document.getElementById('tasks-count-badge').textContent = `${filteredTasks.length} مهام`;
       const tasksList = document.getElementById('tasks-list');
-      tasksList.innerHTML = normalTasks.length ? '' : '<div class="muted">لا توجد مهام عادية متاحة حالياً.</div>';
+      tasksList.innerHTML = filteredTasks.length
+        ? ''
+        : `<div class="muted">لا توجد مهام في قسم ${getCategoryLabel(activeTaskCategory)} حالياً.</div>`;
 
-      normalTasks.forEach(task => {
+      filteredTasks.forEach(task => {
         const done = u.completed_tasks.includes(task.id);
         const row = document.createElement('div');
         row.className = 'list-item';
@@ -2399,7 +2529,7 @@
             openExternal(task.url);
             u.completed_tasks.push(task.id);
             u.balance = Number((u.balance + Number(task.reward)).toFixed(6));
-            addLog(`مهمة: ${task.title} (+$${task.reward})`);
+            addLog(`مهمة (${getCategoryLabel(task.category || 'channels')}): ${task.title} (+$${task.reward})`);
             saveState();
             render();
             showToast(`تمت إضافة $${task.reward}`);
@@ -2456,6 +2586,37 @@
           ? 'تم إكمال 10 إعلانات للسحب'
           : `مشاهدة إعلان للسحب (${wAds} / ${WITHDRAW_REQUIRED_ADS})`;
       }
+
+      const myWithdrawals = state.withdrawals
+        .map((w, idx) => ({ w, idx }))
+        .filter(({ w }) => String(w.user_id || '').trim() === tgUserId);
+      const myWList = document.getElementById('my-withdrawals-list');
+      myWList.innerHTML = myWithdrawals.length
+        ? myWithdrawals.map(({ w, idx }) => {
+            const dispStatus = getWithdrawDisplayStatus(w.status);
+            const pillClass = dispStatus === 'تم الاستلام'
+              ? 'status-received'
+              : dispStatus === 'مرفوض'
+                ? 'status-rejected'
+                : 'status-pending';
+            const canComment = dispStatus === 'تم الاستلام';
+            const alreadySent = Boolean(w.i_recived_sent);
+            return `
+              <div class="withdraw-item">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <div style="font-weight:800; font-size:14px; color:#34d399;">$${Number(w.amount || 0).toFixed(4)}</div>
+                  <span class="status-pill ${pillClass}">${dispStatus}</span>
+                </div>
+                <div class="withdraw-wallet">${w.wallet || '-'}</div>
+                ${canComment
+                  ? `<button class="btn ${alreadySent ? 'btn-ghost' : 'btn-primary'}" onclick="submitIRecived(${idx})" ${alreadySent ? 'disabled' : ''}>
+                       ${alreadySent ? 'تم إرسال تعليق I recived' : 'إرسال تعليق I recived'}
+                     </button>`
+                  : ''}
+              </div>
+            `;
+          }).join('')
+        : '<div class="muted">لا توجد طلبات سحب حتى الآن.</div>';
 
       const contestCard = document.getElementById('contest-card');
       contestCard.classList.toggle('hidden', !s.weekly_contest_active);
@@ -2594,10 +2755,11 @@
         state.tasks.forEach(t => {
           const item = document.createElement('div');
           item.className = 'list-item';
+          const catText = getCategoryLabel(t.category || 'channels');
           item.innerHTML = `
             <div>
               <div style="font-weight:700; font-size:13px;">${t.title}</div>
-              <div class="muted">${t.required ? 'اشتراك إجباري دائم' : `مهمة عادية ($${t.reward})`} • ${t.url}</div>
+              <div class="muted">[${catText}] ${t.required ? 'اشتراك إجباري دائم' : `مهمة عادية ($${t.reward})`} • ${t.url}</div>
             </div>
             <div class="list-actions">
               <button class="btn btn-danger">حذف</button>
@@ -2617,13 +2779,18 @@
         const wList = document.getElementById('admin-withdraws-list');
         wList.innerHTML = state.withdrawals.length
           ? state.withdrawals.map((w, idx) => {
-              const st = w.status || 'قيد المراجعة';
-              const isPending = st === 'قيد المراجعة';
+              const dispStatus = getWithdrawDisplayStatus(w.status);
+              const isPending = dispStatus === 'قيد المراجعة';
+              const pillClass = dispStatus === 'تم الاستلام'
+                ? 'status-received'
+                : dispStatus === 'مرفوض'
+                  ? 'status-rejected'
+                  : 'status-pending';
               return `
                 <div class="withdraw-item">
                   <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                     <div style="font-weight:800; font-size:14px; color:#34d399;">$${Number(w.amount || 0).toFixed(4)}</div>
-                    <span class="badge ${st === 'مقبول' ? '' : st === 'مرفوض' ? 'danger' : 'warn'}">${st}</span>
+                    <span class="status-pill ${pillClass}">${dispStatus}</span>
                   </div>
                   <div class="muted">المستخدم: ${w.user_name || 'مستخدم'} (${w.user_id || '-'})</div>
                   <div class="withdraw-wallet">${w.wallet || '-'}</div>
@@ -2637,6 +2804,29 @@
               `;
             }).join('')
           : '<div class="muted">لا توجد طلبات سحب حالياً.</div>';
+      }
+    }
+
+    async function submitIRecived(index) {
+      const item = state.withdrawals[index];
+      if (!item) return;
+      if (getWithdrawDisplayStatus(item.status) !== 'تم الاستلام') {
+        return showToast('لا يمكن إرسال التعليق قبل أن تصبح الحالة تم الاستلام');
+      }
+      if (item.i_recived_sent) {
+        return showToast('تم إرسال تعليق I recived مسبقاً');
+      }
+
+      const sent = await sendIRecivedReplyToDiscussion(item);
+      if (sent.ok) {
+        item.i_recived_sent = true;
+        addLog(`إرسال تعليق I recived على السحب ($${Number(item.amount || 0).toFixed(4)})`);
+        await saveState(true);
+        render();
+        showToast('تم إرسال تعليق I recived إلى المجموعة بنجاح');
+      } else {
+        openExternal(WITHDRAW_DISCUSSION_LINK);
+        showToast(sent.reason || 'تم فتح مجموعة السحوبات');
       }
     }
 
@@ -2665,11 +2855,14 @@
       const item = state.withdrawals[index];
       if (!item) return;
       const sent = await sendPayoutProofToChannel(item);
-      item.status = 'مقبول';
+      item.status = 'تم الاستلام';
+      if (sent.message_id) {
+        item.proof_message_id = sent.message_id;
+      }
       state.bot_file.content = buildBotFilePayload();
       await saveState(true);
       render();
-      showToast(sent.ok ? 'تم قبول الطلب وإرسال دليل الدفع للقناة' : `تم القبول محلياً (${sent.reason})`);
+      showToast(sent.ok ? 'تم قبول الطلب (تم الاستلام) وإرسال دليل الدفع للقناة' : `تم التحويل إلى تم الاستلام (${sent.reason})`);
     }
 
     async function rejectWithdrawal(index) {
@@ -2681,6 +2874,15 @@
       render();
       showToast('تم رفض طلب السحب');
     }
+
+    document.querySelectorAll('.task-cat-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.task-cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeTaskCategory = btn.dataset.taskCat;
+        render();
+      };
+    });
 
     document.getElementById('btn-save-payout-channel').onclick = async () => {
       state.settings.payout_channel = String(document.getElementById('adm-payout-channel').value || '').trim();
@@ -2775,7 +2977,7 @@
         state.banned_records = cloud.banned_records;
       }
       if (Array.isArray(cloud.tasks) && cloud.tasks.length) {
-        state.tasks = cloud.tasks.map(t => ({ ...t, required: Boolean(t.required) }));
+        state.tasks = cloud.tasks.map(t => ({ ...t, required: Boolean(t.required), category: t.category || 'channels' }));
       }
       if (Array.isArray(cloud.withdrawals)) state.withdrawals = cloud.withdrawals;
 
@@ -3205,14 +3407,17 @@
         wallet,
         status: 'قيد المراجعة',
         user_id: tgUserId,
-        user_name: currentTgUser?.first_name || 'مستخدم'
+        user_name: currentTgUser?.first_name || 'مستخدم',
+        discussion_chat_id: resolveDiscussionChatId(),
+        discussion_link: WITHDRAW_DISCUSSION_LINK,
+        i_recived_sent: false
       });
       state.bot_file.content = buildBotFilePayload();
-      addLog(`طلب سحب $${amount} (${wallet})`);
+      addLog(`طلب سحب $${amount} (${wallet}) — قيد المراجعة`);
       document.getElementById('withdraw-wallet').value = '';
       saveState();
       render();
-      showToast(`تم تسجيل طلب السحب بقيمة $${amount}`);
+      showToast(`تم تسجيل طلب السحب بقيمة $${amount} (قيد المراجعة)`);
     };
 
     document.getElementById('btn-save-rates').onclick = () => {
@@ -3232,6 +3437,7 @@
       const url = document.getElementById('adm-task-url').value.trim();
       const customReward = Number(document.getElementById('adm-task-single-reward').value);
       const required = document.getElementById('adm-task-force').checked;
+      const category = document.getElementById('adm-task-category').value || 'channels';
 
       if (!title || !url) return showToast('أدخل اسم القناة أو المهمة والرابط');
 
@@ -3239,6 +3445,7 @@
         id: Date.now(),
         title,
         url,
+        category,
         required: Boolean(required),
         reward: required ? 0 : (customReward > 0 ? customReward : Number(state.settings.task_reward))
       });
@@ -3253,7 +3460,7 @@
       showToast(
         required
           ? (synced ? 'تمت إضافة قناة الاشتراك الإجباري الدائم وحفظها سحابياً' : 'تمت إضافة القناة محلياً، تحقق من اتصال JSONBin')
-          : 'تمت إضافة المهمة العادية'
+          : `تمت إضافة المهمة في قسم ${getCategoryLabel(category)}`
       );
     };
 
