@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>منصة التعدين والمكافآت</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#12161f;--surface:#1a212e;--surface2:#222b3a;--surface3:#2a3547;
+--border:rgba(157,171,186,.14);--text:#e9edf2;--muted:#9dabba;
+--primary:#5da88a;--bright:#8fc3ab;--primary-ink:#14251d;
+--blue:#5f7f9f;--gold:#c2a35e;--danger:#d18d8d;--radius:18px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;
+padding:14px 14px 92px;max-width:560px;margin:0 auto}
+.num{direction:ltr;unicode-bidi:embed;font-variant-numeric:tabular-nums}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+padding:16px;margin-bottom:12px}
+.topbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.avatar{width:44px;height:44px;border-radius:50%;flex:none;
+background:linear-gradient(135deg,#5da88a,#5b8a94);display:flex;align-items:center;justify-content:center;font-size:20px}
+.topbar h1{font-size:17px}.topbar small{color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--bright);
+animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.badge{margin-inline-start:auto;background:var(--surface2);border:1px solid var(--border);
+padding:4px 10px;border-radius:999px;font-size:12px;color:var(--muted)}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;
+background:var(--primary);color:var(--primary-ink);font-weight:700;
+padding:12px 16px;font-size:15px;width:100%}
+button:disabled{opacity:.45;cursor:default}
+button.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+button.danger{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+button.small{width:auto;padding:7px 12px;font-size:13px}
+input,select,textarea{width:100%;background:var(--surface2);color:var(--text);
+border:1px solid var(--border);border-radius:12px;padding:11px 12px;font-family:inherit;font-size:14px}
+label{font-size:13px;color:var(--muted);display:block;margin:10px 0 5px}
+.balance{font-size:34px;font-weight:800;color:var(--bright)}
+.bar{height:10px;background:var(--surface3);border-radius:999px;overflow:hidden;margin:10px 0}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--primary));transition:width .4s}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:17px;margin-top:3px}.stat span{color:var(--muted);font-size:12px}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.quick button{background:var(--surface);color:var(--text);border:1px solid var(--border);
+padding:12px 4px;font-size:13px}
+.ring{width:150px;height:150px;margin:8px auto;border-radius:50%;display:flex;flex-direction:column;
+align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#a9cbb8,#5da88a 55%,#4a7d68);
+color:var(--primary-ink)}
+.ring b{font-size:21px}.ring span{font-size:12px}
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(18,22,31,.96);
+border-top:1px solid var(--border);display:flex;z-index:50}
+nav button{flex:1;background:none;color:var(--muted);border-radius:0;padding:13px 2px;font-size:13px}
+nav button.on{color:var(--bright)}
+.tab{display:none}.tab.on{display:block}
+.row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--border)}
+.row:last-child{border-bottom:none}.row .grow{flex:1}.row small{color:var(--muted);display:block}
+#toast{position:fixed;bottom:78px;left:50%;transform:translateX(-50%);background:var(--surface3);
+border:1px solid var(--border);color:var(--text);padding:11px 18px;border-radius:999px;
+display:none;z-index:99;font-size:14px;max-width:92vw;text-align:center}
+.wheelwrap{text-align:center}
+#wheel{width:230px;height:230px;margin:10px auto;border-radius:50%;position:relative;
+transition:transform 3.2s cubic-bezier(.15,.9,.25,1);border:6px solid var(--surface3)}
+#wheel .hub{position:absolute;inset:38%;background:var(--surface);border-radius:50%;
+display:flex;align-items:center;justify-content:center;font-weight:800}
+.paneltabs{display:flex;gap:7px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px}
+.paneltabs button{width:auto;white-space:nowrap;background:var(--surface2);color:var(--muted);
+border:1px solid var(--border);padding:8px 13px;font-size:13px}
+.paneltabs button.on{background:var(--primary);color:var(--primary-ink)}
+.psec{display:none}.psec.on{display:block}
+.switch{display:flex;align-items:center;justify-content:space-between;padding:10px 0;
+border-bottom:1px solid var(--border)}
+.switch input{width:auto;transform:scale(1.35);accent-color:var(--primary)}
+h2{font-size:16px;margin-bottom:8px}h3{font-size:14px;margin:14px 0 6px;color:var(--bright)}
+.muted{color:var(--muted);font-size:13px}
+.broadcast{background:linear-gradient(135deg,#22342c,#1d2a38);border:1px solid var(--primary)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<nav id="nav" style="display:none">
+  <button data-tab="home" class="on">🏠 الرئيسية</button>
+  <button data-tab="tasks">📋 المهام</button>
+  <button data-tab="refs">👥 الإحالات</button>
+  <button data-tab="withdraw">💸 السحب</button>
+</nav>
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const initData = tg ? tg.initData : "";
+let S = null;      // {user,is_admin,settings,state}
+let P = null;      // panel data
+let tab = "home", psec = 1, hideBal = false, wheelDeg = 0;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = v => "$" + Number(v || 0).toFixed(4);
+function toast(m){ if(!m) return; const t=$("#toast"); t.textContent=m;
+  t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",3200); }
+
+async function api(path, body){
+  const r = await fetch(path, {method: body ? "POST" : "GET",
+    headers: {"Content-Type":"application/json","X-Telegram-Init-Data":initData},
+    body: body ? JSON.stringify(body) : undefined});
+  return r.json();
+}
+async function load(){
+  if(!initData){ $("#app").innerHTML =
+    `<div class="card"><h2>افتح البوت من تيليجرام</h2>
+     <p class="muted">هذي الصفحة تخدم داخل بوت تيليجرام برك، باش يتحفظ رصيدك باسمك.</p></div>`;
+    return; }
+  S = await api("/api/state");
+  if(S.error){ $("#app").innerHTML =
+    `<div class="card"><h2>ما قدرناش نتحققو من حسابك</h2>
+     <p class="muted">سكر الميني آب وعاود افتحو من البوت.</p></div>`; return; }
+  $("#nav").style.display = "flex";
+  render();
+}
+async function act(action, payload={}){
+  const r = await api("/api/action", {action, ...payload});
+  if(r.state){ S.state = r.state; S.settings = r.settings; }
+  toast(r.message); render();
+  return r;
+}
+async function pact(action, payload={}){
+  const r = await api("/api/panel/action", {action, ...payload});
+  if(!r.error){ P = r; S.settings = r.settings; }
+  toast(r.message); renderPanel();
+}
+async function saveSettings(){
+  const inputs = document.querySelectorAll("[data-set]");
+  inputs.forEach(el => {
+    const k = el.dataset.set;
+    S.settings[k] = el.type === "checkbox" ? el.checked :
+      (el.dataset.num ? Number(el.value) : el.value);
+  });
+  await pact("save_settings", {settings: S.settings});
+}
+
+function locked(){
+  const chs = (S.settings.forced_channels || []).filter(c => c.url);
+  if(!chs.length || S.is_admin) return false;
+  return chs.some(c => !(S.state.channels_opened || []).includes(c.url));
+}
+function render(){
+  const st = S.settings, u = S.state;
+  document.documentElement.style.setProperty("--primary", st.app_color || "#5da88a");
+  const pct = Math.min(100, Math.floor(u.balance / st.min_withdrawal * 100));
+  const short = Math.max(0, st.min_withdrawal - u.balance);
+  const balCard = `<div class="card">
+    <div class="muted">الرصيد المتاح <button class="small ghost" style="float:left"
+      onclick="hideBal=!hideBal;render()">${hideBal ? "👁️ إظهار" : "🙈 إخفاء"}</button></div>
+    <div class="balance num">${hideBal ? "••••" : money(u.balance)}</div>
+    <div class="muted">${short > 0 ? `ينقصك <span class="num">${money(short)}</span> للوصول إلى حد السحب` : "وصلت لحد السحب ✅"}</div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="muted"><span class="num">${pct}%</span> نحو السحب · حد السحب: <span class="num">$${st.min_withdrawal}</span></div>
+  </div>`;
+  let h = `<div class="topbar"><div class="avatar">⛏️</div>
+    <div><h1>${esc(st.app_name)}</h1>
+    <small><span class="dot"></span> ${st.bot_live ? "التعدين متاح الآن" : "البوت متوقف مؤقتاً"}</small></div>
+    <span class="badge">${S.is_admin ? "الأدمن" : "مستخدم"}</span></div>`;
+  if(S.is_admin) h += `<button style="margin-bottom:12px" onclick="openPanel()">⚙️ لوحة التحكم</button>`;
+  if(st.broadcast) h += `<div class="card broadcast"><h2>${esc(st.broadcast.title)}</h2>
+    <p>${esc(st.broadcast.body)}</p></div>`;
+
+  if(locked()){
+    h += `<div class="card"><h2>اشترك في القنوات أولاً</h2>
+      <p class="muted">لازم تشترك في القنوات هذي باش تستعمل البوت.</p>` +
+      st.forced_channels.map(c => `<div class="row"><div class="grow">${esc(c.name)}</div>
+        <button class="small" onclick="openChannel('${esc(c.url)}')">فتح القناة</button></div>`).join("") +
+      `<button style="margin-top:12px" onclick="render()">تحقق من الاشتراك</button></div>`;
+    $("#app").innerHTML = h; return;
+  }
+
+  // الرئيسية
+  const started = u.mining_started_at;
+  const elapsed = started ? Math.min(1, (Date.now()/1000 - started) / (st.mining_session_hours*3600)) : 0;
+  const sessionEarn = st.daily_mining * elapsed *
+    (1 + u.referrals * st.referral_speed_percent / 100);
+  const remain = started ? Math.max(0, st.mining_session_hours*3600 - (Date.now()/1000 - started)) : st.mining_session_hours*3600;
+  const hh = String(Math.floor(remain/3600)).padStart(2,"0"),
+        mm = String(Math.floor(remain%3600/60)).padStart(2,"0"),
+        ss = String(Math.floor(remain%60)).padStart(2,"0");
+  h += `<section class="tab ${tab==="home"?"on":""}">${balCard}
+    <div class="quick">
+      <button onclick="go('tasks')">📋 المهام</button>
+      <button onclick="go('tasks')">🎡 العجلة</button>
+      <button onclick="go('refs')">👥 الإحالات</button>
+      <button onclick="go('withdraw')">💸 السحب</button></div>
+    <div class="grid2" style="margin-bottom:12px">
+      <div class="stat"><span>أرباح جلسة ${st.mining_session_hours} ساعة</span>
+        <b class="num">${money(st.daily_mining)}</b></div>
+      <div class="stat"><span>سرعة الإحالات</span>
+        <b class="num">+${u.referrals * st.referral_speed_percent}%</b></div></div>
+    <div class="card" style="text-align:center"><h2>جلسة التعدين</h2>
+      <div class="muted">${started ? (elapsed>=1 ? "كملت الجلسة، استلم أرباحك" : "التعدين خدام…") : "جاهز للبدء"}</div>
+      <div class="ring"><b class="num">+${money(sessionEarn)}</b><span>أرباح هذه الجلسة</span></div>
+      <div class="muted"><span class="num">${Math.floor(elapsed*100)}%</span> من الجلسة ·
+        <span class="num">${hh}:${mm}:${ss}</span></div>
+      <div class="muted">سرعة التعدين <span class="num">$${(st.daily_mining/st.mining_session_hours).toFixed(5)}/ساعة</span>
+        · مدة الجلسة ${st.mining_session_hours} ساعة</div>
+      ${!started ? `<button style="margin-top:12px" ${st.sections.mining?"":"disabled"}
+          onclick="act('mining_start')">بدء جلسة التعدين</button>`
+        : `<button style="margin-top:12px" ${elapsed>=1?"":"disabled"}
+          onclick="act('mining_claim')">استلام الأرباح وبدء من جديد</button>`}
+    </div>
+    <div class="card"><h2>مكافأة الدخول اليومي <span class="num">+${money(st.daily_bonus)}</span></h2>
+      <p class="muted">مرة كل 24 ساعة.</p>
+      <button style="margin-top:10px" ${st.sections.daily?"":"disabled"}
+        onclick="act('daily_bonus')">استلام المكافأة اليومية</button></div>
+    <p class="muted" style="text-align:center">ربحك الكلي: <span class="num">${money(u.total_earned)}</span>
+      · عمليات: ${u.operations.length}</p>
+  </section>`;
+
+  // المهام + العجلة + المسابقة
+  const today = new Date().toISOString().slice(0,10);
+  const visibleTasks = (st.tasks||[]).filter(t=>!t.hidden);
+  const doneCount = visibleTasks.filter(t=>u.tasks_done[t.id]===today).length +
+    (u.ad_task_done_day===today ? 1 : 0);
+  const segs = (st.wheel_segments||[]).filter(s=>s.enabled!==false);
+  const totalChance = segs.reduce((a,s)=>a+Number(s.chance||0),0) || 1;
+  let acc = 0;
+  const gradient = segs.map(s=>{ const from=acc/totalChance*360;
+    acc+=Number(s.chance||0); return `${s.color} ${from}deg ${acc/totalChance*360}deg`; }).join(",");
+  h += `<section class="tab ${tab==="tasks"?"on":""}">
+    <div class="card"><h2>تقدم مهام اليوم <span class="num">${doneCount}/${visibleTasks.length+1}</span></h2>
+      <div class="row"><div class="grow">مهمة مشاهدة الإعلانات
+        <small><span class="num">${u.ad_task_progress}/${st.ad_task_count}</span> ·
+        المكافأة <span class="num">${money(st.ad_task_reward)}</span></small></div>
+        <button class="small" ${st.sections.tasks?"":"disabled"}
+          onclick="act('ad_watch')">مشاهدة إعلان (+1)</button></div>` +
+      visibleTasks.map(t=>`<div class="row"><div class="grow">${esc(t.title)}
+        <small>${esc(t.description||"")} <span class="num">${money(t.reward)}</span></small></div>
+        ${t.link?`<button class="small ghost" onclick="openLink('${esc(t.link)}')">فتح</button>`:""}
+        <button class="small" ${u.tasks_done[t.id]===today||!st.sections.tasks?"disabled":""}
+          onclick="act('task_complete',{task_id:'${esc(t.id)}'})">
+          ${u.tasks_done[t.id]===today?"تم ✅":"تنفيذ"}</button></div>`).join("") +
+    `</div>
+    <div class="card wheelwrap"><h2>عجلة الحظ 🎡</h2>
+      <p class="muted">${st.ads_per_spin} إعلانات = لفة واحدة · الحد الأقصى ${st.daily_spin_limit} لفات يومياً</p>
+      <div id="wheel" style="background:conic-gradient(${gradient});transform:rotate(${wheelDeg}deg)">
+        <div class="hub">لف</div></div>
+      <p class="muted">${segs.map(s=>esc(s.name)).join(" · ")}</p>
+      <p>نقاط العجلة المتاحة: <b class="num">${u.wheel_points} نقطة</b>
+        <span class="muted">(${st.points_value_100*1000/10} نقطة = <span class="num">${money(st.points_value_100)}</span>)</span></p>
+      <div class="grid2" style="margin:10px 0">
+        <div class="stat"><span>عداد الإعلانات</span><b class="num">${u.ads_today}</b></div>
+        <div class="stat"><span>لفات اليوم</span><b class="num">${u.spins_today}/${st.daily_spin_limit}</b></div></div>
+      <div class="grid2">
+        <button class="ghost" onclick="act('ad_watch')">مشاهدة إعلان (+1)</button>
+        <button ${st.sections.wheel?"":"disabled"} onclick="spin()">تدوير العجلة</button></div>
+      <button class="ghost" style="margin-top:10px" onclick="act('convert_points')">تحويل النقاط للرصيد</button>
+    </div>
+    ${st.competition_enabled ? `<div class="card"><h2>${esc(st.competition_name)}</h2>
+      <p class="muted">${esc(st.competition_description||"")} ${esc(st.competition_prize||"")}</p>
+      <p>نقاطك في المسابقة: <b class="num">${u.competition_points}</b></p></div>` : ""}
+  </section>`;
+
+  // الإحالات
+  const refLink = `https://t.me/${st.bot_username}?start=ref_${S.user.id}`;
+  h += `<section class="tab ${tab==="refs"?"on":""}">
+    <div class="card"><h2>نظام الإحالات <span class="num">+${st.referral_speed_percent}% سرعة</span></h2>
+      <div class="grid2">
+        <div class="stat"><span>إحالاتك</span><b class="num">${u.referrals}</b></div>
+        <div class="stat"><span>مكافأة الإحالة</span><b class="num">${money(st.referral_reward)}</b></div>
+        <div class="stat"><span>زيادة سرعة التعدين</span>
+          <b class="num">+${u.referrals*st.referral_speed_percent}%</b></div>
+        <div class="stat"><span>أرباح الإحالات</span><b class="num">${money(u.referral_earnings)}</b></div></div>
+      <label>رابط الإحالة تاعك</label>
+      <input readonly value="${esc(refLink)}" dir="ltr">
+      <div class="grid2" style="margin-top:10px">
+        <button class="ghost" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(refLink)}');toast('تنسخ الرابط ✅')">نسخ الرابط</button>
+        <button onclick="openLink('https://t.me/share/url?url=${encodeURIComponent(refLink)}')">مشاركة</button></div>
+      <p class="muted" style="margin-top:12px">1️⃣ شارك رابطك ← 2️⃣ صديقك يبدأ التعدين ←
+        3️⃣ تربح <span class="num">${money(st.referral_reward)}</span> + سرعة</p></div>
+  </section>`;
+
+  // السحب + الدعم
+  h += `<section class="tab ${tab==="withdraw"?"on":""}">${balCard}
+    <div class="card"><h2>طلب سحب الرصيد</h2>
+      <p class="muted">السحب بـ GRAM address أو Binance ID، ويفتح عند
+        <span class="num">$${st.min_withdrawal}</span>.</p>
+      <label>المبلغ ($)</label><input id="w-amount" type="number" step="0.0001" dir="ltr"
+        value="${Math.max(st.min_withdrawal, u.balance).toFixed(4)}">
+      <label>العنوان</label><input id="w-address" dir="ltr" placeholder="مثال: UQ... أو 123456789">
+      <button style="margin-top:12px" ${st.sections.withdraw?"":"disabled"}
+        onclick="act('withdraw',{amount:Number(document.querySelector('#w-amount').value),
+        address:document.querySelector('#w-address').value})">إرسال طلب السحب</button></div>
+    <div class="card"><h2>سجل العمليات الأخيرة</h2>
+      ${u.operations.length ? u.operations.map(o=>`<div class="row">
+        <div class="grow">${esc(o.label)}</div>
+        <b class="num" style="color:${o.amount>=0?"var(--bright)":"var(--danger)"}">
+        ${o.amount>=0?"+":""}${money(o.amount)}</b></div>`).join("")
+        : `<p class="muted">ما كاين حتى عملية بعد.</p>`}</div>
+    ${st.proofs_channel_url ? `<div class="card"><h2>إثباتات السحب</h2>
+      <button class="ghost" onclick="openLink('${esc(st.proofs_channel_url)}')">
+      ${esc(st.proofs_channel_name||"قناة الإثباتات")}</button></div>` : ""}
+    <div class="card"><h2>الدعم والأسئلة الشائعة</h2>
+      ${st.support_url?`<button class="ghost" style="margin-bottom:10px"
+        onclick="openLink('${esc(st.support_url)}')">كلّم الدعم مباشرة</button>`:""}
+      ${(st.faq||[]).map(f=>`<div class="row"><div class="grow"><b>${esc(f.q)}</b>
+        <small>${esc(f.a)}</small></div></div>`).join("")}
+      <label>اكتب سؤالك هنا</label><textarea id="support-msg" rows="2"></textarea>
+      <button style="margin-top:10px"
+        onclick="act('support',{message:document.querySelector('#support-msg').value})">
+        إرسال السؤال للدعم</button></div>
+  </section>`;
+  $("#app").innerHTML = h;
+  document.querySelectorAll("#nav button").forEach(b =>
+    b.classList.toggle("on", b.dataset.tab === tab));
+}
+function go(t){ tab=t; render(); window.scrollTo(0,0); }
+function openLink(url){ if(tg && tg.openTelegramLink && url.includes("t.me")) tg.openTelegramLink(url);
+  else window.open(url,"_blank"); }
+async function openChannel(url){ openLink(url); await act("channel_opened",{url}); }
+async function spin(){
+  wheelDeg += 1440 + Math.floor(Math.random()*360);
+  const w = $("#wheel"); if(w) w.style.transform = `rotate(${wheelDeg}deg)`;
+  setTimeout(async () => { await act("wheel_spin"); }, 900);
+}
+document.querySelectorAll("#nav button").forEach(b =>
+  b.onclick = () => go(b.dataset.tab));
+setInterval(() => { if(S && tab==="home" && S.state.mining_started_at) render(); }, 1000);
+
+/* ---------- لوحة التحكم (15 قسماً) ---------- */
+const PSECTIONS = ["لوحة المعلومات","الإحصائيات","التعدين والإحالات","مهام النقاط",
+"المسابقة والعجلة","المزايا","المستخدمون","طلبات السحب","البث","مكتب الدعم",
+"القوائم والأزرار","قفل القنوات","إدارة الأدمن","الإعدادات","ربط البوت"];
+async function openPanel(){
+  P = await api("/api/panel");
+  if(P.error){ toast("اللوحة للأدمن برك."); return; }
+  S.settings = P.settings; renderPanel();
+}
+function field(label, key, num=false, type="text"){
+  const v = S.settings[key];
+  return `<label>${label}</label><input data-set="${key}" ${num?'data-num="1"':""}
+    type="${type}" ${num?'step="any" dir="ltr"':""} value="${esc(v)}">`;
+}
+function toggle(label, key){
+  return `<div class="switch"><span>${label}</span>
+    <input type="checkbox" data-set="${key}" ${S.settings[key]?"checked":""}></div>`;
+}
+function secToggle(label, key){
+  return `<div class="switch"><span>${label}</span>
+    <input type="checkbox" ${S.settings.sections[key]?"checked":""}
+    onchange="S.settings.sections.${key}=this.checked"></div>`;
+}
+function renderPanel(){
+  const st = S.settings, stats = P.stats;
+  let body = "";
+  if(psec===1) body = `<div class="grid2">
+      <div class="stat"><span>حالة البوت</span><b>${st.bot_live?"مباشر":"متوقف"}</b></div>
+      <div class="stat"><span>عدد المستخدمين</span><b class="num">${stats.users}</b></div>
+      <div class="stat"><span>طلبات سحب معلّقة</span><b class="num">${stats.pending_withdrawals}</b></div>
+      <div class="stat"><span>إجمالي السحب المعتمد</span><b class="num">${money(stats.approved_withdrawals)}</b></div>
+      <div class="stat"><span>المسابقة الأسبوعية</span><b>${st.competition_enabled?"مفعّلة":"غير مفعّلة"}</b></div>
+      <div class="stat"><span>مكان الحفظ</span><b>${stats.storage==="turso"?"Turso ✅":"محلي (تجربة)"}</b></div></div>
+    ${toggle("تشغيل البوت (مباشر)","bot_live")}
+    <button style="margin-top:12px" onclick="saveSettings()">حفظ الضبط</button>`;
+  if(psec===2) body = `<div class="grid2">
+      <div class="stat"><span>عدد المستخدمين</span><b class="num">${stats.users}</b></div>
+      <div class="stat"><span>إجمالي أرصدة المستخدمين</span><b class="num">${money(stats.total_balances)}</b></div>
+      <div class="stat"><span>طلبات معلّقة</span><b class="num">${stats.pending_withdrawals}</b></div>
+      <div class="stat"><span>محظورون</span><b class="num">${stats.banned}</b></div>
+      <div class="stat"><span>مهام نشطة</span><b class="num">${(st.tasks||[]).filter(t=>!t.hidden).length} من ${(st.tasks||[]).length}</b></div>
+      <div class="stat"><span>قنوات إجبارية</span><b class="num">${(st.forced_channels||[]).length}</b></div></div>
+    <h3>تشغيل / إيقاف الأقسام</h3>
+    ${secToggle("التعدين","mining")}${secToggle("المكافأة اليومية","daily")}
+    ${secToggle("المهام والإعلانات","tasks")}${secToggle("عجلة الحظ","wheel")}
+    ${secToggle("السحب","withdraw")}
+    <button style="margin-top:12px" onclick="saveSettings()">حفظ الضبط</button>`;
+  if(psec===3) body = field("التعدين اليومي ($)","daily_mining",true,"number") +
+    field("حد السحب الأدنى ($)","min_withdrawal",true,"number") +
+    field("مكافأة كل مهمة ($)","task_reward",true,"number") +
+    field("مكافأة الإحالة ($)","referral_reward",true,"number") +
+    field("زيادة سرعة لكل إحالة (%)","referral_speed_percent",true,"number") +
+    `<p class="muted" style="margin-top:10px">تعدين يومي <span class="num">$${st.daily_mining}</span> ·
+     حد السحب <span class="num">$${st.min_withdrawal}</span> ·
+     لكل مهمة <span class="num">$${st.task_reward}</span> ·
+     سرعة <span class="num">+${st.referral_speed_percent}%</span></p>
+     <button style="margin-top:12px" onclick="saveSettings()">حفظ الضبط</button>`;
+  if(psec===4) body = field("مكافأة مهمة الإعلانات ($)","ad_task_reward",true,"number") +
+    field("عدد إعلاناتها","ad_task_count",true,"number") +
+    (st.tasks||[]).map((t,i)=>`<h3>مهمة ${i+1}</h3>
+      <label>الاسم</label><input value="${esc(t.title)}"
+        onchange="S.settings.tasks[${i}].title=this.value">
+      <label>الرابط</label><input dir="ltr" value="${esc(t.link||"")}"
+        onchange="S.settings.tasks[${i}].link=this.value">
+      <label>المكافأة ($)</label><input type="number" step="any" dir="ltr" value="${t.reward}"
+        onchange="S.settings.tasks[${i}].reward=Number(this.value)">
+      <div class="grid2" style="margin-top:8px">
+        <button class="ghost small" onclick="S.settings.tasks[${i}].hidden=!S.settings.tasks[${i}].hidden;renderPanel()">
+          ${t.hidden?"إظهار في البوت":"إخفاء من البوت"}</button>
+        <button class="danger small" onclick="S.settings.tasks.splice(${i},1);renderPanel()">حذف المهمة</button></div>`).join("") +
+    `<button class="ghost" style="margin-top:12px" onclick="S.settings.tasks.push(
+      {id:'task'+Date.now(),title:'مهمة جديدة',description:'',link:'',reward:${st.task_reward},kind:'normal',hidden:false});renderPanel()">
+      + إضافة مهمة جديدة</button>
+     <button style="margin-top:10px" onclick="saveSettings()">حفظ الضبط</button>`;
+  if(psec===5) body = toggle("تفعيل المسابقة الأسبوعية","competition_enabled") +
+    field("اسم المسابقة","competition_name") + field("وصف المسابقة","competition_description") +
+    field("جائزة المسابقة","competition_prize") +
+    field("لفات مجانية لكل إعلان","free_spins_per_ad",true,"number") +
+    field("حد الإعلانات في اليوم","daily_ad_limit",true,"number") +
+    `<h3>عجلة الحظ</h3>` +
+    field("إعلانات لكل لفة","ads_per_spin",true,"number") +
+    field("لفات يومية قصوى","daily_spin_limit",true,"number") +
+    field("قيمة 100 نقطة ($)","points_value_100",true,"number") +
+    (st.wheel_segments||[]).map((s,i)=>`<div class="row"><div class="grow">
+      <input value="${esc(s.name)}" onchange="S.settings.wheel_segments[${i}].name=this.value"></div>
+      <input style="width:76px" type="number" dir="ltr" value="${s.points}" title="النقاط"
+        onchange="S.settings.wheel_segments[${i}].points=Number(this.value)">
+      <input style="width:76px" type="number" dir="ltr" value="${s.chance}" title="الفرصة"
+        onchange="S.settings.wheel_segments[${i}].chance=Number(this.value)">
+      <input style="width:52px;padding:4px" type="color" value="${esc(s.color)}"
+        onchange="S.settings.wheel_segments[${i}].color=this.value"></div>`).join("") +
+    `<h3>ترتيب أكثر من جمع النقاط</h3>` +
+    (P.leaderboard.length ? P.leaderboard.map((x,i)=>`<div class="row">
+      <div class="grow">${i+1}. ${esc(x.name)}</div><b class="num">${x.points} نقطة</b></div>`).join("")
+      : `<p class="muted">لا يوجد مشاركون بعد.</p>`) +
+    `<button class="danger" style="margin-top:12px" onclick="pact('new_week')">أسبوع جديد (تصفير النقاط)</button>
+     <button style="margin-top:10px" onclick="saveSettings()">حفظ الضبط</button>`;
+  if(psec===6) body = field("مكافأة الدخول اليومية ($)","daily_bonus",true,"number") +
+    field("مدة جلسة التعدين (ساعة)","mining_session_hours",true,"number") +
+    toggle("تذكير نهاية الجلسة","reminder_enabled") +
+    field("نص التذكير","reminder_text") +
+    field("اسم قناة إثباتات السحب","proofs_channel_name") +
+    field("رابط قناة الإثباتات","proofs_channel_url") +
+    field("رابط الدعم تيليجرام","support_url") +
+    `<button style="margin-top:12px" onclick="saveSettings()">حفظ الضبط</button>`;
+  if(psec===7) body = (P.users.length ? P.users.map(u=>`<div class="row">
+      <div class="grow">${esc(u.username||u.user_id)}
+      <small class="num">${money(u.balance)} · الإحالات: ${u.referrals}${u.banned?" · محظور":""}</small></div>
+      <button class="small ghost" onclick="pact('ban_user',{user_id:${u.user_id}})">
+        ${u.banned?"فك الحظر":"حظر (غش)"}</button></div>`).join("")
+      : `<p class="muted">ما كاين حتى مستخدم بعد.</p>`) +
+    `<h3>إضافة رصيد</h3><label>رقم المستخدم في تيليجرام</label>
+     <input id="credit-id" type="number" dir="ltr">
+     <label>المبلغ ($)</label><input id="credit-amount" type="number" step="any" dir="ltr">
+     <button style="margin-top:12px" onclick="pact('credit_user',
+       {user_id:Number(document.querySelector('#credit-id').value),
+        amount:Number(document.querySelector('#credit-amount').value)})">
+       إضافة الرصيد للمستخدم</button>`;
+  if(psec===8) body = P.withdrawals.length ? P.withdrawals.map(w=>`<div class="row">
+      <div class="grow"><span class="num">${money(w.amount)}</span> · مستخدم <span class="num">${w.user_id}</span>
+      <small dir="ltr">${esc(w.address)} · ${esc(w.status)}</small></div>
+      ${w.status==="pending"?`<button class="small" onclick="pact('withdraw_approve',{id:${w.id}})">موافقة</button>
+      <button class="small danger" onclick="pact('withdraw_reject',{id:${w.id}})">رفض</button>
+      <button class="small ghost" onclick="pact('withdraw_delete',{id:${w.id}})">حذف</button>`:""}
+      </div>`).join("") : `<p class="muted">ما كاين حتى طلب سحب.</p>
+      <p class="muted">الرفض أو حذف طلب معلّق يرجّع المبلغ لصاحبه.</p>`;
+  if(psec===9) body = `<label>عنوان رسالة البث</label><input id="bc-title">
+    <label>نص الرسالة</label><textarea id="bc-body" rows="3"></textarea>
+    <button style="margin-top:12px" onclick="S.settings.broadcast=
+      {title:document.querySelector('#bc-title').value,body:document.querySelector('#bc-body').value};
+      S.settings.broadcast_log=[S.settings.broadcast,...(S.settings.broadcast_log||[])];saveSettings()">
+      إرسال من البوت</button>
+    <button class="ghost" style="margin-top:10px"
+      onclick="S.settings.broadcast=null;saveSettings()">إخفاء من البوت</button>
+    <h3>سجل البث</h3>` + ((st.broadcast_log||[]).map(b=>
+      `<div class="row"><div class="grow"><b>${esc(b.title)}</b><small>${esc(b.body)}</small></div></div>`).join("")
+      || `<p class="muted">ما كاين حتى رسالة بث محفوظة.</p>`);
+  if(psec===10) body = `<h3>أسئلة الدعم من المستخدمين</h3>` +
+    (P.tickets.length ? P.tickets.map(t=>`<div class="row"><div class="grow">
+      ${esc(t.message)}<small>مستخدم <span class="num">${t.user_id}</span> · ${esc(t.status)}</small></div>
+      ${t.status==="open"?`<button class="small ghost" onclick="pact('ticket_close',{id:${t.id}})">إغلاق</button>`:""}
+      </div>`).join("") : `<p class="muted">ما كاين حتى سؤال بعد.</p>`) +
+    `<h3>الأسئلة الشائعة</h3>` +
+    (st.faq||[]).map((f,i)=>`<div class="row"><div class="grow"><b>${esc(f.q)}</b>
+      <small>${esc(f.a)}</small></div>
+      <button class="small danger" onclick="S.settings.faq.splice(${i},1);renderPanel()">حذف</button></div>`).join("") +
+    `<label>السؤال</label><input id="faq-q"><label>الجواب</label><textarea id="faq-a" rows="2"></textarea>
+     <button class="ghost" style="margin-top:10px" onclick="S.settings.faq.push(
+       {q:document.querySelector('#faq-q').value,a:document.querySelector('#faq-a').value});renderPanel()">
+       إضافة السؤال</button>
+     <button style="margin-top:10px" onclick="saveSettings()">حفظ الضبط</button>`;
+  if(psec===11) body = (st.custom_buttons||[]).map((b,i)=>`<div class="row">
+      <div class="grow">${esc(b.name)}<small dir="ltr">${esc(b.link||"")}</small></div>
+      <button class="small danger" onclick="S.settings.custom_buttons.splice(${i},1);renderPanel()">حذف</button></div>`).join("") +
+    `<label>اسم الزر</label><input id="btn-name"><label>الرابط</label><input id="btn-link" dir="ltr">
+     <button class="ghost" style="margin-top:10px" onclick="S.settings.custom_buttons.push(
+       {name:document.querySelector('#btn-name').value,link:document.querySelector('#btn-link').value});renderPanel()">
+       إضافة الزر</button>
+     <button style="margin-top:10px" onclick="saveSettings()">حفظ الضبط</button>`;
+  if(psec===12) body = `<p class="muted">القنوات هذي تظهر قبل الدخول، والبوت يتقفل حتى يفتحها المستخدم ويتحقق.</p>` +
+    (st.forced_channels||[]).map((c,i)=>`<div class="row"><div class="grow">${esc(c.name)}
+      <small dir="ltr">${esc(c.url)}</small></div>
+      <button class="small danger" onclick="S.settings.forced_channels.splice(${i},1);renderPanel()">حذف</button></div>`).join("") +
+    `<label>اسم القناة</label><input id="ch-name"><label>رابط القناة</label><input id="ch-url" dir="ltr">
+     <button class="ghost" style="margin-top:10px" onclick="S.settings.forced_channels.push(
+       {name:document.querySelector('#ch-name').value,url:document.querySelector('#ch-url').value});renderPanel()">
+       إضافة القناة</button>
+     <button style="margin-top:10px" onclick="saveSettings()">حفظ الضبط</button>`;
+  if(psec===13) body = `<p class="muted">الأدمن يدخل اللوحة برقم حسابو في تيليجرام. المالك (OWNER_ID) عندو اللوحة دايماً.</p>` +
+    (st.admins||[]).map((a,i)=>`<div class="row"><div class="grow">${esc(a.name||"")}
+      <small class="num">${esc(a.id)}</small></div>
+      <button class="small danger" onclick="S.settings.admins.splice(${i},1);renderPanel()">حذف</button></div>`).join("") +
+    `<label>رقم الأدمن في تيليجرام</label><input id="admin-id" type="number" dir="ltr">
+     <label>الاسم (اختياري)</label><input id="admin-name">
+     <button class="ghost" style="margin-top:10px" onclick="S.settings.admins.push(
+       {id:document.querySelector('#admin-id').value,name:document.querySelector('#admin-name').value});renderPanel()">
+       إضافة أدمن</button>
+     <button style="margin-top:10px" onclick="saveSettings()">حفظ الضبط</button>`;
+  if(psec===14) body = field("اسم التطبيق","app_name") +
+    field("اسم البوت (بلا @)","bot_username") +
+    field("وصف التطبيق","app_description") +
+    field("رسالة الترحيب","welcome_message") +
+    `<label>لون التطبيق</label><input data-set="app_color" type="color"
+       value="${esc(st.app_color)}" style="height:48px;padding:5px">
+     <button style="margin-top:12px" onclick="saveSettings()">حفظ الضبط</button>`;
+  if(psec===15) body = `<p>اللوحة مربوطة بالبوت الحقيقي عبر السيرفر، وكل تعديل يتحفظ في
+      <b>Turso</b> ويتطبق على واجهة البوت مباشرة. بيانات كل مستخدم (الرصيد، التعدين،
+      المهام، السحب) تتحفظ تلقائياً وما تتمسحش عند تحديث الصفحة ولا إعادة تشغيل السيرفر.</p>
+    <p class="muted" style="margin-top:8px">مكان الحفظ الحالي:
+      ${stats.storage==="turso" ? "Turso ✅" : "ملف محلي (للتجربة — حط TURSO_AUTH_TOKEN في إعدادات السيرفر)"}</p>
+    <button class="ghost" style="margin-top:12px" onclick="openPanel()">مزامنة الآن</button>
+    <button class="danger" style="margin-top:10px"
+      onclick="pact('reset_settings')">رجوع للقيم الأصلية</button>`;
+
+  $("#app").innerHTML = `<div class="topbar"><div class="avatar">⚙️</div>
+    <div><h1>لوحة التحكم</h1><small>مثل لوحتك الأصلية بكل أقسامها — أي تعديل يتطبق على واجهة البوت مباشرة</small></div></div>
+    <button class="ghost" style="margin-bottom:12px" onclick="load()">رجوع إلى البوت</button>
+    <div class="paneltabs">${PSECTIONS.map((n,i)=>
+      `<button class="${psec===i+1?"on":""}" onclick="psec=${i+1};renderPanel()">${i+1}. ${n}</button>`).join("")}</div>
+    <div class="card"><h2>${psec}. ${PSECTIONS[psec-1]}</h2>${body}</div>`;
+  $("#nav").style.display = "none";
+}
+load();
+</script>
+</body>
+</html>
